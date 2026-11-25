@@ -68,6 +68,7 @@ def main():
     steps = [
         ("code", [py, "tools/studio/sync_src.py", studio]),
         ("seahorses", [py, "art/creatures/Seahorse/tiers/install_tiers.py", studio]),
+        ("rockers (seahorse levels 2 to 12)", [py, "art/creatures/Seahorse/evolve/install_rockers.py", studio]),
         ("creatures", [py, "tools/creatures/install.py", studio, "--local"]),
         ("subs", [py, "tools/subs/install.py", studio]),
         ("seahorses on the plots", [py, "tools/studio/trainer_models.py", studio]),

@@ -549,6 +549,12 @@ local function nearOwn(sign: Sign): boolean
 	local toRide = if spot and spot:IsA("BasePart")
 		then ((spot.Position - root.Position) * flat).Magnitude
 		else math.huge
+	-- (a big level's coil stands out from its spot: SpringBase on the ride is where)
+	local ride = plot:FindFirstChild("TrainerRide")
+	local base = ride and ride:GetAttribute("SpringBase")
+	if typeof(base) == "CFrame" then
+		toRide = math.min(toRide, ((base.Position - root.Position) * flat).Magnitude)
+	end
 	return toRide <= Config.Train.UpgradeNear or toBoard <= Config.Train.SignNear
 end
 

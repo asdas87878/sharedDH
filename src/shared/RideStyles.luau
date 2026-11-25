@@ -248,6 +248,14 @@ RideStyles.Trainer = {
 	UpIn = 0.45, -- seconds the new one takes to spring up (an overshoot)
 	UpFlash = 0.7, -- seconds the white flash takes to fade
 	UpSparks = 40, -- sparks in the burst
+	-- the evolved rockers (levels 2 to 12 since 2026-11-25, docs/style/13-seahorse-evolution.md): each model says its own
+	-- spring, coil, swing and size (its attributes, written by art/creatures/Seahorse/evolve/install_rockers.py);
+	-- RideStyles.numbers below turns them into what the code needs. A model without them keeps the numbers above.
+	-- Where one stands: the tank fills its pen, so a big one stands further out in front of it, by its level. Solved
+	-- against the hub's own boxes with every tank at its tallest, at full rock (docs/design/trainer.md, "The rockers")
+	Push = { 0, 0, 1, 6, 6, 6, 9, 11, 11, 11, 15, 18 }, -- studs each level stands out from its spot, the way it faces
+	Apart = 1, -- studs kept free between two rides that stand side by side (plots 2 and 3): each moves its half away
+	SignOver = 4.6, -- studs the TRAIN sign's middle stands over a rocker's top
 }
 
 -- The coil's colours on each level (the draft's STANDS: coil, the glowing rings' colour or none, the plates')
@@ -268,13 +276,59 @@ RideStyles.CoilColours = {
 
 export type TrainerShape = typeof(RideStyles.Trainer)
 
+-- A level's own numbers, from what its model (or the ride built from it) says in its attributes, else the ones above
+export type TrainerNumbers = {
+	SpringLength: number,
+	Radius: number,
+	Wire: number,
+	Swing: number,
+	Side: number, -- studs it reaches each side of its axis (0: a model that does not say)
+	Top: number, -- studs it stands tall (0: a model that does not say)
+	Reach: number,
+	OnTop: number,
+	HopOn: number,
+	HopArc: number,
+	OffTime: number,
+	OffReach: number,
+	OffRise: number,
+}
+
+function RideStyles.numbers(from: Instance): TrainerNumbers
+	local t = RideStyles.Trainer
+	local function said(name: string, default: number): number
+		local value = from:GetAttribute(name)
+		return if type(value) == "number" then value else default
+	end
+	local pad = said("Pad", 0)
+	-- (the seat's height over the floor, on a built ride; level 1's is about 11: the hop on takes longer higher up)
+	local high = math.max(said("SeatHigh", 11) / 11, 1)
+	local reach = math.max(t.Reach, pad + 2.4) -- (the pad is a block you walk into: past it by a body's half)
+	return {
+		SpringLength = said("SpringLength", t.SpringLength),
+		Radius = said("CoilRadius", t.Radius),
+		Wire = said("CoilWire", t.Wire),
+		Swing = said("Swing", t.Swing),
+		Side = said("Side", 0),
+		Top = said("Top", 0),
+		Reach = reach,
+		OnTop = math.max(t.OnTop, pad * 0.8),
+		HopOn = t.HopOn * math.sqrt(high),
+		HopArc = t.HopArc * math.sqrt(high),
+		OffTime = t.OffTime * math.sqrt(high),
+		-- (past Reach and the 1.5 the server wants before a walk-up seats you again)
+		OffReach = math.max(t.OffReach, reach + 2.5),
+		OffRise = t.OffRise,
+	}
+end
+
 -- The coil's pieces between a base frame (on the pad's top, its up along the coil) and a top frame (at the body's
 -- underside), each a CFrame and a length (along its Z). Bent: the coil's middle follows a curve that leaves the base
 -- straight up and meets the top along the top's own up, so a rocking toy bends it rather than tearing it.
 export type Piece = { At: CFrame, Length: number }
 
-function RideStyles.coil(base: CFrame, top: CFrame): { Piece }
+function RideStyles.coil(base: CFrame, top: CFrame, radius: number?, wide: number?): { Piece }
 	local t = RideStyles.Trainer
+	local ring, wire = radius or t.Radius, wide or t.Wire
 	local p0, p3 = base.Position, top.Position
 	local reach = (p3 - p0).Magnitude / 3
 	local p1, p2 = p0 + base.UpVector * reach, p3 - top.UpVector * reach
@@ -287,7 +341,7 @@ function RideStyles.coil(base: CFrame, top: CFrame): { Piece }
 		local middle = p0 * (u * u * u) + p1 * (3 * u * u * s) + p2 * (3 * u * s * s) + p3 * (s * s * s)
 		local turn = base:Lerp(top, s).Rotation
 		local a = s * t.Turns * math.pi * 2
-		points[k + 1] = middle + turn:VectorToWorldSpace(Vector3.new(math.cos(a) * t.Radius, 0, math.sin(a) * t.Radius))
+		points[k + 1] = middle + turn:VectorToWorldSpace(Vector3.new(math.cos(a) * ring, 0, math.sin(a) * ring))
 		ups[k + 1] = turn.UpVector
 	end
 	local pieces: { Piece } = table.create(count)
@@ -295,7 +349,7 @@ function RideStyles.coil(base: CFrame, top: CFrame): { Piece }
 		local a, b = points[k], points[k + 1]
 		local length = (b - a).Magnitude
 		-- (a little longer than the gap, so the outer corners of two pieces meet)
-		pieces[k] = { At = CFrame.lookAt((a + b) / 2, b, ups[k]), Length = length + t.Wire * 0.55 }
+		pieces[k] = { At = CFrame.lookAt((a + b) / 2, b, ups[k]), Length = length + wire * 0.55 }
 	end
 	return pieces
 end
