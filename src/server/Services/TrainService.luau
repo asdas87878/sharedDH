@@ -143,11 +143,14 @@ end
 
 -- A sign over a plot's ride: its foot is 19.5 studs up, clear of the tallest seahorse (17.9). (30.5 before the
 -- pens of 2026-11-23: it had to clear the old tank's own sign, whose top stood 26 up; the pens' is on the gate, 10 up.)
+-- A rocker's stands over its own top and follows it (build).
+local SIGN_LIFT = 22
+
 local function label(spot: BasePart)
 	if spot:FindFirstChild("Sign") then
 		return
 	end
-	trainSign(spot, 22, true)
+	trainSign(spot, SIGN_LIFT, true)
 end
 
 local function levelRow(n: number): { Name: string, Oxygen: number, Price: number }
@@ -213,8 +216,12 @@ type Ride = {
 	Seat: CFrame, -- where a rider's root sits, at rest
 	Rider: Player?,
 	Weld: Weld?,
+	Numbers: RideStyles.TrainerNumbers, -- its level's own numbers
 	Level: number, -- the level it shows (0: the kit's toy, not yet made over)
-	Foot: Vector3, -- the middle of the floor under the coil
+	Home: Vector3, -- the middle of the floor on the spot
+	Foot: Vector3, -- the middle of the floor under the coil (Home, moved out by a big level: RideStyles.Trainer.Push)
+	Away: Vector3, -- the way from the ride beside it (zero: none near), and how far off that one is
+	Gap: number,
 	Ahead: Vector3, -- the way the seahorse faces (flat)
 	Build: number,
 }
@@ -250,7 +257,7 @@ local ON_END = CFrame.Angles(0, 0, math.rad(90))
 -- The coil, between a base frame on the stand (its up along the coil) and a top frame under the toy, with the two
 -- round plates it is fixed to: in the kit toy's grey, or a level's own colours (RideStyles.CoilColours: every other
 -- half turn glows from level 7)
-local function buildSpring(plot: Instance, base: CFrame, top: CFrame, level: number)
+local function buildSpring(plot: Instance, base: CFrame, top: CFrame, level: number, n: RideStyles.TrainerNumbers)
 	local t = RideStyles.Trainer
 	local old = plot:FindFirstChild("TrainerSpring")
 	if old then
@@ -262,7 +269,7 @@ local function buildSpring(plot: Instance, base: CFrame, top: CFrame, level: num
 	local caps = if colours then Color3.fromHex(colours[3] :: string) else t.CapColour
 	local spring = Instance.new("Model")
 	spring.Name = "TrainerSpring"
-	local capAcross = (t.Radius + t.Wire / 2 + 0.15) * 2
+	local capAcross = (n.Radius + n.Wire / 2 + 0.15) * 2
 	part(
 		"CapBottom",
 		Vector3.new(0.3, capAcross, capAcross),
@@ -273,11 +280,11 @@ local function buildSpring(plot: Instance, base: CFrame, top: CFrame, level: num
 	)
 	part("CapTop", Vector3.new(0.4, capAcross, capAcross), top * CFrame.new(0, 0.1, 0) * ON_END, caps, spring, true)
 	local half = t.PerTurn / 2
-	for k, piece in RideStyles.coil(base, top) do
+	for k, piece in RideStyles.coil(base, top, n.Radius, n.Wire) do
 		local lit = glow ~= nil and math.floor((k - 1) / half) % 2 == 1
 		local p = part(
 			"Coil" .. k,
-			Vector3.new(t.Wire, t.Wire, piece.Length),
+			Vector3.new(n.Wire, n.Wire, piece.Length),
 			piece.At,
 			if lit then glow :: Color3 else wire,
 			spring
@@ -358,8 +365,12 @@ local function makeRide(plot: Instance, spot: BasePart): Ride?
 		Seat = CFrame.identity,
 		Rider = nil,
 		Weld = nil,
+		Numbers = RideStyles.numbers(model),
 		Level = 0,
+		Home = Vector3.new(body.Position.X, floor, body.Position.Z),
 		Foot = Vector3.new(body.Position.X, floor, body.Position.Z),
+		Away = Vector3.zero,
+		Gap = math.huge,
 		Ahead = ahead,
 		Build = 0,
 	}
@@ -394,7 +405,7 @@ local function makeRide(plot: Instance, spot: BasePart): Ride?
 	)
 	local base = CFrame.new(axis) * turn
 	local top = CFrame.new(axis + Vector3.new(0, t.Length, 0)) * turn
-	buildSpring(plot, base, top, 0)
+	buildSpring(plot, base, top, 0, RideStyles.numbers(model))
 	local at = body.Position + Vector3.new(0, t.Seat.Y, 0) + ahead * t.Seat.Z
 	ride.Axis = axis
 	ride.Bottom = body.Position.Y - body.Size.Y / 2
@@ -422,6 +433,13 @@ local function build(ride: Ride, level: number, upgrade: boolean): boolean
 	local standTop = template:GetAttribute("StandTop") :: number
 	local springAt = template:GetAttribute("SpringAt") :: Vector3
 	local seatAt = template:GetAttribute("SeatAt") :: Vector3
+	local n = RideStyles.numbers(template)
+	-- (a rocker's place: out from its spot by its level, and its half of the room away from the ride beside it)
+	ride.Foot = ride.Home
+	if template:GetAttribute("Rocker") == true then
+		local away = math.max(0, n.Side + t.Apart / 2 - ride.Gap / 2)
+		ride.Foot += ride.Ahead * (t.Push[level] or 0) + ride.Away * away
+	end
 	local copy = template:Clone()
 	copy:ScaleTo(k)
 	local toy = copy:FindFirstChild("Toy") :: Model
@@ -434,7 +452,7 @@ local function build(ride: Ride, level: number, upgrade: boolean): boolean
 	-- the coil meets its body on the axis; both facing the way the ride faces (the head toward the model's -Z)
 	local high = (standTop - foot.Y) * k
 	local axis = ride.Foot + Vector3.new(0, high, 0)
-	local meet = axis + Vector3.new(0, t.SpringLength, 0)
+	local meet = axis + Vector3.new(0, n.SpringLength, 0)
 	local standPlace = CFrame.lookAt(ride.Foot, ride.Foot + ride.Ahead) * CFrame.new(-foot * k)
 	local place = CFrame.lookAt(meet, meet + ride.Ahead) * CFrame.new(-springAt * k)
 	stand:PivotTo(standPlace)
@@ -472,7 +490,7 @@ local function build(ride: Ride, level: number, upgrade: boolean): boolean
 	end
 	local base = CFrame.new(axis) * turn
 	local top = CFrame.new(meet) * turn
-	buildSpring(plot, base, top, level)
+	buildSpring(plot, base, top, level, n)
 	local at = place * (seatAt * k) + Vector3.new(0, t.SeatLift, 0) - ride.Ahead * t.SeatBack
 	ride.Body = body
 	ride.Axis = axis
@@ -483,6 +501,18 @@ local function build(ride: Ride, level: number, upgrade: boolean): boolean
 	ride.Model:SetAttribute("SpringBase", base)
 	ride.Model:SetAttribute("SpringTop", top)
 	ride.Model:SetAttribute("Seat", ride.Seat)
+	-- (what the clients need of the level's own numbers: RideStyles.numbers; none on a level that has none)
+	for _, name in { "SpringLength", "CoilRadius", "CoilWire", "Swing", "Pad", "Side", "Top", "Ahead", "Behind" } do
+		ride.Model:SetAttribute(name, template:GetAttribute(name))
+	end
+	ride.Model:SetAttribute("SeatHigh", at.Y - ride.Foot.Y)
+	ride.Numbers = RideStyles.numbers(ride.Model)
+	local sign = ride.Spot:FindFirstChild("Sign")
+	if sign and sign:IsA("BillboardGui") then
+		local off = ride.Foot - ride.Home
+		local lift = math.max(SIGN_LIFT, n.Top + t.SignOver)
+		sign.StudsOffsetWorldSpace = Vector3.new(off.X, lift, off.Z)
+	end
 	ride.Model:SetAttribute("Level", level)
 	ride.Model:SetAttribute("Title", levelRow(level).Name)
 	if upgrade then
@@ -713,6 +743,21 @@ function TrainService.Start()
 	end)
 	local rides = plotRides()
 	for _, ride in rides do
+		-- (a ride close beside it, facing the same way: big levels move apart, build)
+		for _, other in rides do
+			local between = ride.Home - other.Home
+			between -= ride.Ahead * between:Dot(ride.Ahead)
+			if
+				other ~= ride
+				and flat(ride.Home - other.Home).Magnitude < 45
+				and ride.Ahead:Dot(other.Ahead) > 0.9
+				and flat(between).Magnitude < ride.Gap
+			then
+				ride.Gap, ride.Away = flat(between).Magnitude, flat(between).Unit
+			end
+		end
+	end
+	for _, ride in rides do
 		build(ride, 1, false)
 	end
 	-- (said once, here: a place without Hugo's seahorses showed the kit's old toy at every level and nobody was told)
@@ -880,7 +925,9 @@ function TrainService.Start()
 		end
 		-- (near the ride, or in front of its upgrade sign: the sign's cash block is what is clicked)
 		local board = ride.Plot:FindFirstChild("UpgradeBoard")
+		-- (its foot may stand out from its spot: either will do, as UI.UpgradeSign counts it)
 		local near = flat(ride.Axis - root.Position).Magnitude <= Config.Train.UpgradeNear
+			or flat(ride.Home - root.Position).Magnitude <= Config.Train.UpgradeNear
 			or (
 				board ~= nil
 				and board:IsA("BasePart")
@@ -992,7 +1039,6 @@ function TrainService.Start()
 		end
 	end)
 
-	local t = RideStyles.Trainer
 	while true do
 		task.wait(CHECK)
 		for _, player in Players:GetPlayers() do
@@ -1028,16 +1074,17 @@ function TrainService.Start()
 					end
 				end
 				if here then
+					local n = here.Numbers
 					local far = flat(here.Axis - root.Position).Magnitude
 					local y = root.Position.Y
-					if far > t.Reach + 1.5 then
+					if far > n.Reach + 1.5 then
 						r.Clear = true
 					end
-					if far > t.OnTop + 0.5 then
+					if far > n.OnTop + 0.5 then
 						r.Left = true
 					end
-					local walkedUp = r.Clear and far <= t.Reach and y > here.Axis.Y - 2 and y < here.Bottom + 12
-					local landed = r.Left and os.clock() - r.OffAt > 0.6 and far <= t.OnTop and y >= here.Bottom
+					local walkedUp = r.Clear and far <= n.Reach and y > here.Axis.Y - 2 and y < here.Bottom + 12
+					local landed = r.Left and os.clock() - r.OffAt > 0.6 and far <= n.OnTop and y >= here.Bottom
 					if here.Rider == nil and (walkedUp or landed) then
 						on(player, r, here, root :: BasePart, humanoid)
 					end

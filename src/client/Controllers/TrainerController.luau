@@ -46,6 +46,7 @@ type Ride = {
 	Top: CFrame,
 	Side: Vector3,
 	Coil: { BasePart },
+	Numbers: RideStyles.TrainerNumbers, -- its level's own (RideStyles.numbers)
 	Lengths: { number },
 	CapTop: BasePart?,
 	Amp: number,
@@ -168,6 +169,7 @@ local function gather()
 			Top = top,
 			Side = base.RightVector,
 			Coil = coil,
+			Numbers = RideStyles.numbers(model),
 			Lengths = lengths,
 			CapTop = if cap and cap:IsA("BasePart") then cap else nil,
 			Amp = 0,
@@ -323,7 +325,7 @@ local function hopStep(ride: Ride, now: number)
 		ride.Hop = nil
 		return
 	end
-	local s = math.clamp((now - hop.At) / T.HopOn, 0, 1)
+	local s = math.clamp((now - hop.At) / ride.Numbers.HopOn, 0, 1)
 	if s >= 1 then
 		hop.Weld.C0 = hop.To
 		ride.Hop = nil
@@ -332,7 +334,7 @@ local function hopStep(ride: Ride, now: number)
 	end
 	-- quick off the ground, eased into the seat, over an arc
 	local e = 1 - (1 - s) * (1 - s)
-	local lift = math.sin(s * math.pi) * T.HopArc
+	local lift = math.sin(s * math.pi) * ride.Numbers.HopArc
 	hop.Weld.C0 = CFrame.new(0, lift, 0) * hop.From:Lerp(hop.To, e)
 end
 
@@ -367,13 +369,14 @@ local function place(ride: Ride, rock: CFrame, now: number)
 		end
 	end
 	local top = rock * ride.Top
-	for i, piece in RideStyles.coil(ride.Base, top) do
+	local wire = ride.Numbers.Wire
+	for i, piece in RideStyles.coil(ride.Base, top, ride.Numbers.Radius, wire) do
 		local part = ride.Coil[i]
 		if part then
 			part.CFrame = piece.At
 			if math.abs(piece.Length - ride.Lengths[i]) > 0.02 then
 				ride.Lengths[i] = piece.Length
-				part.Size = Vector3.new(T.Wire, T.Wire, piece.Length)
+				part.Size = Vector3.new(wire, wire, piece.Length)
 			end
 		end
 	end
@@ -506,7 +509,7 @@ local function step()
 		if ride.Amp > 0.002 or math.abs(give) > 0.002 or ride.Grow then
 			ride.Phase = (ride.Phase + dt * T.Beat * math.pi * 2) % (math.pi * 2)
 			local swing = math.sin(ride.Phase)
-			local tilt = math.rad(T.Swing) * swing * ride.Amp
+			local tilt = math.rad(ride.Numbers.Swing) * swing * ride.Amp
 			local dip = T.Dip * swing * swing * ride.Amp + give
 			local foot = ride.Base.Position
 			local rock = CFrame.new(0, -dip, 0)
@@ -772,7 +775,7 @@ local function banner(text: string, colour: Color3)
 end
 
 -- ---------------------------------------------------------------- our own seat
-type Off = { From: Vector3, To: Vector3, Away: Vector3, At: number }
+type Off = { From: Vector3, To: Vector3, Away: Vector3, At: number, Time: number, Rise: number }
 
 local function listen()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -801,7 +804,7 @@ local function listen()
 	end
 
 	local function ask()
-		if seated and not asked and clock() - onAt > T.HopOn * 0.8 then
+		if seated and not asked and clock() - onAt > RideStyles.numbers(seated :: any).HopOn * 0.8 then
 			asked = true
 			remote:FireServer("Off")
 		end
@@ -836,7 +839,8 @@ local function listen()
 				away = if typeof(base) == "CFrame" then base.RightVector else root.CFrame.RightVector
 			end
 			away = away.Unit
-			local reach = T.OffReach
+			local n = RideStyles.numbers(if was then was else player)
+			local reach = n.OffReach
 			local to = root.Position + away * reach
 			local params = RaycastParams.new()
 			params.FilterType = Enum.RaycastFilterType.Exclude
@@ -846,7 +850,7 @@ local function listen()
 			if hit then
 				to = Vector3.new(to.X, hit.Position.Y + stand, to.Z)
 			end
-			hopOff = { From = root.Position, To = to, Away = away, At = clock() }
+			hopOff = { From = root.Position, To = to, Away = away, At = clock(), Time = n.OffTime, Rise = n.OffRise }
 			humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		elseif what == "Up" and type(a) == "number" then
 			banner(string.format("LEVEL %d: %s!", a, string.upper(tostring(b))), Kit.Sun)
@@ -874,8 +878,8 @@ local function listen()
 		local root = rootOf()
 		if hopOff and humanoid and root then
 			-- the hop off, carried along its arc here (so a held clock holds it), then let go onto the floor
-			local s = math.clamp((now - hopOff.At) / T.OffTime, 0, 1)
-			local at = hopOff.From:Lerp(hopOff.To, s) + Vector3.new(0, math.sin(s * math.pi) * T.OffRise, 0)
+			local s = math.clamp((now - hopOff.At) / hopOff.Time, 0, 1)
+			local at = hopOff.From:Lerp(hopOff.To, s) + Vector3.new(0, math.sin(s * math.pi) * hopOff.Rise, 0)
 			root.CFrame = CFrame.lookAt(at, at + hopOff.Away)
 			root.AssemblyLinearVelocity = Vector3.zero
 			if s >= 1 then

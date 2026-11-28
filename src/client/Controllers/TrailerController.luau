@@ -457,10 +457,34 @@ local function trainer(level: number)
 				return type(player:GetAttribute("TrainerRide")) == "string"
 			end)
 		end
-		place = function()
-			return CFrame.lookAlong(seat.Position, seat.LookVector)
+		-- (the ride as it is now: each level has its own seat and size. Level 1 stands 18 tall: the size 10 the shots
+		-- were framed at)
+		local ride: Instance? = nil
+		for _, d in workspace:GetDescendants() do
+			if d.Name == "TrainerRide" and d:IsA("Model") and d.Parent and d.Parent.Name == info.Plot then
+				ride = d
+			end
 		end
-		placeSize = 10
+		local function now(): (CFrame, number)
+			local at = ride and ride:GetAttribute("Seat")
+			local top, ahead, behind =
+				ride and ride:GetAttribute("Top"),
+				ride and ride:GetAttribute("Ahead"),
+				ride and ride:GetAttribute("Behind")
+			local big = if type(top) == "number"
+					and type(ahead) == "number"
+					and type(behind) == "number"
+				then math.max(top, ahead + behind)
+				else 18
+			return if typeof(at) == "CFrame" then at else seat, 10 * math.max(big / 18, 1)
+		end
+		local _, first = now()
+		placeSize = first
+		place = function()
+			local at, size = now()
+			placeSize += (size - placeSize) * 0.12
+			return CFrame.lookAlong(at.Position, at.LookVector)
+		end
 	end
 end
 

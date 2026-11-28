@@ -28,6 +28,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HERE = os.path.dirname(os.path.abspath(__file__))
 TIERS = os.path.join(ROOT, "art", "creatures", "Seahorse", "tiers")
+ROCKERS = os.path.join(ROOT, "art", "creatures", "Seahorse", "evolve", "install_rockers.py")
 WAIT = ("not available in Play mode", "Target is not reachable", "ENOENT", "ECONNREFUSED")
 MARK = "TRAINERCHECK "
 LEVELS = 12  # Config.Train.Levels
@@ -201,6 +202,10 @@ def main():
         command = [sys.executable, os.path.join(TIERS, "install_tiers.py"), studio] + ([] if levels else ["--files-only"])
         print("installing:", "the 12 models and their mesh files" if levels else "the mesh files only (the place has the models)", flush=True)
         done = subprocess.run(command, cwd=ROOT, env=dict(os.environ, STUDIO_CONTENT=content))
+        if done.returncode == 0:
+            # levels 2 to 12 are the evolved rockers (2026-11-25): over the old ones, files of their own
+            more = [sys.executable, ROCKERS, studio] + ([] if levels else ["--files-only"])
+            done = subprocess.run(more, cwd=ROOT, env=dict(os.environ, STUDIO_CONTENT=content))
         installed_now = True
         now = state(studio, content)
         levels, files = now if now else (list(range(1, LEVELS + 1)), [])
