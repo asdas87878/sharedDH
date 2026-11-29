@@ -76,6 +76,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Fuse = require(ReplicatedStorage.Shared.Fuse)
 local Net = require(ReplicatedStorage.Shared.Net)
+local StandName = require(ReplicatedStorage.Shared.StandName)
 local Variants = require(ReplicatedStorage.Shared.Variants)
 local FishModel = require(script.Parent.Parent.Lib.FishModel)
 local PackService = require(script.Parent.PackService)
@@ -227,6 +228,93 @@ local function sign(plot: Model, tank: Tank?)
 	end
 end
 
+-- The owner over the tank (Hugo, 2026-11-29): their Roblox head picture in a round frame and their display name under
+-- it, floating over the middle of the water's top, in the market stands' letters (Shared/StandName). The sign on
+-- the gate keeps saying what the tank earns. It hangs on an unseen part, OwnerMark, made before the tank's height is
+-- remembered and lifted with the water's top (LIFTED), so a taller stage carries it up. A free tank shows none; a
+-- tank that changes hands (leave, then join) shows its new owner at once. Everyone sees every tank's, their own too.
+local TAG_WIDE, TAG_HIGH = 22, 13 -- studs
+local TAG_OVER = 2 -- studs between the water's top and the tag's foot
+local TAG_FACE = 0.68 -- of the tag's height: the head picture (square, round); the name has the rest
+local TAG_FRAME = Color3.fromRGB(235, 245, 255)
+
+local function headshot(userId: number): string
+	-- (Studio's test players have no picture: ids 0 and under)
+	return if userId > 0 then `rbxthumb://type=AvatarHeadShot&id={userId}&w=150&h=150` else ""
+end
+
+local function ownerTag(plot: Model, player: Player?)
+	local mark = part(plot, "OwnerMark")
+	if not mark then
+		local water = part(plot, "TankWater")
+		if not water then
+			return
+		end
+		local p = Instance.new("Part")
+		p.Name = "OwnerMark"
+		p.Size = Vector3.new(1, 1, 1)
+		p.CFrame = CFrame.new(water.Position + Vector3.new(0, water.Size.Y / 2, 0))
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+		p.Transparency = 1
+		p.Parent = plot
+		mark = p
+	end
+	assert(mark, "(made above)")
+	local tag = mark:FindFirstChild("OwnerTag")
+	if not (tag and tag:IsA("BillboardGui")) then
+		local b = Instance.new("BillboardGui")
+		b.Name = "OwnerTag"
+		b.Size = UDim2.fromScale(TAG_WIDE, TAG_HIGH)
+		b.StudsOffsetWorldSpace = Vector3.new(0, TAG_OVER + TAG_HIGH / 2, 0)
+		b.MaxDistance = StandName.Far
+		b.LightInfluence = 0
+		b.Enabled = false
+		local frame = Instance.new("Frame")
+		frame.Name = "Frame"
+		frame.AnchorPoint = Vector2.new(0.5, 0)
+		frame.Position = UDim2.fromScale(0.5, 0)
+		frame.Size = UDim2.fromScale(TAG_FACE * TAG_HIGH / TAG_WIDE, TAG_FACE)
+		frame.BackgroundColor3 = TAG_FRAME
+		frame.BorderSizePixel = 0
+		frame.Parent = b
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = frame
+		local rim = Instance.new("UIStroke")
+		rim.Thickness = StandName.Edge
+		rim.Color = StandName.Ink
+		rim.Parent = frame
+		local face = Instance.new("ImageLabel")
+		face.Name = "Face"
+		face.BackgroundTransparency = 1
+		face.Size = UDim2.fromScale(1, 1)
+		face.Image = ""
+		face.Parent = frame
+		local faceRound = Instance.new("UICorner")
+		faceRound.CornerRadius = UDim.new(0.5, 0)
+		faceRound.Parent = face
+		StandName.line(b, "Name", "", Enum.Font.GothamBlack, TAG_FACE + 0.04, 1 - TAG_FACE - 0.04, StandName.Edge)
+		b.Parent = mark
+		tag = b
+	end
+	assert(tag and tag:IsA("BillboardGui"), "(made above)")
+	local frame = tag:FindFirstChild("Frame")
+	local face = frame and frame:FindFirstChild("Face")
+	local name = tag:FindFirstChild("Name")
+	if face and face:IsA("ImageLabel") then
+		face.Image = if player then headshot(player.UserId) else ""
+	end
+	if name and name:IsA("TextLabel") then
+		name.Text = if player then player.DisplayName else ""
+	end
+	tag:SetAttribute("UserId", if player then player.UserId else nil)
+	tag.Enabled = player ~= nil
+end
+
 -- The plot's upgrade sign (task b1): the seahorse sign's board and post (TrainService.upgradeSign's parts, under
 -- other names), in front of the far-left end of the tank's front as one faces the tank, its face toward the hub.
 -- A map that already has a PlotBoard keeps its own.
@@ -283,7 +371,8 @@ end
 -- up with it; one without (the pens' gate board, 2026-11-23) stands on its own posts and stays. Each part's own place
 -- and size are kept from the start, so any height is counted from the map's, never from the last one.
 local STRETCHED = { TankWater = true, Post = true }
-local LIFTED = { TankSurface = true, RimSide = true, RimEnd = true, SignBack = true, SignBoard = true }
+local LIFTED =
+	{ TankSurface = true, RimSide = true, RimEnd = true, SignBack = true, SignBoard = true, OwnerMark = true }
 type Piece = { Part: BasePart, At: CFrame, Size: Vector3, Stretch: boolean }
 local pieces: { [Model]: { Piece } } = {}
 local raisedBy: { [Model]: number } = {}
@@ -1089,6 +1178,7 @@ local function join(player: Player)
 			player:SetAttribute("Plot", plot.Name)
 			tell(tank)
 			sign(plot, tank)
+			ownerTag(plot, player)
 			return
 		end
 	end
@@ -1108,6 +1198,7 @@ local function leave(player: Player)
 	tank.Plot:SetAttribute("Owner", nil)
 	heighten(tank.Plot, 0, false) -- (the next owner starts with the map's tank)
 	sign(tank.Plot, nil)
+	ownerTag(tank.Plot, nil)
 	-- someone who came when every tank was taken has this one
 	for _, other in Players:GetPlayers() do
 		if other ~= player and not tanks[other] then
@@ -1540,6 +1631,7 @@ function AquariumService.Init()
 	end)
 	for _, plot in plots do
 		sign(plot, nil)
+		ownerTag(plot, nil) -- (before remember: its mark goes up with the water's top)
 		remember(plot)
 		local _, way = frontOf(plot)
 		if way then

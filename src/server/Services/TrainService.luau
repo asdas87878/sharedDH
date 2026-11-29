@@ -44,79 +44,29 @@ local AuraService = require(script.Parent.AuraService)
 local PackService = require(script.Parent.PackService)
 local RideService = require(script.Parent.RideService)
 local RideStyles = require(ReplicatedStorage.Shared.RideStyles)
+local StandName = require(ReplicatedStorage.Shared.StandName)
 
 local TrainService = {}
 
 local EVERY = 0.25 -- seconds between checks: the gain is given in steps this long
 local PAD_COLOUR = Color3.fromRGB(90, 220, 255)
 
--- The trainer's sign, in the hub's sign style (the user's pick of 2026-11-16, "B": the gate's sign; docs/design/
--- ui.md): a blue board with a white rim and a darker copy under it, "TRAIN" in white letters with a dark edge, and
--- one line saying what it does. It is sized in studs, so it keeps its size in the world, and is not drawn past 220
--- studs. It says only what the ride is for: its level, the next one and the prices are on the upgrade sign beside
--- the ride (upgradeSign, below; task s2).
--- Every plot's ride has one. Each player's own machine hides the others' (Client.UI.HubSigns), so a player sees the
--- sign once, over their own ride; nothing here sets Enabled after the sign is made.
-local SIGN_BLUE = Color3.fromRGB(30, 140, 255)
-local SIGN_INK = Color3.fromRGB(16, 36, 63)
+-- The trainer's name, floating over the ride exactly like the market stands' names (Shared/StandName, style C;
+-- Hugo, 2026-11-29: the big blue TRAIN board is gone): "TRAIN" in the trainer's blue, and one line saying what it
+-- does. It says only what the ride is for: its level, the next one and the prices are on the upgrade sign beside the
+-- ride (upgradeSign, below; task s2).
+-- Every plot's ride has one, named "Sign". Each player's own machine hides the others' (Client.UI.HubSigns), so a
+-- player sees it once, over their own ride; nothing here sets Enabled after it is made.
+local TRAIN_BLUE = Color3.fromRGB(30, 140, 255)
 
 local function trainSign(parent: BasePart, lift: number, riding: boolean?)
-	local sign = Instance.new("BillboardGui")
-	sign.Name = "Sign"
-	sign.Size = UDim2.fromScale(17, 6.4)
-	sign.StudsOffsetWorldSpace = Vector3.new(0, lift, 0)
-	sign.MaxDistance = 220
-	sign.LightInfluence = 0
-	sign.AlwaysOnTop = false
-	local shadow = Instance.new("Frame")
-	shadow.Position = UDim2.fromScale(0, 0.08)
-	shadow.Size = UDim2.fromScale(1, 0.92)
-	shadow.BackgroundColor3 = SIGN_BLUE:Lerp(Color3.new(0, 0, 0), 0.6)
-	shadow.BorderSizePixel = 0
-	shadow.Parent = sign
-	local board = Instance.new("Frame")
-	board.Name = "Board"
-	board.Size = UDim2.fromScale(1, 0.92)
-	board.BackgroundColor3 = SIGN_BLUE
-	board.BorderSizePixel = 0
-	board.ZIndex = 2
-	board.Parent = sign
-	for _, frame in { shadow, board } do
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.1, 0)
-		corner.Parent = frame
-	end
-	local rim = Instance.new("UIStroke")
-	rim.Thickness = 4
-	rim.Color = Color3.new(1, 1, 1)
-	rim.Parent = board
-	local function line(name: string, text: string, y: number, high: number, colour: Color3, edge: number)
-		local label = Instance.new("TextLabel")
-		label.Name = name
-		label.BackgroundTransparency = 1
-		label.Position = UDim2.fromScale(0.06, y)
-		label.Size = UDim2.fromScale(0.88, high)
-		label.Font = Enum.Font.LuckiestGuy
-		label.TextScaled = true
-		label.TextColor3 = colour
-		label.Text = text
-		label.ZIndex = 3
-		label.Parent = board
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness = edge
-		stroke.Color = SIGN_INK
-		stroke.LineJoinMode = Enum.LineJoinMode.Round
-		stroke.Parent = label
-	end
-	line("Title", "TRAIN", 0.1, 0.56, Color3.new(1, 1, 1), 3)
-	line(
-		"What",
+	local sign = StandName.make(
+		"Sign",
+		"TRAIN",
 		if riding then "ride it: more Oxygen" else "stand on it: more Oxygen",
-		0.7,
-		0.2,
-		Color3.fromRGB(214, 234, 255),
-		1.5
+		TRAIN_BLUE
 	)
+	sign.StudsOffsetWorldSpace = Vector3.new(0, lift, 0)
 	sign.Parent = parent
 end
 
@@ -136,15 +86,15 @@ local function standIn(dock: CFrame): BasePart
 	local at = dock.Position + dock.RightVector * t.Right + dock.LookVector * t.Ahead
 	-- (a cylinder's round faces are along its X: stood on end, just above the hub's floor)
 	pad.CFrame = CFrame.new(at.X, dock.Position.Y - 0.6, at.Z) * CFrame.Angles(0, 0, math.rad(90))
-	trainSign(pad, 12)
+	trainSign(pad, 14.5) -- (its foot 9 up, as the old board's was)
 	pad.Parent = workspace
 	return pad
 end
 
--- A sign over a plot's ride: its foot is 19.5 studs up, clear of the tallest seahorse (17.9). (30.5 before the
--- pens of 2026-11-23: it had to clear the old tank's own sign, whose top stood 26 up; the pens' is on the gate, 10 up.)
--- A rocker's stands over its own top and follows it (build).
-local SIGN_LIFT = 22
+-- The name over a plot's ride: its middle is SIGN_LIFT up, so its foot (StandName.High / 2 under it) is 19 studs up,
+-- clear of the tallest seahorse (17.9). (22 for the old 6.4-stud board, 30.5 before the pens of 2026-11-23.)
+-- A rocker's stands over its own top and follows it (build; RideStyles.Trainer.SignOver).
+local SIGN_LIFT = 19 + StandName.High / 2
 
 local function label(spot: BasePart)
 	if spot:FindFirstChild("Sign") then
