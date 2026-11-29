@@ -90,7 +90,11 @@ Saddled, Racer, Iron, Spiked, Knight, Royal, Golden, Abyssal, Starfire, Prismati
   since 2026-11-29 one developer product a level, `Products.Upgrades.Seahorse`: [money](money.md), "Robux upgrades"). At level 12: SEAHORSE MAXED!, the
   level-12 seahorse, its name in gold, "+600 Oxygen/s" and one gold MAX LEVEL block. Each sign shows its plot owner's
   level, so your own is yours; it changes (with a pop) the moment you upgrade. Upgrading is still E by the ride. The
-  floating TRAIN sign keeps only its two lines (its level lines are gone: the board says them).
+  floating TRAIN sign keeps only its two lines (its level lines are gone: the board says them). **Since 2026-11-29
+  (Hugo, task plot-labels) it is no board at all:** "TRAIN" and "ride it: more Oxygen" float over the ride exactly
+  like the market stands' names (`Shared/StandName`: Gotham Black under a blue gradient with the ink edge, the small
+  line in Fredoka, 30 by 11 studs, seen from 420), its foot 19 studs up (`SIGN_LIFT`), over a rocker's top by
+  `RideStyles.Trainer.SignOver` 6.9. Still on your own plot only (`UI/HubSigns`). Not yet seen in Studio.
   Board 10.8 by 6.48 studs, its layout 540 by 324 at 50 pixels a stud (title about 1.1 studs tall). Seen in Studio
   beside the reference: [upgrade-sign-vs-ref.jpg](../attachments/upgrade-sign-vs-ref.jpg), MAX and the play camera
   [upgrade-sign-max-play.jpg](../attachments/upgrade-sign-max-play.jpg), the play camera at phone size

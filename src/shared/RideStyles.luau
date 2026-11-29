@@ -255,7 +255,7 @@ RideStyles.Trainer = {
 	-- against the hub's own boxes with every tank at its tallest, at full rock (docs/design/trainer.md, "The rockers")
 	Push = { 0, 0, 1, 6, 6, 6, 9, 11, 11, 11, 15, 18 }, -- studs each level stands out from its spot, the way it faces
 	Apart = 1, -- studs kept free between two rides that stand side by side (plots 2 and 3): each moves its half away
-	SignOver = 4.6, -- studs the TRAIN sign's middle stands over a rocker's top
+	SignOver = 6.9, -- studs the TRAIN name's middle stands over a rocker's top (its foot 1.4 over it; 4.6 for the old board)
 }
 
 -- The coil's colours on each level (the draft's STANDS: coil, the glowing rings' colour or none, the plates')

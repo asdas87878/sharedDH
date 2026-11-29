@@ -238,6 +238,7 @@ function World.new(placePath: string)
 		local player = new("Player")
 		player.Name = name
 		rawget(player, "_own").UserId = #w.players + 1
+		rawget(player, "_own").DisplayName = name -- (Lune's Player has none; the tank's owner tag reads it)
 		rawget(player, "_own").CharacterAdded = Gui.signal()
 		rawget(player, "_own").CharacterRemoving = Gui.signal()
 		rawget(player, "_own").Character = nil

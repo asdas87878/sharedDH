@@ -9,7 +9,13 @@ The code: `src/server/Services/AquariumService.luau`, `src/client/Controllers/Aq
 
 ## What happens
 1. **A tank each.** A player takes the first free plot on the dock as they join, the nearest to the dock's spawn
-   first, and gives it up as they leave. Its sign shows their name and what the tank earns.
+   first, and gives it up as they leave. Its sign shows their name and what the tank earns. **Over the tank floats
+   the owner** (Hugo, 2026-11-29, task plot-labels): their Roblox head picture in a round frame and their display
+   name under it, in the market stands' letters (`Shared/StandName`), 2 studs over the water's top, seen by everyone
+   from 420 studs. It hangs on an unseen part, `OwnerMark`, lifted with the tank on an upgrade; a free tank shows
+   none, and when the tank changes hands (someone leaves and a waiting player gets it) it shows the new owner at
+   once (`AquariumService` `ownerTag`; Studio's test players, ids 0 and under, have a name and no picture). Offline
+   check: `tools/plots/labels_test.luau`. Not yet seen in Studio.
 2. **The catch comes home in your hands.** What you tamed on a dive is still carried at the dock (it was only
    counted before), a failed dive's too. The bar stays filled until you put the fish in, and they stay with
    you through the next dive if you don't. **You can carry 100** (`Tame.Carry`; the user, 2026-11-24: "the inventory
@@ -23,7 +29,8 @@ The code: `src/server/Services/AquariumService.luau`, `src/client/Controllers/Aq
    you hover over it, remove the click to add and just open the gui when player clicks on it"). Point at your own
    tank from within its reach (36 studs) and the **whole tank** is outlined white (base, glass, frame, sign; outline
    only, no fill); a click (a tap on a phone, which has no hover) opens the popup below, where PUT IN puts one carried
-   fish in and PUT ALL IN all of them. There is no control on the glass and no sign over the tank any more, and a
+   fish in and PUT ALL IN all of them. There is no control on the glass and no sign to click over the tank any more (the owner's name over it is only
+   a label), and a
    click on the tank never puts a fish in by itself. A click or number key on a caught slot *holds* that fish (it
    shows on top under IN YOUR HANDS). With fish in the tank the popup's RIDE A FISH (blue, in the left column) gets
    you on the one nearest you (it was the glass control's empty-handed mode). Other players' tanks are neither
