@@ -25,6 +25,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Actions = require(script.Parent.Parent.Lib.Actions)
 local Lock = require(script.Parent.Parent.Lib.Lock)
+local RideSlot = require(script.Parent.Parent.Lib.RideSlot)
 local State = require(script.Parent.Parent.Lib.State)
 local CatchShow = require(script.Parent.Parent.UI.CatchShow)
 local DockNotes = require(script.Parent.Parent.UI.DockNotes)
@@ -251,7 +252,7 @@ local function update()
 		feet = root.Position - Vector3.new(0, root.Size.Y / 2 + humanoid.HipHeight, 0)
 	end
 	local caught = State.Caught
-	local carrying = caught ~= nil and #caught > 0
+	local carrying = RideSlot.count(caught) > 0 -- (not the ride fish: it stays in its own slot)
 
 	local words: string? = nil
 	local place: Place? = nil

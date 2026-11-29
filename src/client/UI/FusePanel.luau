@@ -6,8 +6,9 @@
 --   one that stays and USED UP on the others once three are in, what comes out in the core, its size before and after
 --   and what it earns, a red plate naming the special fish that would be used up (Shared/Fuse.special), and Fuse.
 --   Right, the fish that can go in: from the server's own lists, "TankList" (the tank) and "Hands" (carried). Only kinds
---   with three that can; after the first pick only its kind. A fish of those kinds that can't go in (equipped, the ride
---   fish, already the top size) is shown last, dimmed, with the word across it.
+--   with three that can; after the first pick only its kind. A fish of those kinds that can't go in (equipped in the
+--   tank, already the top size) is shown last, dimmed, with the word across it. The ride fish (Q) is not listed at all:
+--   it is in its own slot (Hugo, 2026-11-29; Lib.RideSlot), and the server refuses it ("Ride").
 --   Fuse asks "Sure?" once when a special fish would be used up; then Action "Fuse" with the three names, "T" and the
 --   tank key or "H" and the carried key. Everything is decided by the server (FuseService): Ride "Fused" with what came
 --   of it starts the show, "FuseDenied" says why not. What is shown before is Shared/Fuse's, the rules the server uses.
@@ -22,6 +23,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Fuse = require(ReplicatedStorage.Shared.Fuse)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Fx = require(script.Parent.Parent.Lib.Fx)
+local RideSlot = require(script.Parent.Parent.Lib.RideSlot)
 local State = require(script.Parent.Parent.Lib.State)
 local Anim = require(script.Parent.Anim)
 local Kit = require(script.Parent.Kit)
@@ -187,10 +189,9 @@ local function read(): { Fish }
 			add("T" .. tostring(row[1]), row, 2, false, if earns then "Equipped" else nil)
 		end
 	end
-	local ride = State.Player:GetAttribute("EquippedIndex")
-	for i, row in decode("Hands") do
-		if type(row) == "table" and type(row[1]) == "string" and row[4] ~= nil then
-			add("H" .. tostring(row[4]), row, 1, true, if i == ride then "Ride" else nil)
+	for _, row in decode("Hands") do
+		if type(row) == "table" and type(row[1]) == "string" and row[4] ~= nil and not RideSlot.is(row[4]) then
+			add("H" .. tostring(row[4]), row, 1, true, nil)
 		end
 	end
 	return out
@@ -1255,7 +1256,7 @@ local function build()
 	}, w.Body)
 	skip.Activated:Connect(pressSkip)
 
-	for _, name in { "TankList", "Hands", "EquippedIndex" } do
+	for _, name in { "TankList", "Hands", "EquippedKey" } do
 		State.Player:GetAttributeChangedSignal(name):Connect(function()
 			if w.isOpen() then
 				update()

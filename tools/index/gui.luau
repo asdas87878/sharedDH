@@ -282,6 +282,19 @@ function METHODS.Destroy(self: any)
 	self.Parent = nil
 	rawset(self, "_gone", true)
 end
+-- (a copy of its properties and, in turn, its children's; unparented, as Roblox's)
+function METHODS.Clone(self: any): any
+	local copy = make(rawget(self, "_class"))
+	for _, key in rawget(self, "_set") do
+		if key ~= "Parent" then
+			copy[key] = self[key]
+		end
+	end
+	for _, child in self:GetChildren() do
+		child:Clone().Parent = copy
+	end
+	return copy
+end
 function METHODS.ClearAllChildren(self: any)
 	for _, child in self:GetChildren() do
 		child:Destroy()

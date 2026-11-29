@@ -21,7 +21,9 @@
 -- slot"; docs/design/equip.md): a slot of its own, with a small Q key cap at its corner in the shop's button look
 -- (UI.Shop). It shows the equipped fish (the server's EquippedFish, EquipController calls Slots.equipped), with the
 -- white ring while it is ridden on land and a small cross to unequip; empty, it says how ("HOLD A FISH, THEN Q", on
--- two short lines over it). It is not one of the numbered slots: 1 is always the first catch. A slot's key
+-- two short lines over it). It is not one of the numbered slots: 1 is always the first catch, and the ride fish is
+-- never in the numbered slots or their count (Hugo, 2026-11-29, Lib.RideSlot: it is in its own slot only; unequipped
+-- or swapped, it is back in the row). A slot's key
 -- (1 to 7) still works, but no number is drawn on it (the user, 2026-11-25); Slots.pick(n) is the key's press, the very path of a click.
 -- The row as it was before e3 (Hugo, 2026-11-20, task c1: "remove the many slots to the base again + the q but make
 -- sure its all centered around the original slots, with the q slot just being a little to the side"): seven numbered
@@ -34,6 +36,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local TweenService = game:GetService("TweenService")
 
+local RideSlot = require(script.Parent.Parent.Lib.RideSlot)
 local State = require(script.Parent.Parent.Lib.State)
 local Kit = require(script.Parent.Kit)
 local Portrait = require(script.Parent.Portrait)
@@ -103,7 +106,9 @@ local bar: { number } = {} -- which fish stand in the slots, by Key, slot 1 firs
 local places: { number } = {} -- and where each is in the list (the server's asks go by that place)
 local selected: number? = nil -- which catch has the white ring (its Key)
 local hovered: number? = nil -- which slot the mouse is over
-local lastCount = 0
+local lastCount = 0 -- (the numbered slots' fish: the ride fish is not counted)
+local rideKey: number? = nil -- the ride fish's Key as the row was last drawn
+local given: { Caught }? = nil -- the list it was last drawn from (nil: hidden, the game has no taming)
 
 -- An empty slot's plate (EMPTY is how see-through). No drop shadow (it made a square slot read as taller
 -- than wide: the user, 2026-11-17: "they almost look rectangular")
@@ -685,6 +690,10 @@ function Slots.equipped(item: Caught?, mounted: boolean)
 	rideItem = item
 	rideOn = mounted
 	drawRide()
+	-- (another ride fish: the row is drawn again without it, the one let go back in it)
+	if holder and given and RideSlot.key() ~= rideKey then
+		Slots.update(given, true)
+	end
 end
 
 -- Which of the list stand in the slots (the user, 2026-11-24: "if the player has a fish they caught that is a legendary,
@@ -692,11 +701,21 @@ end
 -- keeps its slot while it is one of them; a better one takes the slot of the poorest, which goes to the bag; as one
 -- leaves, the others close up and the best of the bag comes in at the end.
 local function fill(list: { Caught })
+	-- (the ride fish is in its own slot: not one of these, and not in the bag)
 	local at: { [number]: number } = {}
+	local pool: { Caught } = {}
+	local from: { number } = {}
 	for i, item in list do
-		at[item.Key or 0] = i
+		if not RideSlot.is(item.Key) then
+			at[item.Key or 0] = i
+			table.insert(pool, item)
+			table.insert(from, i)
+		end
 	end
-	local best = Config.finest(list, COUNT)
+	local best = Config.finest(pool, COUNT)
+	for n, i in best do
+		best[n] = from[i] -- (back to places in the whole list: the server's asks go by them)
+	end
 	local wanted: { [number]: boolean } = {}
 	for _, i in best do
 		wanted[list[i].Key or 0] = true
@@ -734,28 +753,31 @@ local function fill(list: { Caught })
 	end
 end
 
--- list: what the player carries, newest last (nil: the game has no taming, and the row stays hidden).
--- Called when the list changes, not every frame.
-function Slots.update(list: { Caught }?)
+-- list: what the player carries, newest last, the ride fish too (nil: the game has no taming, and the row stays
+-- hidden). Called when the list changes, not every frame; `same`: the same list, drawn again for a new ride fish.
+function Slots.update(list: { Caught }?, same: boolean?)
 	holder.Visible = list ~= nil
+	given = list
 	if not list then
 		return
 	end
-	count.Text = if #list > COUNT
-		then string.format("%d / %d CAUGHT  (BEST %d SHOWN)", #list, Config.Tame.Carry, COUNT)
-		elseif #list > 0 then #list .. " CAUGHT"
+	rideKey = RideSlot.key()
+	local shown = RideSlot.count(list)
+	count.Text = if shown > COUNT
+		then string.format("%d / %d CAUGHT  (BEST %d SHOWN)", shown, Config.Tame.Carry, COUNT)
+		elseif shown > 0 then shown .. " CAUGHT"
 		else ""
 	current = list
 	fill(list)
 	-- a new catch takes the ring (when it made the bar); a shorter list (home at the dock) keeps it on what is still
 	-- there
 	local newest = list[#list]
-	if newest and #list > lastCount and table.find(bar, newest.Key or 0) then
+	if not same and newest and shown > lastCount and table.find(bar, newest.Key or 0) then
 		selected = newest.Key
 	elseif not selected or not table.find(bar, selected) then
 		selected = bar[#bar]
 	end
-	lastCount = #list
+	lastCount = shown
 	drawRide()
 	for i = 1, COUNT do
 		local place = places[i]

@@ -73,6 +73,7 @@ local function show()
 	local id = player:GetAttribute("EquippedFish")
 	local kind = if type(id) == "string" then Config.FishById[id] else nil
 	local size, variant = player:GetAttribute("EquippedSize"), player:GetAttribute("EquippedVariant")
+	local key = player:GetAttribute("EquippedKey")
 	Slots.equipped(
 		if kind
 			then {
@@ -80,6 +81,7 @@ local function show()
 				Tier = kind.Tier,
 				Size = if type(size) == "string" then size else nil,
 				Variant = if type(variant) == "string" then variant else nil,
+				Key = if type(key) == "number" then key else nil,
 			}
 			else nil,
 		player:GetAttribute("LandMounted") == true
@@ -183,7 +185,7 @@ function EquipController.Start()
 			Net.Action:FireServer("RideMount")
 		end
 	end)
-	for _, name in { "EquippedFish", "EquippedSize", "EquippedVariant", "LandMounted" } do
+	for _, name in { "EquippedFish", "EquippedSize", "EquippedVariant", "EquippedKey", "LandMounted" } do
 		player:GetAttributeChangedSignal(name):Connect(show)
 	end
 	player:GetAttributeChangedSignal("LandMounted"):Connect(pose)

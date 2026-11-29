@@ -17,7 +17,8 @@
 --   "Hands" when the seven slots are full); depositing is not equipping. Any fish can be sold, from the tank or the
 --   hands, for Config.sellOf coins: Action "Sell", "Tank", key | "Hand", index, id, anywhere on the dock (so a sell
 --   stall can ask too); answered with Ride "Sold", id, coins, or "TankDenied", "Gone" or
---   "Equipped" (a fish equipped in the tank is never sold: it must be unequipped first; task b2).
+--   "Equipped" (a fish equipped in the tank is never sold: it must be unequipped first; task b2) or "Ride" (the ride
+--   fish, Q, has a slot of its own and is never held, put in, sold or fused from the hands: Hugo, 2026-11-29).
 --   Fusing (Hugo, 2026-11-25; docs/design/fusing.md): AquariumService.fuse, FuseService's one step: three fish of a kind,
 --   from the tank and the hands, become one.
 --   Plot upgrades (the same task; Config.PlotUpgrades): a sign in the seahorse sign's style stands in front of the
@@ -591,6 +592,12 @@ local function refreshHeld(player: Player)
 	end
 end
 
+-- The ride fish (Q) has a slot of its own (Hugo, 2026-11-29): it is still an entry of the hands, but never held, put
+-- in, sold or fused from them, whatever an old or forged ask says (RideService.tellEquip; FuseService refuses it too)
+local function isRide(player: Player, c: RideService.Carry?): boolean
+	return c ~= nil and c == RideService.equippedOf(player)
+end
+
 -- Hold the index-th fish in the hands (it must still be `id`), or with index 0 put the held one away
 local function hold(player: Player, index: number, id: string)
 	if index == 0 then
@@ -600,6 +607,10 @@ local function hold(player: Player, index: number, id: string)
 	local c = RideService.carried(player)[index]
 	if not c or c.Id ~= id or not Config.FishById[id] then
 		Net.Ride:FireClient(player, "Denied", "Hold", "Gone")
+		return
+	end
+	if isRide(player, c) then
+		Net.Ride:FireClient(player, "Denied", "Hold", "Ride")
 		return
 	end
 	local h = held[player]
@@ -715,8 +726,8 @@ end
 local function putIn(tank: Tank, index: number, id: string, quiet: boolean?): RideService.Carry?
 	local carried = RideService.carried(tank.Player)
 	local c = carried[index]
-	if not c or c.Id ~= id or not Config.FishById[id] then
-		return nil
+	if not c or c.Id ~= id or not Config.FishById[id] or isRide(tank.Player, c) then
+		return nil -- (the ride fish stays in its slot: PUT ALL IN passes it by)
 	end
 	local taken = RideService.takeCarried(tank.Player, index, quiet)
 	if not taken then
@@ -847,6 +858,9 @@ local function sell(tank: Tank, where: string, a: any, b: any): string?
 		local c = RideService.carried(tank.Player)[a]
 		if not c or c.Id ~= b then
 			return "Gone"
+		end
+		if isRide(tank.Player, c) then
+			return "Ride" -- (the ride fish is not for sale: unequip it first)
 		end
 		local taken = RideService.takeCarried(tank.Player, a)
 		if not taken then
@@ -1184,7 +1198,7 @@ end
 -- Where a player comes home to: in front of their own tank, facing it, when they carry fish
 local function home(player: Player): CFrame?
 	local tank = tanks[player]
-	if not tank or Config.Aquarium.HomeAtTank == 0 or #RideService.carried(player) == 0 then
+	if not tank or Config.Aquarium.HomeAtTank == 0 or RideService.handsCount(player) == 0 then
 		return nil
 	end
 	local spot = frontOf(tank.Plot)
@@ -1574,7 +1588,9 @@ function AquariumService.Start()
 			Net.Ride:FireClient(player, "Denied", "Place", "Far")
 			return
 		end
-		if not place(tank, index, id) then
+		if isRide(player, RideService.carried(player)[index]) then
+			Net.Ride:FireClient(player, "Denied", "Place", "Ride")
+		elseif not place(tank, index, id) then
 			Net.Ride:FireClient(player, "Denied", "Place", "Gone") -- (it stays in their hands: task e2)
 		end
 	end)
@@ -1601,7 +1617,9 @@ function AquariumService.Start()
 		elseif (verb == "Equip" or verb == "Unequip") and type(a) == "string" then
 			why = equip(tank, a, verb == "Equip")
 		elseif verb == "PutIn" and type(a) == "number" and type(b) == "string" then
-			if not place(tank, a, b) then
+			if isRide(player, RideService.carried(player)[a]) then
+				why = "Ride"
+			elseif not place(tank, a, b) then
 				why = "Gone"
 			end
 		elseif verb == "TakeOut" and type(a) == "string" then

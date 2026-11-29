@@ -24,8 +24,17 @@ mounts, a click toggles, a cross unequips, a respawn clears).
   on foot), RIDING (on it: the white ring too). A click or tap on it equips the held fish if one is held, else gets
   on or off; the X unequips. It is not a numbered slot and no number reaches it.
 - **One fish, not two:** the ride fish is a reference to one entry of the hands, never a copy and never extra room.
-  It stays in its numbered slot too. Put it in the tank (or lose it any way) and it is unequipped and its land fish
-  goes at once; another fish leaving the hands keeps it, at its new place (two identical catches are told apart).
+  ~~It stays in its numbered slot too.~~ **In the ride slot only (Hugo, 2026-11-29, NULLROOM ride-slot):** once Q
+  equips it, it leaves the numbered slots and their count, Sell Fish (and its Select All), Fuse and the tank's popup
+  (PUT IN, PUT ALL IN, SELL); unequipped, or swapped for another by Q, it is back in all of them, once. It is still
+  that same entry of the hands on the server, so its Key, owner, worth and save are as before (saved with the hands,
+  back in the tank on the next join, unequipped). The server refuses it to Hold, Place, PutIn, Sell ("Ride") and
+  Fuse, so an old list or a forged ask can't reach it, and PUT ALL IN passes it by. How: `RideService.tellEquip` sets
+  the player's `EquippedKey`; every client list leaves that Key out (`Lib/RideSlot`); `RideService.handsCount` is the
+  hands without it (the "put your fish in" notes, the lesson, coming home to the tank). Checked offline:
+  `tools/ride/ride_slot_test.luau` (server, 33) and `tools/ride/slots_test.luau` (the row, 14); not seen in Studio.
+  If it leaves the hands some other way (a fail with no tank of one's own) it is unequipped and its land fish goes at
+  once; another fish leaving the hands keeps it, at its new place (two identical catches are told apart).
 - **On land in the hub:** the fish is built at its own size and colour under you, you sit on it (the avatar's own sit
   animation), and you walk at `Equip.LandSpeed` (32; on foot 28). The humanoid does the walking; the fish is
   weightless, touches nothing and is welded to you by its saddle, so everyone sees it. Holding another fish gets you
