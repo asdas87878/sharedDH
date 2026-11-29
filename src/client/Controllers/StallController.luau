@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local RideSlot = require(script.Parent.Parent.Lib.RideSlot)
 local State = require(script.Parent.Parent.Lib.State)
 local CatchShow = require(script.Parent.Parent.UI.CatchShow)
 local DockNotes = require(script.Parent.Parent.UI.DockNotes)
@@ -107,7 +108,7 @@ local function look()
 	local caught = State.Caught
 	-- (the end of a dive has the screen first: the black, the fail's words, the catch)
 	local ending = State.FadeText ~= "" or State.Fade > 0.02 or CatchShow.showing()
-	local carries = caught ~= nil and #caught > 0
+	local carries = RideSlot.count(caught) > 0 -- (the ride fish is not one to put in)
 	DockNotes.carrying(docked and carries and Shop.Page == nil and not TankPanel.isOpen() and not ending)
 end
 

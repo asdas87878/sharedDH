@@ -7,7 +7,8 @@
 -- and a foot bar with the Total Value and Sell (n).
 --   What it lists: everything the player has, from the server's own lists: the "TankList" attribute (the tank, which
 --   is the inventory: key, id, size, variant, 1 if equipped) and "Hands" (what they carry). A fish equipped in the
---   tank is shown last, dimmed, marked EQUIPPED, and can't be picked.
+--   tank is shown last, dimmed, marked EQUIPPED, and can't be picked. The ride fish (Q) is not listed at all: it is in
+--   its own slot (Hugo, 2026-11-29; Lib.RideSlot), so Select All never picks it either (the server refuses it, "Ride").
 --   Picking: a press on a card picks it (the light border and a tick), another press lets it go. Select All picks
 --   every fish that can be sold, or lets them all go.
 --   Selling: Sell (n) asks SURE? once (a sale can't be undone), then asks the server for each picked fish, one after
@@ -24,6 +25,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local RideSlot = require(script.Parent.Parent.Lib.RideSlot)
 local State = require(script.Parent.Parent.Lib.State)
 local Anim = require(script.Parent.Anim)
 local Kit = require(script.Parent.Kit)
@@ -142,7 +144,7 @@ local function read(): { Fish }
 		end
 	end
 	for i, row in decode("Hands") do
-		if type(row) == "table" and type(row[1]) == "string" then
+		if type(row) == "table" and type(row[1]) == "string" and not RideSlot.is(row[4]) then
 			local size, variant = tostring(row[2] or "Normal"), tostring(row[3] or "")
 			table.insert(out, {
 				Key = "H" .. i .. "|" .. row[1],
@@ -711,7 +713,7 @@ local function build()
 	sellButton.Root.ZIndex = 3
 	sellButton.Root.Activated:Connect(pressSell)
 
-	for _, name in { "TankList", "Hands" } do
+	for _, name in { "TankList", "Hands", "EquippedKey" } do
 		State.Player:GetAttributeChangedSignal(name):Connect(function()
 			if w.isOpen() then
 				update()

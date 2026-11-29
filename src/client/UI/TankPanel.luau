@@ -28,6 +28,8 @@
 --   "Hand", index, id; the card says what it sells for, Config.sellOf; the first press asks SURE?, the second sells;
 --   the server answers Ride "Sold", id, coins). How many may be equipped is the server's "TankEarning", which grows
 --   only with the plot's stage (the plot's sign, UI.UpgradeSign).
+--   The ride fish (Q) is not among the carried cards: it is in its own slot (Hugo, 2026-11-29; Lib.RideSlot), so PUT
+--   IN, PUT ALL IN and SELL never reach it (the server refuses it too, "Ride").
 
 -- In this file, in order:
 --   Sizes and colours: the window's measures, the size and variant colours and the sort orders
@@ -52,6 +54,7 @@ local UserInputService = game:GetService("UserInputService")
 local Archetypes = require(ReplicatedStorage.Shared.Archetypes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local RideSlot = require(script.Parent.Parent.Lib.RideSlot)
 local State = require(script.Parent.Parent.Lib.State)
 local Anim = require(script.Parent.Anim)
 local CatchShow = require(script.Parent.CatchShow)
@@ -213,7 +216,7 @@ end
 local function handRows(): { Fish }
 	local out: { Fish } = {}
 	for i, row in decode("Hands") do
-		if type(row) == "table" and type(row[1]) == "string" then
+		if type(row) == "table" and type(row[1]) == "string" and not RideSlot.is(row[4]) then
 			table.insert(out, {
 				Key = "H" .. i .. "|" .. row[1],
 				Id = row[1],
@@ -1268,7 +1271,7 @@ function TankPanel.init()
 	end
 	build()
 	watchClicks()
-	for _, name in { "TankList", "Hands", "TankEarning" } do
+	for _, name in { "TankList", "Hands", "TankEarning", "EquippedKey" } do
 		State.Player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	Net.Ride.OnClientEvent:Connect(function(kind: string, reason: any, coins: any)
@@ -1281,6 +1284,7 @@ function TankPanel.init()
 					then "YOU CARRY " .. Config.Tame.Carry .. " ALREADY"
 					elseif reason == "Far" then "TOO FAR AWAY"
 					elseif reason == "Equipped" then "UNEQUIP IT FIRST"
+					elseif reason == "Ride" then "THAT'S YOUR RIDE FISH"
 					else "THAT FISH IS GONE"
 			)
 		elseif kind == "Sold" and type(coins) == "number" then

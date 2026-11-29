@@ -397,7 +397,12 @@ local function landOn(r: Rider): boolean
 	return true
 end
 
--- What the player's machine is told of the ride fish: its kind, size, colour and its place in the hands now
+-- What the player's machine is told of the ride fish: its kind, size, colour, its place in the hands now and its Key.
+-- The ride fish has a slot of its own (Hugo, 2026-11-29): it stays an entry of the hands (so its Key, its owner, the
+-- save and what it is worth are as they were), but every list of the hands on the player's screen leaves out the one
+-- whose Key is "EquippedKey" (the numbered slots, Sell Fish, Fuse, the tank's popup), and the server refuses it to
+-- holding, putting in, selling and fusing. Unequipped, or swapped for another, it is in those lists again: once,
+-- because it never left the hands.
 local function tellEquip(r: Rider)
 	local carry = r.Equipped
 	local index = if carry then table.find(r.Carried, carry) else nil
@@ -405,6 +410,10 @@ local function tellEquip(r: Rider)
 	player:SetAttribute("EquippedFish", if carry and index then carry.Id else nil)
 	player:SetAttribute("EquippedSize", if carry and index then carry.Size else nil)
 	player:SetAttribute("EquippedVariant", if carry and index then carry.Variant else nil)
+	local key = if carry and index then carry.Key else nil
+	if player:GetAttribute("EquippedKey") ~= key then
+		player:SetAttribute("EquippedKey", key)
+	end
 	if player:GetAttribute("EquippedIndex") ~= index then
 		player:SetAttribute("EquippedIndex", index)
 	end
@@ -2148,8 +2157,12 @@ function equipAsk(r: Rider, action: string)
 			return
 		end
 		if r.Equipped ~= held then
-			landOff(r) -- (another fish: the old one's model goes)
+			landOff(r) -- (another fish: the old one's model goes, and it is back in the hands' lists)
 			r.Equipped = held
+		end
+		-- (into its own slot: no longer held over the head, even if it can't be ridden on land just now)
+		if RideService.PutAway then
+			RideService.PutAway(r.Player)
 		end
 		tellEquip(r)
 		landOn(r)
@@ -2543,6 +2556,20 @@ function RideService.equippedOf(player: Player): Carry?
 	local r = riders[player]
 	local carry = r and r.Equipped
 	return if r and carry and table.find(r.Carried, carry) then carry else nil
+end
+
+-- How many fish the player has in their hands besides the ride fish (it has a slot of its own): what is still to be
+-- put in the tank
+function RideService.handsCount(player: Player): number
+	local r = riders[player]
+	if not r then
+		return 0
+	end
+	local n = #r.Carried
+	if r.Equipped and table.find(r.Carried, r.Equipped) then
+		n -= 1
+	end
+	return n
 end
 
 -- Off the land fish now, keeping it equipped (AquariumService: holding a fish over the head is a pose of its own)

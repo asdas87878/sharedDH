@@ -484,13 +484,19 @@ do
 	ok("and the top one", g.pick("COLOSSAL (Max size)") and g.toast() == "IT CAN'T GROW ANY MORE", g.toast())
 	ok("neither went in", g.pods() == "-, -, -", g.pods())
 	g.hand("Big")
-	g.player:SetAttribute("EquippedIndex", 1)
+	-- (the ride fish has a slot of its own, Hugo 2026-11-29: not listed at all, Lib.RideSlot; the server refuses it)
+	g.player:SetAttribute("EquippedKey", g.Ride.carried(g.player)[1].Key)
 	ok(
-		"the ride fish is marked too",
-		g.grid() == "HUGE, BIG, NORMAL, COLOSSAL (Max size), NORMAL (Equipped), TINY GOLD (Riding)",
+		"the ride fish is not listed",
+		g.grid() == "HUGE, BIG, NORMAL, COLOSSAL (Max size), NORMAL (Equipped)",
 		g.grid()
 	)
-	ok("pressing it says why", g.pick("TINY GOLD (Riding)") and g.toast() == "YOU ARE RIDING THAT ONE", g.toast())
+	g.player:SetAttribute("EquippedKey", nil)
+	ok(
+		"unequipped, it is listed again, once",
+		g.grid() == "HUGE, BIG, NORMAL, TINY GOLD, COLOSSAL (Max size), NORMAL (Equipped)",
+		g.grid()
+	)
 end
 
 ----------------------------------------------------------------------------------------------------------------------

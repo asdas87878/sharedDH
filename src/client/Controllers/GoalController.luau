@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local RideSlot = require(script.Parent.Parent.Lib.RideSlot)
 local State = require(script.Parent.Parent.Lib.State)
 local CatchShow = require(script.Parent.Parent.UI.CatchShow)
 local DockNotes = require(script.Parent.Parent.UI.DockNotes)
@@ -74,7 +75,7 @@ local function clear(): boolean
 	local caught = State.Caught
 	return State.Mode == "Dock"
 		and player:GetAttribute("Lesson") == nil
-		and not (caught ~= nil and #caught > 0)
+		and RideSlot.count(caught) == 0 -- (the ride fish, in its own slot, is not one to put in)
 		and Shop.Page == nil
 		and not TankPanel.isOpen()
 		and State.FadeText == ""

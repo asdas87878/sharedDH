@@ -210,7 +210,7 @@ local function cameHome(player: Player, r: Record)
 	end
 	if player:GetAttribute("Plot") == nil then
 		finish(player, r) -- (no tank of their own: nothing more to teach)
-	elseif #RideService.carried(player) > 0 then
+	elseif RideService.handsCount(player) > 0 then -- (not the ride fish: it stays in its own slot)
 		setStep(player, r, "Deposit")
 	end
 end
