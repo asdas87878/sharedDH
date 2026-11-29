@@ -822,10 +822,10 @@ Config.Train = {
 	SignNear = 12, -- or studs from the upgrade sign's board (flat): standing in front of it to click it (task e2)
 	UpAgain = 0.5, -- seconds after an upgrade ask in which another ask is ignored (a double click buys one level)
 	-- The next level's price in Robux, shown on the upgrade sign beside the cash price (task s2, after Ride a Dino's
-	-- "Upgrade Machine" sign). !! PLACEHOLDERS, shown only: there is no developer product yet (RobuxProduct 0), so
-	-- nothing can be bought with them. Index = the level bought; 0 or missing = no Robux block on the sign.
+	-- "Upgrade Machine" sign). Index = the level bought; 0 or missing = no Robux block on the sign. Since 2026-11-29
+	-- (paid-upgrade) each level is its own developer product, Shared/Products' Upgrades.Seahorse, staged at exactly these
+	-- prices (tools/robux/upgrade_test.luau checks they agree); a level whose product has no Id yet says SOON when pressed.
 	Robux = { 0, 25, 39, 49, 79, 99, 149, 199, 249, 349, 499, 799 } :: { number },
-	RobuxProduct = 0, -- the developer product's id, once there is one (0: the Robux block is a picture only)
 	-- The upgrade sign: a board on a post beside each plot's seahorse (TrainService puts the parts there when the map
 	-- has none; tools/map/hub_kit.py builds the same, its numbers copied from here; Client.UI.UpgradeSign writes on it).
 	-- Studs, in the trainer pad's own frame: Side along the plot's front (minus: toward the collect pad), Ahead toward
@@ -954,8 +954,8 @@ Config.PlotUpgrades = {
 	} :: { { Price: number } },
 	Free = 0, -- 1: every stage costs nothing (for trying it; the price is still shown)
 	-- The stage's price in Robux, shown on the sign beside the cash price exactly as the seahorse's sign shows its
-	-- own (Train.Robux). !! PLACEHOLDERS, shown only: there is no developer product, nothing can be bought with them.
-	-- Index = the stage bought; 0 or missing = no Robux block on the sign.
+	-- own (Train.Robux). Index = the stage bought; 0 or missing = no Robux block on the sign. Each stage is its own
+	-- developer product (Products' Upgrades.Plot, at these prices; paid-upgrade, 2026-11-29).
 	Robux = { 29, 59, 99, 199, 399 } :: { number },
 	SignNear = 14, -- studs from the sign's board (flat) inside which its owner can buy (a click on the cash block)
 	UpAgain = 0.5, -- seconds after an ask in which another is ignored (a double click buys one stage)
@@ -990,6 +990,14 @@ Config.Boost = {
 	Oxygen = 2, -- what the seahorse trains, times this
 	Cash = 2, -- what the tank earns each tick, times this
 	Most = 21600, -- seconds: however many are bought, it ends at most this long from now
+}
+
+-- Robux upgrades (paid-upgrade, 2026-11-29): the purple block on the seahorse and tank signs buys the next level or
+-- stage (Products.Upgrades; PurchaseService). While its prompt is open the same sign's cash block is refused, so a
+-- cash upgrade can't slip in before the receipt; a receipt always gives one level up from where the player is then
+-- (at the top: the cash price of the level it was bought for, as coins).
+Config.PaidUpgrade = {
+	Hold = 300, -- seconds a Robux upgrade prompt holds back that sign's cash upgrade; a later receipt is still honoured
 }
 
 -- The Great White pack in front of the player (the user, 2026-11-25: "put it to the top. also put an icon in the top right

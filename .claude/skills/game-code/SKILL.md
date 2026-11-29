@@ -98,3 +98,11 @@ doing this kind of work carry it. Keep it up to date HERE from now on, the way C
   and the flat icons, as data), `BoardController` (builds them in `workspace.Boards`
   on each player's own machine), `UI/BoardPanel` (the list). A station that is replaced (`Boards.Replaces`) leaves the running game only.
   Design: [leaderboards](../../../docs/design/leaderboards.md). Checks: `tools/boards/*.luau` (lune on a built place).
+- **Robux upgrades (2026-11-29; NULLROOM paid-upgrade; checked offline, not played):** the purple block on the seahorse
+  and tank signs (`UI/UpgradeSign` `pressRobux`) asks Purchase "PromptUpgrade", kind; `PurchaseService` picks
+  `Products.Upgrades` for the server's level, saves a hold (`PackService.reserve`, "Upgrade" .. kind,
+  `Config.PaidUpgrade.Hold`) and prompts; while held, the cash upgrade is refused "Buying" (`PackService.upgradeHeld` in
+  `TrainService` and `AquariumService`). A receipt is one level up from where the player is (`TrainService.paidUp`,
+  `AquariumService.paidStage`: the cash path's own level-up), at the top the level's cash price as coins. Prices are
+  `Config.Train.Robux` / `PlotUpgrades.Robux`, copied into the offers (`tools/robux/test_setup.py` checks). Catalog:
+  `tools/robux/setup.py --only upgrades`. Check: `tools/robux/upgrade_test.luau`; [money](../../../docs/design/money.md).

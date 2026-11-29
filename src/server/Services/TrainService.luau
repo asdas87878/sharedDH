@@ -605,8 +605,9 @@ local function levelOf(player: Player): number
 end
 
 -- (set in Start once the plots' rides are there: a level set from outside, the seated time settled first and the
--- player's ride shown at once; nil on a map with no plot rides)
+-- player's ride shown at once; nil on a map with no plot rides. raise: the same as bought, with the upgrade's show)
 local relevel: ((player: Player, level: number) -> ())? = nil
+local raise: ((player: Player, level: number) -> ())? = nil
 
 -- For saving (src/server/Lib/SaveParts.luau, the UI chat's saving, part "Trainer"): the seahorse's level, 1 to
 -- #Train.Levels (1 from the moment they join). nil while we don't have the player (not joined yet, gone, or no
@@ -630,6 +631,23 @@ function TrainService.setLevel(player: Player, n: number): boolean
 		player:SetAttribute("TrainerLevel", level)
 	end
 	return true
+end
+
+-- A Robux upgrade's receipt (PurchaseService, paid-upgrade 2026-11-29): one level up from where the player is, with
+-- the upgrade's show and its "Up" banner, wherever they are; no coins taken. The new level, or nil for a player we
+-- don't have or one at the top (nothing changed). Doesn't yield.
+function TrainService.paidUp(player: Player): number?
+	local level = levels[player]
+	if level == nil or level >= #Config.Train.Levels then
+		return nil
+	end
+	if raise then
+		raise(player, level + 1)
+	else
+		levels[player] = level + 1
+		player:SetAttribute("TrainerLevel", level + 1)
+	end
+	return level + 1
 end
 
 -- Training (task e1; Config.trainGain): `carry` is the part of a second already seated, `dt` more. Each beat it completes
@@ -903,6 +921,26 @@ function TrainService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastUp[player] = nil
 	end)
+	-- the next level given (bought with cash: upgrade below, or with Robux: TrainService.paidUp)
+	local function levelUp(player: Player, to: number)
+		-- (the seated time up to this moment is counted at the old level first, then the next whole second starts now,
+		-- at the new level: task e1, grade issue 2)
+		local seated = riders[player]
+		if seated and seated.Ride then
+			settle(player, seated)
+			seated.Carry = 0
+		end
+		levels[player] = to
+		player:SetAttribute("TrainerLevel", to)
+		local own = player:GetAttribute("Plot")
+		local mine = if type(own) == "string" then rides[own] else nil
+		if mine then
+			show(mine, true)
+		end
+		remote:FireClient(player, "Up", to, levelRow(to).Name)
+	end
+	raise = levelUp
+
 	local function upgrade(player: Player)
 		-- (one ask at a time: a second within Train.UpAgain of the last is the same click, and buys nothing: task e2)
 		local now = os.clock()
@@ -942,22 +980,17 @@ function TrainService.Start()
 			remote:FireClient(player, "UpNo", "Top")
 			return
 		end
+		-- (a Robux upgrade's prompt is open: its receipt is this level, so cash can't buy it first; paid-upgrade)
+		if PackService.upgradeHeld(player, "Seahorse") then
+			remote:FireClient(player, "UpNo", "Buying")
+			return
+		end
 		local price = levelRow(level + 1).Price
 		if Config.Train.Free ~= 1 and not AquariumService.spend(player, price) then
 			remote:FireClient(player, "UpNo", "Coins")
 			return
 		end
-		-- (the seated time up to this moment is counted at the old level first, then the next whole second starts now,
-		-- at the new level: task e1, grade issue 2)
-		local seated = riders[player]
-		if seated and seated.Ride then
-			settle(player, seated)
-			seated.Carry = 0
-		end
-		levels[player] = level + 1
-		player:SetAttribute("TrainerLevel", level + 1)
-		show(ride, true)
-		remote:FireClient(player, "Up", level + 1, levelRow(level + 1).Name)
+		levelUp(player, level + 1)
 	end
 
 	-- a level set from outside (TrainService.setLevel, for saving): as upgrade() above, without the price, the checks,

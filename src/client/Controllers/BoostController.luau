@@ -76,6 +76,14 @@ local function nameOf(key: any): string?
 			end
 		end
 	end
+	-- (a Robux upgrade: its sign pops and the level's banner shows; this thanks for it)
+	for _, list in Products.Upgrades do
+		for _, offer in list do
+			if offer.Key == key then
+				return offer.Name
+			end
+		end
+	end
 	return nil
 end
 

@@ -8,8 +8,8 @@
 --                       level and name in the cash green
 --   the stat            "+6 > +10 Oxygen/s": what the ride gives now and after (Config.Train.Levels' Oxygen, times the
 --                       plot's owner's aura: Shared/Auras, as TrainService gives it)
---   the prices          a red cash block (FREE while Train.Free is 1) and a purple Robux block (Train.Robux: shown
---                       only, there is no product yet; no block when the level has no Robux price)
+--   the prices          a red cash block (FREE while Train.Free is 1) and a purple Robux block (Train.Robux; no
+--                       block when the level has no Robux price)
 -- At the top level: MAXED, the seahorse you have in gold, what it gives, and one gold MAX LEVEL block.
 -- Each plot's sign shows its owner's level (TrainerLevel, the server's; level 1 with no owner), so your own sign is
 -- your own level and changes the moment you upgrade (with a little pop). Looked at twice a second: eight plots, and
@@ -18,15 +18,20 @@
 -- server for the next level (Remotes.Trainer "Up"), which checks and charges everything (TrainService: your plot, on
 -- the dock, within Train.UpgradeNear, not the top level, the price unless Train.Free is 1, one ask at a time). Here
 -- only: your own sign, not maxed, near enough (else the block says WALK CLOSER), and one ask at a time (the block says
--- "..." until the server answers, and a press within Train.UpAgain of an ask is the same click). Everyone else's sign, and the Robux block, do nothing when clicked.
+-- "..." until the server answers, and a press within Train.UpAgain of an ask is the same click). Everyone else's sign does nothing when clicked.
+-- The purple Robux block of our own sign (paid-upgrade, 2026-11-29) asks the server for the next level's developer
+-- product (Remotes' Purchase "PromptUpgrade", kind: Shared/Products' Upgrades; PurchaseService saves a hold, then opens
+-- Roblox's prompt). It says "..." while the ask or the prompt is open (the player's "PackPendingUpgrade" .. kind), and
+-- for a moment the server's no (SOON while that level's product has no Id). While the hold lasts our cash block is
+-- refused (the server's "Buying"). The receipt's level up pops the board as a cash upgrade does.
 -- The plot's sign (task b1, Hugo 2026-11-22: "a second sign in EXACTLY the same style as the seahorse oxygen sign"):
 -- the same board, made by the same code, on the part PlotBoard (AquariumService puts it in front of the far-left end
 -- of the tank's front). It sells the plot's stages (Config.PlotUpgrades):
 --   the title           UPGRADE TANK
 --   the next tank       a little tank in the well, as tall as that stage makes it, and "STAGE 2/5" in the cash green
 --   the stat            "9 > 11 Earning fish": how many fish may be equipped now and after (Config.earningOf)
---   the prices          the red cash block (the stage's price) and the purple Robux block (PlotUpgrades.Robux: shown
---                       only, as the seahorse's)
+--   the prices          the red cash block (the stage's price) and the purple Robux block (PlotUpgrades.Robux:
+--                       bought as the seahorse's)
 -- At the top stage: TANK MAXED!, STAGE 5/5 in gold and one gold MAX STAGE block. It shows its owner's "PlotStage";
 -- a click on our own cash block asks Action "Plot", "Up" (AquariumService decides and charges: our plot, on the dock,
 -- within PlotUpgrades.SignNear of the board). The server's no is said on the block for a moment (NOT ENOUGH COINS!).
@@ -37,6 +42,7 @@ local TweenService = game:GetService("TweenService")
 local Auras = require(ReplicatedStorage.Shared.Auras)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Products = require(ReplicatedStorage.Shared.Products)
 local Anim = require(script.Parent.Anim)
 local Kit = require(script.Parent.Kit)
 local Shop = require(script.Parent.Shop)
@@ -45,6 +51,7 @@ local UpgradeSign = {}
 
 local EVERY = 0.5
 local WAIT = 3 -- seconds an ask waits for the server's answer before the block is pressable again
+local WAIT_ROBUX = 20 -- the same for a Robux ask (the server saves its hold before Roblox's prompt opens)
 local GOLD = Color3.fromRGB(255, 214, 70)
 
 type Sign = {
@@ -64,6 +71,9 @@ type Sign = {
 	CashDip: UIScale,
 	Robux: Frame,
 	RobuxText: TextLabel,
+	RobuxIcon: ImageLabel,
+	RobuxHit: TextButton, -- the Robux block's press (live only on our own sign)
+	RobuxDip: UIScale,
 	Shown: string, -- what it says now, as one key: nothing is rewritten while this holds
 	Level: number,
 	Plot: Instance,
@@ -74,11 +84,40 @@ local signs: { [Instance]: Sign } = {} -- by board
 -- Our asks, one for each kind of sign. Pending: our ask for the next level, while the server has not answered (one at
 -- a time: a double click buys one level). AskedAt: when we last asked (a press within UpAgain of it is the same
 -- click). Saying: a word on our own cash block for a moment (WALK CLOSER)
-type Ask = { Pending: { At: number, Level: number }?, AskedAt: number, Saying: { Text: string, Until: number }? }
-local asks: { [string]: Ask } = {
-	Seahorse = { Pending = nil, AskedAt = -math.huge, Saying = nil },
-	Plot = { Pending = nil, AskedAt = -math.huge, Saying = nil },
+-- Robux, RobuxSaying: the same for the purple block (our ask for the prompt, and the server's no for a moment)
+type Ask = {
+	Pending: { At: number, Level: number }?,
+	AskedAt: number,
+	Saying: { Text: string, Until: number }?,
+	Robux: { At: number, Level: number }?,
+	RobuxSaying: { Text: string, Until: number }?,
 }
+local asks: { [string]: Ask } = {
+	Seahorse = { Pending = nil, AskedAt = -math.huge, Saying = nil, Robux = nil, RobuxSaying = nil },
+	Plot = { Pending = nil, AskedAt = -math.huge, Saying = nil, Robux = nil, RobuxSaying = nil },
+}
+
+-- The server's no to a Robux ask, said on the purple block ("UpgradeNo", kind, why)
+local ROBUX_NO = { Sale = "SOON", Top = "MAX", Save = "WAIT", Buying = "..." }
+
+-- What our own purple block says instead of its price: "..." while our ask or its prompt is open, else the server's
+-- no for a moment, else nothing
+local function robuxWord(kind: string, own: boolean): string
+	local ask = asks[kind]
+	if not own then
+		return ""
+	elseif ask.Robux or Players.LocalPlayer:GetAttribute("PackPendingUpgrade" .. kind) == true then
+		return "..."
+	end
+	return if ask.RobuxSaying then ask.RobuxSaying.Text else ""
+end
+
+-- The Robux block's words: the price beside the Robux sign, or a word alone
+local function robuxSays(sign: Sign, price: number, word: string)
+	sign.RobuxIcon.Visible = word == ""
+	sign.RobuxText.Text = if word ~= "" then word else Kit.short(price)
+	sign.RobuxText.TextSize = if word ~= "" and #word > 3 then 40 else 48
+end
 
 -- What differs between the two signs: the map's part, its numbers, the owner's attribute and the levels' range
 local KINDS: { [string]: { Board: string, Gui: string, Level: string, First: number, Icon: string } } = {
@@ -257,7 +296,7 @@ local function make(plot: Instance, board: BasePart, kind: string): Sign
 	robux.Size = UDim2.new(1, -(pad + 2) * 2 - W * 0.6 - 14, 0, rowHigh)
 	robux.ZIndex = 2
 	robuxText.TextSize = 48
-	-- the cash block's press: an invisible button over it, inside its bounds only (the Robux block, apart, has none)
+	-- the cash block's press: an invisible button over it, inside its bounds only (the Robux block has its own below)
 	local cashDip: UIScale = Kit.new("UIScale", {}, cash)
 	local cashHit: TextButton = Kit.new("TextButton", {
 		Name = "Press",
@@ -268,7 +307,17 @@ local function make(plot: Instance, board: BasePart, kind: string): Sign
 		Active = true,
 		ZIndex = 10,
 	}, cash)
-	Kit.new("ImageLabel", {
+	local robuxDip: UIScale = Kit.new("UIScale", {}, robux)
+	local robuxHit: TextButton = Kit.new("TextButton", {
+		Name = "Press",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		Active = true,
+		ZIndex = 10,
+	}, robux)
+	local robuxIcon: ImageLabel = Kit.new("ImageLabel", {
 		Name = "Sign",
 		Size = UDim2.fromOffset(46, 46),
 		BackgroundTransparency = 1,
@@ -295,6 +344,9 @@ local function make(plot: Instance, board: BasePart, kind: string): Sign
 		CashDip = cashDip,
 		Robux = robux,
 		RobuxText = robuxText,
+		RobuxIcon = robuxIcon,
+		RobuxHit = robuxHit,
+		RobuxDip = robuxDip,
 		Shown = "",
 		Level = 0,
 		Plot = plot,
@@ -410,7 +462,8 @@ local function writePlot(sign: Sign, stage: number)
 	local word = if own and ask.Pending then "..." elseif own and ask.Saying then ask.Saying.Text else ""
 	local after = p.Stages[stage + 1]
 	local green = after ~= nil and reaches(own, free, after.Price)
-	local key = string.format("%d/%s/%d/%s/%s", stage, tostring(free), robux, word, tostring(green))
+	local paid = robuxWord("Plot", own)
+	local key = string.format("%d/%s/%d/%s/%s/%s", stage, tostring(free), robux, word, tostring(green), paid)
 	if sign.Shown == key then
 		return
 	end
@@ -437,7 +490,7 @@ local function writePlot(sign: Sign, stage: number)
 		fill(sign.Cash, if green then "Cash" else "Red")
 		if robux > 0 then
 			sign.Robux.Visible = true
-			sign.RobuxText.Text = Kit.short(robux)
+			robuxSays(sign, robux, paid)
 			sign.Cash.Size = UDim2.fromOffset(wide * 0.6, sign.Cash.Size.Y.Offset)
 		else
 			sign.Robux.Visible = false
@@ -482,7 +535,8 @@ local function write(sign: Sign, level: number)
 	local after = levels[level + 1]
 	local green = after ~= nil and reaches(own, free, after.Price)
 	local aura = auraOf(sign.Plot.Name)
-	local key = string.format("%d/%s/%d/%s/%s/%g", level, tostring(free), robux, word, tostring(green), aura)
+	local paid = robuxWord("Seahorse", own)
+	local key = string.format("%d/%s/%d/%s/%s/%g/%s", level, tostring(free), robux, word, tostring(green), aura, paid)
 	if sign.Shown == key then
 		return
 	end
@@ -513,7 +567,7 @@ local function write(sign: Sign, level: number)
 		fill(sign.Cash, if green then "Cash" else "Red")
 		if robux > 0 then
 			sign.Robux.Visible = true
-			sign.RobuxText.Text = Kit.short(robux)
+			robuxSays(sign, robux, paid)
 			sign.Cash.Size = UDim2.fromOffset(wide * 0.6, sign.Cash.Size.Y.Offset)
 		else
 			sign.Robux.Visible = false
@@ -570,7 +624,8 @@ local function canUp(sign: Sign): boolean
 	local free = (if plot then Config.PlotUpgrades.Free else Config.Train.Free) == 1
 	local coins = me:GetAttribute("Coins")
 	local paid = free or (after ~= nil and type(coins) == "number" and coins >= after.Price)
-	return paid and not asks[sign.Kind].Pending and nearOwn(sign)
+	local held = me:GetAttribute("PackPendingUpgrade" .. sign.Kind) == true -- (a Robux prompt of this sign is open)
+	return paid and not held and not asks[sign.Kind].Pending and nearOwn(sign)
 end
 
 local function remote(): RemoteEvent?
@@ -609,6 +664,43 @@ local function press(sign: Sign)
 	write(sign, level)
 end
 
+-- The Robux price of the level after `level` on this sign's kind (0: none, no block)
+local function robuxOf(kind: string, level: number): number
+	local list = if kind == "Plot" then Config.PlotUpgrades.Robux else Config.Train.Robux
+	return (list or {})[level + 1] or 0
+end
+
+-- A click or tap on our own sign's purple block: the server opens the next level's prompt (it picks the product and
+-- saves a hold first); one ask at a time, and SOON while that level has no product yet
+local function pressRobux(sign: Sign)
+	local me = Players.LocalPlayer
+	local ask = asks[sign.Kind]
+	local level = me:GetAttribute(KINDS[sign.Kind].Level)
+	if
+		sign.Plot.Name ~= me:GetAttribute("Plot")
+		or type(level) ~= "number"
+		or level >= topOf(sign.Kind)
+		or robuxOf(sign.Kind, level) <= 0
+		or robuxWord(sign.Kind, true) == "..."
+	then
+		return
+	end
+	sign.RobuxDip.Scale = 0.94
+	task.delay(0.12, function()
+		sign.RobuxDip.Scale = 1
+	end)
+	local offer = Products.upgrade(sign.Kind, level + 1)
+	local purchase = Net.Folder:FindFirstChild("Purchase")
+	if not offer or not Products.onSale(offer) or not (purchase and purchase:IsA("RemoteEvent")) then
+		ask.RobuxSaying = { Text = "SOON", Until = os.clock() + 1.6 }
+	else
+		ask.Robux = { At = os.clock(), Level = level }
+		ask.RobuxSaying = nil
+		purchase:FireServer("PromptUpgrade", sign.Kind)
+	end
+	write(sign, level)
+end
+
 -- The server's answer ends our ask. The seahorse: Remotes.Trainer "Up", level | "UpNo", why (TrainerController says
 -- it in a banner). The plot: Ride "PlotUp", stage | "PlotNo", why, said on the cash block for a moment
 local PLOT_NO = {
@@ -616,6 +708,7 @@ local PLOT_NO = {
 	Near = "WALK CLOSER!",
 	Top = "MAX STAGE",
 	Busy = "GET OFF FIRST!",
+	Buying = "FINISH THE ROBUX BUY",
 }
 -- How many coins short ("NEED $1.2K")
 local function needs(kind: string): string?
@@ -630,7 +723,19 @@ end
 
 local listening: RemoteEvent? = nil
 local listeningPlot = false
+local listeningPurchase = false
 local function listen()
+	local purchase = Net.Folder:FindFirstChild("Purchase")
+	if not listeningPurchase and purchase and purchase:IsA("RemoteEvent") then
+		listeningPurchase = true
+		purchase.OnClientEvent:Connect(function(what: any, kind: any, why: any)
+			local ask = if what == "UpgradeNo" and type(kind) == "string" then asks[kind] else nil
+			if ask then
+				ask.Robux = nil
+				ask.RobuxSaying = { Text = ROBUX_NO[tostring(why)] or "NOT NOW", Until = os.clock() + 1.8 }
+			end
+		end)
+	end
 	if not listeningPlot then
 		listeningPlot = true
 		Net.Ride.OnClientEvent:Connect(function(what: string, why: any)
@@ -673,6 +778,21 @@ local function look()
 		if ask.Saying and now > ask.Saying.Until then
 			ask.Saying = nil
 		end
+		-- (our Robux ask ends once the server holds it, says no, the level changes, or it has waited long enough)
+		local paid = ask.Robux
+		if paid then
+			local level = me:GetAttribute(KINDS[kind].Level)
+			if
+				me:GetAttribute("PackPendingUpgrade" .. kind) == true
+				or now - paid.At > WAIT_ROBUX
+				or (type(level) == "number" and level ~= paid.Level)
+			then
+				ask.Robux = nil
+			end
+		end
+		if ask.RobuxSaying and now > ask.RobuxSaying.Until then
+			ask.RobuxSaying = nil
+		end
 	end
 	local blockout = workspace:FindFirstChild("ClaudeBlockout")
 	local dock = blockout and blockout:FindFirstChild("Dock")
@@ -697,6 +817,9 @@ local function look()
 					made.CashHit.Activated:Connect(function()
 						press(made)
 					end)
+					made.RobuxHit.Activated:Connect(function()
+						pressRobux(made)
+					end)
 					Anim.shine(made.Cash, 8, function()
 						return canUp(made)
 					end)
@@ -709,6 +832,11 @@ local function look()
 				if s.CashHit.Active ~= live then
 					s.CashHit.Active = live
 					s.CashHit.Selectable = live
+				end
+				local paidLive = live and robuxOf(kind, level) > 0
+				if s.RobuxHit.Active ~= paidLive then
+					s.RobuxHit.Active = paidLive
+					s.RobuxHit.Selectable = paidLive
 				end
 				write(s, level)
 			end
@@ -736,6 +864,18 @@ function UpgradeSign.press(plotName: string?, kind: string?): boolean
 	for _, sign in signs do
 		if sign.Plot.Name == want and sign.Kind == (kind or "Seahorse") then
 			press(sign)
+			return true
+		end
+	end
+	return false
+end
+
+-- (the same for the purple Robux block: paid-upgrade's checks)
+function UpgradeSign.pressRobux(plotName: string?, kind: string?): boolean
+	local want = plotName or Players.LocalPlayer:GetAttribute("Plot")
+	for _, sign in signs do
+		if sign.Plot.Name == want and sign.Kind == (kind or "Seahorse") then
+			pressRobux(sign)
 			return true
 		end
 	end

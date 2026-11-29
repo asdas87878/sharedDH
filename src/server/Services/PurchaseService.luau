@@ -11,6 +11,13 @@
 --   Claim x3 (Products.Triple, Gives "Offline") pays the reserved reward or saves a prepaid x3 claim if there is no
 --   matching reservation. Both the tank and offline parts of the save must be on.
 --   Coins need a tank of their own (the wallet): without one nothing is given until they have one.
+--   Robux upgrades (paid-upgrade, 2026-11-29; Products.Upgrades, Gives "Seahorse" or "Plot", Amount the level): the
+--   sign's purple block asks "PromptUpgrade", kind; the server picks the product for the next level itself, saves a
+--   hold (PackService, key "Upgrade" .. kind, Config.PaidUpgrade.Hold) and opens the prompt as for the once-only pack.
+--   While the hold lasts that sign's cash upgrade is refused ("Buying"). A receipt gives one level up from where the
+--   player is then (TrainService.paidUp, AquariumService.paidStage); at the top, the cash price of the level it was
+--   bought for, as coins. Its PurchaseId is kept as every receipt's is, so a repeat never gives twice. A refused ask is
+--   told back: "UpgradeNo", kind, why ("Sale", "Top", "Save", "Buying").
 -- The remote "Purchase" tells the buyer's machine ("Got", the offer's key, the amount).
 -- Studio's checks: ServerStorage.TestReceipt (a BindableFunction), Invoke(player, offer, purchase id) runs a made-up
 -- receipt for an offer (a table as in Products) and answers with the decision's name. It is not there in a live game.
@@ -21,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config) :: any
 local Net = require(ReplicatedStorage.Shared.Net)
 local Products = require(ReplicatedStorage.Shared.Products)
 local AquariumService = require(script.Parent.AquariumService) :: any
@@ -28,12 +36,56 @@ local OfflineService = require(script.Parent.OfflineService)
 local PackService = require(script.Parent.PackService)
 local RideService = require(script.Parent.RideService) :: any
 local SaveService = require(script.Parent.SaveService)
+local TrainService = require(script.Parent.TrainService) :: any
 
 local PurchaseService = {}
 
 local WAIT_PROFILE = 20 -- seconds a receipt waits for the player's profile
 local WAIT_SAVE = 40 -- and for the save after it
 local WAIT_PROMPT_SAVE = 15 -- seconds for a prompt reservation to be saved before opening Roblox's window
+
+-- The level a sign's kind is at now (nil: not known yet), and the rows of what each level costs in cash
+local UPGRADES = {
+	Seahorse = {
+		Now = function(player: Player): number?
+			return TrainService.levelOf(player)
+		end,
+		Up = function(player: Player): number?
+			return TrainService.paidUp(player)
+		end,
+		Rows = function(): { { Price: number } }
+			return Config.Train.Levels
+		end,
+	},
+	Plot = {
+		Now = function(player: Player): number?
+			return AquariumService.stageOf(player)
+		end,
+		Up = function(player: Player): number?
+			return AquariumService.paidStage(player)
+		end,
+		Rows = function(): { { Price: number } }
+			return Config.PlotUpgrades.Stages
+		end,
+	},
+}
+
+-- A Robux upgrade's receipt: everything it needs is looked at first, then one level up, or at the top the cash price
+-- of the level it was bought for (`level`, the offer's Amount) into the wallet. Never yields
+local function giveUpgrade(kind: string, player: Player, level: number, productId: number): boolean
+	local u = (UPGRADES :: any)[kind]
+	local now = u.Now(player)
+	local row = u.Rows()[level]
+	-- (a tank is the wallet the top level pays into: without one nothing is given yet)
+	if now == nil or row == nil or AquariumService.stageOf(player) == nil then
+		return false
+	end
+	local given = if now < #u.Rows() then u.Up(player) ~= nil else AquariumService.give(player, row.Price) == true
+	if given then
+		PackService.upgradeDone(player, kind, productId)
+	end
+	return given
+end
 
 -- What an offer gives -> the giving of it (true when given; never yields). Where it is kept: Products.Part
 local GIVES: { [string]: (player: Player, amount: number, productId: number) -> boolean } = {
@@ -44,7 +96,18 @@ local GIVES: { [string]: (player: Player, amount: number, productId: number) -> 
 		return RideService.grantOxygen(player, amount) == true
 	end,
 	Offline = OfflineService.triple,
+	Seahorse = function(player, level, productId)
+		return giveUpgrade("Seahorse", player, level, productId)
+	end,
+	Plot = function(player, level, productId)
+		return giveUpgrade("Plot", player, level, productId)
+	end,
 }
+
+-- The key an offer's reservation is kept under in PackService (a Robux upgrade's: one hold for each sign's kind)
+local function holdKey(offer: Products.Offer): string
+	return if offer.Gives == "Seahorse" or offer.Gives == "Plot" then "Upgrade" .. offer.Gives else offer.Key
+end
 
 -- A bundle: what it needs is looked at before any of it is given
 local function givePack(player: Player, offer: Products.Offer): boolean
@@ -72,6 +135,13 @@ local function partsOn(player: Player, offer: Products.Offer): boolean
 	if offer.Gives == "Offline" and not SaveService.isOn(player, "Tank") then
 		return false
 	end
+	-- (an upgrade's hold is kept in Packs, and at the top it pays into the tank's wallet)
+	if
+		(offer.Gives == "Seahorse" or offer.Gives == "Plot")
+		and not (SaveService.isOn(player, "Tank") and SaveService.isOn(player, "Packs"))
+	then
+		return false
+	end
 	local part = Products.Part[offer.Gives or ""]
 	return part ~= nil and SaveService.isOn(player, part)
 end
@@ -86,7 +156,7 @@ local GRANTED = Enum.ProductPurchaseDecision.PurchaseGranted
 local function cancelPrompt(player: Player, offer: Products.Offer, token: string)
 	local canceled = if offer.Gives == "Offline"
 		then OfflineService.cancelPrompt(player, token)
-		else PackService.cancelPrompt(player, offer.Key, token)
+		else PackService.cancelPrompt(player, holdKey(offer), token)
 	local profile = if canceled then SaveService.profileOf(player) else nil
 	if profile and SaveService.take(player) then
 		profile:Save()
@@ -99,7 +169,7 @@ local function reserved(parts: any, offer: Products.Offer, token: string): boole
 		return parts.Offline ~= nil and parts.Offline.HoldId == token
 	end
 	local pending = parts.Packs and parts.Packs.Pending
-	local record = pending and pending[offer.Key]
+	local record = pending and pending[holdKey(offer)]
 	return record ~= nil and record.Token == token
 end
 
@@ -141,7 +211,7 @@ local function openPrompt(player: Player, offer: Products.Offer, token: string):
 			if offer.Gives == "Offline" then
 				OfflineService.promptOpened(player, token)
 			else
-				PackService.promptOpened(player, offer.Key, token)
+				PackService.promptOpened(player, holdKey(offer), token)
 			end
 			if SaveService.take(player) then
 				profile:Save()
@@ -165,6 +235,34 @@ local function promptOnce(player: Player, action: any, id: any)
 	local token = HttpService:GenerateGUID(false)
 	if PackService.reserve(player, offer.Key, token) then
 		openPrompt(player, offer, token)
+	end
+end
+
+-- The purple block of a sign: the product for the player's next level, after its hold is saved. The level is the
+-- server's own; the client says only which sign
+local function promptUpgrade(player: Player, action: any, kind: any)
+	if action ~= "PromptUpgrade" or (kind ~= "Seahorse" and kind ~= "Plot") then
+		return
+	end
+	local now = (UPGRADES :: any)[kind].Now(player)
+	local offer = if type(now) == "number" then Products.upgrade(kind, now + 1) else nil
+	local why: string? = nil
+	if type(now) == "number" and now >= #(UPGRADES :: any)[kind].Rows() then
+		why = "Top"
+	elseif not offer or not Products.onSale(offer) or (kind == "Plot" and Config.PlotUpgrades.On == 0) then
+		why = "Sale"
+	elseif not partsOn(player, offer) then
+		why = "Save"
+	else
+		local token = HttpService:GenerateGUID(false)
+		if PackService.reserve(player, holdKey(offer), token, offer.Id, os.time() + Config.PaidUpgrade.Hold) then
+			why = openPrompt(player, offer, token)
+		else
+			why = "Buying"
+		end
+	end
+	if why and player.Parent == Players then
+		remote:FireClient(player, "UpgradeNo", kind, why)
 	end
 end
 
@@ -284,6 +382,7 @@ end
 
 function PurchaseService.Start()
 	remote.OnServerEvent:Connect(promptOnce)
+	remote.OnServerEvent:Connect(promptUpgrade)
 	Players.PlayerAdded:Connect(passes)
 	for _, player in Players:GetPlayers() do
 		task.spawn(passes, player)

@@ -72,8 +72,8 @@ Saddled, Racer, Iron, Spiked, Knight, Royal, Golden, Abyssal, Starfire, Prismati
 - **Going up a level:** click (or tap) the red cash block on your own upgrade sign (task e2, Hugo 2026-11-20: no E
   prompt). You must be within `Train.UpgradeNear` (14 studs) of your seahorse or `Train.SignNear` (12) of the sign,
   else the block says WALK CLOSER! and nothing is sent; it says "..." until the server answers, and a press within
-  `Train.UpAgain` (0.5 s) of the last ask is the same click (the server ignores it too). Other players' signs and the
-  purple Robux block do nothing when clicked (no product yet). The server checks you are alive, on the dock at your
+  `Train.UpAgain` (0.5 s) of the last ask is the same click (the server ignores it too). Other players' signs do nothing
+  when clicked; the purple Robux block buys the level with Robux (see "Robux upgrades" in [money](money.md)). The server checks you are alive, on the dock at your
   own ride, takes the price (free while `Train.Free` is 1, as the subs are), and builds the new level at once. A seated rider
   stays seated, welded to the new seahorse.
 - **The upgrade, on every machine:** the new seahorse springs up from the coil (a quarter size to full, with an
@@ -86,8 +86,8 @@ Saddled, Racer, Iron, Spiked, Knight, Royal, Golden, Abyssal, Starfire, Prismati
   `Config.Train.Sign`). Written on each machine by `Client.UI.UpgradeSign` (a SurfaceGui in the shop kit's look: the
   dark slate with bubbles, the thick dark border, Fredoka with the ink edge, the kit's flat blocks): UPGRADE SEAHORSE;
   the next level's own model in a dark well and "LV n NAME" in the cash green; "+4 > +6 Oxygen/s" (now > next,
-  `Levels[n].Oxygen`); a red cash block (FREE while `Train.Free` is 1) and a purple Robux block (`Train.Robux`,
-  **placeholders, shown only**: no developer product, `Train.RobuxProduct` 0). At level 12: SEAHORSE MAXED!, the
+  `Levels[n].Oxygen`); a red cash block (FREE while `Train.Free` is 1) and a purple Robux block (`Train.Robux`;
+  since 2026-11-29 one developer product a level, `Products.Upgrades.Seahorse`: [money](money.md), "Robux upgrades"). At level 12: SEAHORSE MAXED!, the
   level-12 seahorse, its name in gold, "+600 Oxygen/s" and one gold MAX LEVEL block. Each sign shows its plot owner's
   level, so your own is yours; it changes (with a pop) the moment you upgrade. Upgrading is still E by the ride. The
   floating TRAIN sign keeps only its two lines (its level lines are gone: the board says them).

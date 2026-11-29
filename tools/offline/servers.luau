@@ -298,12 +298,15 @@ function Servers.new(placePath: string)
 			end,
 		}
 		server.remote = remote
+		server.told = {} :: { { any } } -- what the Purchase remote told players
 		local purchaseRemote = {
 			OnServerEvent = signal(roblox.faults),
 			IsA = function()
 				return true
 			end,
-			FireClient = function() end,
+			FireClient = function(_self: any, player: any, ...: any)
+				table.insert(server.told, { player, ... })
+			end,
 		}
 		world.stubs["ReplicatedStorage.Shared.Net"] = {
 			Index = { OnServerEvent = signal(roblox.faults), FireClient = function() end },
@@ -374,7 +377,19 @@ function Servers.new(placePath: string)
 				for _, f in kept.Fish do
 					table.insert(tank.Fish, entry(f))
 				end
+				tank.Stage = math.max(tank.Stage, kept.Stage or 0)
 				return true
+			end,
+			stageOf = function(player: any)
+				return tanks[player] and tanks[player].Stage
+			end,
+			paidStage = function(player: any)
+				local tank = tanks[player]
+				if not tank or tank.Stage >= #Config.PlotUpgrades.Stages then
+					return nil
+				end
+				tank.Stage += 1
+				return tank.Stage
 			end,
 		}
 		local slow = opts.RideLate or 0
@@ -400,12 +415,24 @@ function Servers.new(placePath: string)
 				return {}
 			end,
 		}
+		-- (the seahorse's level, kept as the save keeps it, and a Robux upgrade's level up: paid-upgrade)
+		local levels: { [any]: number } = {}
+		server.levels = levels
 		world.stubs[SERVICES .. "TrainService"] = {
-			levelOf = function()
-				return 1
+			levelOf = function(player: any)
+				return levels[player] or 1
 			end,
-			setLevel = function()
+			setLevel = function(player: any, n: number)
+				levels[player] = math.clamp(math.floor(n), 1, #Config.Train.Levels)
 				return true
+			end,
+			paidUp = function(player: any)
+				local level = levels[player] or 1
+				if level >= #Config.Train.Levels then
+					return nil
+				end
+				levels[player] = level + 1
+				return level + 1
 			end,
 		}
 		world.stubs[SERVICES .. "SubService"] = {
@@ -453,6 +480,13 @@ function Servers.new(placePath: string)
 			local starter = products.Sections[1].Offers[1]
 			starter.Id, products.Triple.Id = 101, 102
 			products.TripleRetiredIds = { 103 }
+			-- (the Robux upgrades: seahorse level n is product 200 + n, tank stage n is 300 + n)
+			for _, offer in products.Upgrades.Seahorse do
+				offer.Id = 200 + offer.Amount
+			end
+			for _, offer in products.Upgrades.Plot do
+				offer.Id = 300 + offer.Amount
+			end
 			server.Products = products
 			server.prompts = {}
 			server.onSale = true
@@ -473,6 +507,24 @@ function Servers.new(placePath: string)
 			}, { __index = require("@lune/roblox").Enum })
 			function server.promptOnce(player: any)
 				purchaseRemote.OnServerEvent.fire(player, "PromptOnce", starter.Id)
+			end
+			-- the purple block of a sign ("Seahorse" or "Plot"), and its cash block as the real services decide it: refused
+			-- while a Robux upgrade of that sign holds it (PackService.upgradeHeld, which TrainService and
+			-- AquariumService ask), else one level up (no coins counted here)
+			function server.promptUpgrade(player: any, kind: string)
+				purchaseRemote.OnServerEvent.fire(player, "PromptUpgrade", kind)
+			end
+			function server.cashUp(player: any, kind: string): string?
+				local packs = world.require(world.find(SERVICES .. "PackService"))
+				if packs.upgradeHeld(player, kind) then
+					return "Buying"
+				end
+				if kind == "Seahorse" then
+					levels[player] = math.min((levels[player] or 1) + 1, #Config.Train.Levels)
+				else
+					tanks[player].Stage = math.min(tanks[player].Stage + 1, #Config.PlotUpgrades.Stages)
+				end
+				return nil
 			end
 			function server.finishPrompt(player: any, id: number, bought: boolean)
 				marketplace.PromptProductPurchaseFinished.fire(player.UserId, id, bought)

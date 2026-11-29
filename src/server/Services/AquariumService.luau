@@ -1022,6 +1022,8 @@ end
 ----------------------------------------------------------------------------------------------------------------------
 -- Upgrades and plots: buying the next stage, a player taking a plot, and leaving it
 
+local stageUp: (tank: Tank) -> ()
+
 -- The next stage of the plot, bought at its sign (task b1). Returns why not, or nil when bought
 local function upgrade(tank: Tank): string?
 	local p = Config.PlotUpgrades
@@ -1043,6 +1045,10 @@ local function upgrade(tank: Tank): string?
 	if tank.Stage >= #p.Stages then
 		return "Top"
 	end
+	-- (a Robux upgrade's prompt is open: its receipt is this stage, so cash can't buy it first; paid-upgrade)
+	if PackService.upgradeHeld(player, "Plot") then
+		return "Buying"
+	end
 	local price = p.Stages[tank.Stage + 1].Price
 	if p.Free ~= 1 then
 		if price ~= price or price < 0 or tank.Coins < price then
@@ -1050,6 +1056,13 @@ local function upgrade(tank: Tank): string?
 		end
 		tank.Coins -= price
 	end
+	stageUp(tank)
+	return nil
+end
+
+-- The next stage given (bought with cash: upgrade above, or with Robux: AquariumService.paidStage). Doesn't yield
+stageUp = function(tank: Tank)
+	local player = tank.Player
 	tank.Stage += 1
 	-- the new places are taken by the best of the store at once (2026-11-24: a stage bought for a million changed
 	-- nothing until Equip Best was found), where a fish put in takes a free place by itself
@@ -1076,7 +1089,24 @@ local function upgrade(tank: Tank): string?
 		end
 	end)
 	Net.Ride:FireClient(player, "PlotUp", tank.Stage, tank.Income - before)
-	return nil
+end
+
+-- A Robux upgrade's receipt (PurchaseService, paid-upgrade 2026-11-29): the plot one stage up from where it is, as a
+-- bought stage is, wherever the player is (a tank ride under them ends if the fish are laid out again); no coins
+-- taken. The new stage, or nil for a player with no tank or a plot at the top (nothing changed). Doesn't yield.
+function AquariumService.paidStage(player: Player): number?
+	local tank = tanks[player]
+	if not tank or tank.Stage >= #Config.PlotUpgrades.Stages then
+		return nil
+	end
+	stageUp(tank)
+	return tank.Stage
+end
+
+-- The plot's stage, 0 to #PlotUpgrades.Stages; nil for a player with no tank
+function AquariumService.stageOf(player: Player): number?
+	local tank = tanks[player]
+	return if tank then tank.Stage else nil
 end
 
 local function join(player: Player)
