@@ -10,9 +10,12 @@ scripts matched the 18:26 packs release (`ride-a-fish-release-2026-11-29-packs.r
 `HudController` and the new `UI.RideButton`, all three byte-for-byte equal to main. The service trees and attributes matched,
 and there are 4,680 hosted meshes, as before. So the map, the meshes, the four packs and the Q dismount are the packs release
 unchanged. Rollback: v17 (18:26) in the place's version history.
+**Base for the next publish:** the cloud place open in Studio (script sums equal to v22, no `ZZ*` helpers). Its newest cloud
+save, 22:12:06 UTC, is from after my last clean-up. Before publishing from a fresh open, check that no `ZZ*` scripts are in
+ServerScriptService or StarterPlayerScripts.
 - **The public update time is no proof here.** `games.roblox.com` / Open Cloud `updateTime` stayed at 21:43:51 (a cloud save
-  of the collaborative place, before the publish) and then moved to 21:59:56 (another save, during my Studio test). Neither
-  was a publish (Studio's log). This place's update time follows its cloud saves.
+  of the collaborative place, before the publish), then moved to 21:59:56, 22:03:59 and 22:12:06 (more saves, around my Studio
+  tests). Studio's log has no publish after 21:48:09 (checked to 22:12). This place's update time follows its cloud saves.
 - **Live join (Sober, desktop, 21:51 UTC, a fresh server):** the dock HUD, no phone button, and the Shop's four packs in order
   (49 / 79 / 149 / 199). Q was not tried live, because the account had nothing equipped and I didn't take a fish from Hugo's tank.
   Nothing proves from a client that the live server runs v22. The account has no server console, and the API key lacks the
@@ -26,7 +29,10 @@ unchanged. Rollback: v17 (18:26) in the place's version history.
   window capture, never reached `Activated`, and the next 5 all did. Pictures: `~/Pictures/ride-a-fish/mobile-live-2026-11-29/`
   (`mobile-live-sheet.png`), and [holding](attachments/mobile-ride-emulator-holding.png),
   [mounted](attachments/mobile-ride-emulator-mounted.png).
-- **Not covered:** a physical phone (none here). Sober's `touch_mode` "on" didn't give the phone layout on this PC (no touchscreen;
+- **Not covered:** a tablet. On the iPhone, the button sits left of the jump button, so the "above the jump button" placement
+  and the 120 px jump button (short side over 500) were never seen next to the real `TouchGui`. The emulator's device list
+  didn't take an XTest pick while in Play: the device-type icon works, the list's items didn't. Also not covered: a physical
+  phone (none here). Sober's `touch_mode` "on" didn't give the phone layout on this PC (no touchscreen;
   the setting is back to "off").
 - **Driving Studio without hitting Hugo's windows:** XTest clicks go straight to Studio's X window (`0x1600004`, at X 0,0;
   window pixels as `niri msg action screenshot-window` gives them), whatever floats over it on screen. The helper is a short
