@@ -3,6 +3,15 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-11-29, Q gets you off the land fish (game code hotfix, NULLROOM q-dismount, Hugo's push rule)
+**Pushed, checked offline, not played in Studio.** Before this, pressing Q a second time while riding the ride fish in the lobby did nothing.
+Now it gets you off through the same `landOff` as the slot's click, so the camera, walk speed and pose come back. The fish stays
+equipped, in the ride slot only, and it is still refused to Sell and Fuse. Q again gets back on. The X still unequips, once. The
+under water, trainer and tank-ride refusals are unchanged (`RideService.equipAsk`; [equip](design/equip.md)).
+- **Checked offline:** `tools/ride/ride_slot_test.luau` 55 (it now builds the land ride with a stub saddle; the old code fails
+  its two Q-off checks), fuse 164, slots 14. stylua is clean, and selene shows the same 7 warnings as main.
+- `tools/studio/e3_equip_check.py` now expects Q while riding to get off and Q again to get on. It has not been run.
+
 ## 2026-11-29, ride slot, Robux upgrades and plot labels merged (game code, NULLROOM mission, Hugo's push rule)
 **Pushed, not played in Studio, not published.** Three reviewed branches merged on top of the rockers merge, with the partner's
 game-page art (origin/main) merged in, no rebase.

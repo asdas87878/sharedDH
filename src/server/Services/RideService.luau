@@ -2118,7 +2118,9 @@ end
 
 -- The ride fish's asks (task e3; docs/design/equip.md), each only on the dock and not seated elsewhere:
 --   "RideEquip" (Q): the fish held over the head becomes the ride fish (that very entry of the hands) and is ridden on
---     land; with nothing held, the equipped one is ridden again; with nothing equipped either, nothing.
+--     land; with nothing held, the equipped one is ridden again, or, already on it, gets off it (the same landOff as
+--     the slot's click: it stays equipped, in the ride slot; 2026-11-29, NULLROOM q-dismount); with nothing equipped
+--     either, nothing.
 --   "RideMount" (a click on the equipped slot): on or off the equipped fish on land; it stays equipped.
 --   "RideUnequip" (the slot's little cross): no ride fish.
 -- Refused with Ride "Denied", "Equip", reason ("Dock", "Busy", "None", "Gone"), changing nothing.
@@ -2166,6 +2168,8 @@ function equipAsk(r: Rider, action: string)
 		end
 		tellEquip(r)
 		landOn(r)
+	elseif r.Land then
+		landOff(r) -- (Q again on the land fish: off it, still equipped, in its own slot; Q once more gets back on)
 	elseif r.Equipped then
 		landOn(r)
 	else
