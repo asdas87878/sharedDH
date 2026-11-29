@@ -37,6 +37,11 @@ SCOPES = {
     "seahorse": {"Seahorse"},
     "tank": {"Plot"},
 }
+# --only by the offers' own Keys, for a part that shares its Gives with an offer already live: the pack lineup after the
+# Great White (Hugo, 2026-11-29: Xiphactinus 79, Kraken 149, Devourer 199). The live Great White Pack is never in it.
+SCOPE_KEYS = {
+    "packs": {"Xiphactinus", "Kraken", "Devourer"},
+}
 TOKEN = re.compile(
     r'--\[(?P<equals>=*)\[.*?\](?P=equals)\]|--[^\n]*|"(?:\\.|[^"\\])*"'
     r"|'(?:\\.|[^'\\])*'|[A-Za-z_][A-Za-z_0-9]*|[0-9][0-9_]*|[^\s]",
@@ -182,10 +187,23 @@ def scoped(offers, only):
     """The offers of one --only scope (all of them without one)."""
     if only is None:
         return offers
+    if only in SCOPE_KEYS:
+        picked = [offer for offer in offers if offer.key in SCOPE_KEYS[only]]
+        missing = SCOPE_KEYS[only] - {offer.key for offer in picked}
+        if missing:
+            raise SetupError(f"--only {only}: not visible in Products.luau: {', '.join(sorted(missing))}")
+        return picked
     picked = [offer for offer in offers if offer.gives in SCOPES[only]]
     if not picked:
         raise SetupError(f"No offers in Products.luau for --only {only}")
     return picked
+
+
+def scope_text(only):
+    """What a --only scope covers, in words."""
+    if only in SCOPE_KEYS:
+        return f"only the offers {', '.join(sorted(SCOPE_KEYS[only]))}"
+    return f"only offers that give {', '.join(sorted(SCOPES[only]))}"
 
 
 def has_triple(offers):
@@ -451,7 +469,7 @@ def dry_run(offers, hidden, universe, replace_icons, known_retired, only=None):
         print(f"  Apply lists: GET {HOST}{endpoint(kind, universe)}/creator (all pages)")
     print("  Reused icons: " + ("replace with local PNG" if replace_icons else "keep existing icon; upload if missing"))
     if only:
-        print(f"  Scope: only offers that give {', '.join(sorted(SCOPES[only]))}; every other offer is left as it is.")
+        print(f"  Scope: {scope_text(only)}; every other offer is left as it is.")
     if has_triple(offers):
         print(f"  Before staging: retire any older Roblox product named {LEGACY_TRIPLE_NAME!r} and keep its receipt ID.")
     if known_retired and has_triple(offers):
@@ -476,8 +494,9 @@ def main():
     mode.add_argument("--apply", action="store_true", help="stage offers off sale and record IDs in Products.luau")
     mode.add_argument("--activate", action="store_true", help="enable sales after publishing the game with the staged IDs")
     parser.add_argument("--replace-icons", action="store_true", help="also replace icons on reused Roblox offers")
-    parser.add_argument("--only", choices=sorted(SCOPES), help="only this part of the catalog (upgrades: the seahorse "
-                        "levels and tank stages; seahorse; tank)")
+    parser.add_argument("--only", choices=sorted(SCOPES.keys() | SCOPE_KEYS.keys()), help="only this part of the "
+                        "catalog (upgrades: the seahorse levels and tank stages; seahorse; tank; packs: the "
+                        "Xiphactinus, Kraken and Devourer packs, not the live Great White)")
     args = parser.parse_args()
     if args.activate and args.replace_icons:
         parser.error("--replace-icons is a staging option")

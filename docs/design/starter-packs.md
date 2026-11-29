@@ -12,7 +12,30 @@ What is marked *later* below is that second step.
 **Decided (the user, 2026-11-25):** the Great White pack gives **+50K Oxygen and +$1M** ("make it +50k oxygen, +1M cash."), in
 place of the draft's 100K and $5M. The card: a slight outline on the shark, all of it on screen, a stronger highlight behind it, studs
 on the item blocks, louder text.
-**Proposed (Claude):** every price and the other amounts below, the other three deals, and how the hour works. Nothing is built.
+**Proposed (Claude), 2026-11-25:** every price and the other amounts below, the other three deals, and how the hour works. The
+other three deals are replaced by Hugo's lineup of 2026-11-29 (next).
+**Decided (Hugo, 2026-11-29): the pack lineup, in this order: Great White 49, Xiphactinus 79, Kraken 149, Devourer 199
+Robux** (NULLROOM integrate-pa; rewards from the concept sheet, `~/Pictures/ride-a-fish/pack-concepts-2026-11-29/`). It replaces
+the other three deals of the table below. Built, checked offline, not seen in Studio or on sale yet:
+
+| Pack | Fish | Oxygen | Cash | Whole server x2 | Robux |
+|---|---|---:|---:|---:|---:|
+| Great White (live, product 3736313285, unchanged) | Colossal Great White | +50K | +$1M | 60 min | 49 |
+| Xiphactinus | Colossal Xiphactinus | +250K | +$5M | 75 min | 79 |
+| Kraken | Colossal Kraken + Normal plain Otodus | +1M | +$25M | 90 min | 149 |
+| Devourer | Colossal The Devourer + Normal plain Molten Megalodon + Normal plain Bone Leviathan | +4M | +$100M | 120 min | 199 |
+
+- Each is its own once-per-player developer product (`Products`, Keys `Xiphactinus`, `Kraken`, `Devourer`; owned is the
+  player's `Pack` .. Key), through the Great White's receipt flow unchanged: reserve, saved, prompt, one receipt gives the
+  whole pack (every fish into the tank with the cash, the Oxygen banked, the server's x2 added) or nothing.
+- The bonus fish are Normal and plain (Hugo: their size and colour were open). The ride requirements are the fish's own, not
+  changed: each pack's Oxygen is below what its Colossal hero needs (720K, 132M, 175.5B at plain colour).
+- The cards are the Great White's big card in the pack's colour (Sea, Grape, Berry), the bonus fish as chips along the foot of
+  the picture, the server's x2 in minutes when it is not whole hours. **Hidden while their Id is 0**: only Studio's
+  `ShopPreview` shows them. Icons: `tools/robux/pack_icons.py` (`tools/robux/icons/pack-sheet.png`).
+- Catalog, only these three: `python3 tools/robux/setup.py --dry-run --only packs` (output kept in
+  `tools/robux/dry-run-packs.txt`), then `--apply --only packs` (creates them off sale, writes their Ids), publish,
+  `--activate --only packs`. Checks: `tools/robux/pack_lineup_test.luau` (26), `tools/robux/test_setup.py`.
 
 ![The Great White pack's card](../attachments/starter-pack-greatwhite.png)
 *Mock-up of the launch card, drawn by `tools/ui/starter_pack_card.py` from the model's own render. Later, with luck and its Odds

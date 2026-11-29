@@ -38,6 +38,7 @@ local CARD_HIGH = 128 -- a wide card
 local PACK_HIGH = 168 -- a pack with a fish on it, as a wide card (Config.Packs.Card 0)
 local BIG_HIGH, FOOT_HIGH = 404, 88 -- and as its own big card, with the bar along its foot
 local SIDE = 262 -- how wide the big card's blocks are
+local CHIP_HIGH = 48 -- a pack's other fish, as chips along the foot of its picture
 local GOLD = ColorSequence.new(Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 176, 30))
 local FEATURED_HIGH = 168
 local HERO_PILE = 190 -- Featured's pile's box; the share of it by place (one picture fills less of its box than six)
@@ -560,15 +561,85 @@ local function packCard(parent: Instance, offer: Products.Offer, order: number)
 	local card = face(parent, offer, UDim2.new(1, 0, 0, BIG_HIGH), order)
 	local upper = BIG_HIGH - FOOT_HIGH
 	sunburst(card, Vector2.new(0.31, 0.43), false, true)
+	-- (the fish past the first come with it too: a row of chips along the picture's foot, the hero a little smaller)
+	local extra = if offer.Pack then #offer.Pack.Fish - 1 else 0
+	local lift = if extra > 0 then CHIP_HIGH + 4 else 0
 	local shown = Portrait.new(card, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, -SIDE / 2 - 8, 0, upper / 2 + 24),
-		Size = UDim2.fromOffset(480, upper - 44),
+		Position = UDim2.new(0.5, -SIDE / 2 - 8, 0, (upper - lift) / 2 + 24),
+		Size = UDim2.fromOffset(480, upper - 44 - lift),
 		Whole = true,
 		ZIndex = 4,
-		Aspect = 480 / (upper - 44),
+		Aspect = 480 / (upper - 44 - lift),
 	})
 	shown.show(offer.Fish)
+	if offer.Pack and extra > 0 then
+		local row: Frame = Kit.new("Frame", {
+			Name = "More",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromOffset(12, upper - 10),
+			Size = UDim2.new(1, -SIDE - 36, 0, CHIP_HIGH),
+			BackgroundTransparency = 1,
+			ZIndex = 5,
+		}, card)
+		Kit.new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 6),
+		}, row)
+		local plus: Frame = Kit.new("Frame", {
+			Name = "Plus",
+			Size = UDim2.fromOffset(34, CHIP_HIGH),
+			BackgroundColor3 = Color3.fromRGB(34, 46, 104),
+			BorderSizePixel = 0,
+			LayoutOrder = 0,
+			ZIndex = 5,
+		}, row)
+		Kit.corner(plus, Shop.Round.Button)
+		Kit.stroke(plus, 2.5, Shop.Edge)
+		letters(plus, "+", 9, CHIP_HIGH / 2, 28, true)
+		-- (two fit beside the "+" in the picture's width, about 450 points; one is as wide as one of two)
+		local wide = math.floor((440 - 40 - 6 * extra) / math.max(extra, 2))
+		for i = 2, #offer.Pack.Fish do
+			local one = offer.Pack.Fish[i]
+			local kind = Config.FishById[one[1]]
+			local chip: Frame = Kit.new("Frame", {
+				Name = "Fish" .. i,
+				Size = UDim2.fromOffset(wide, CHIP_HIGH),
+				BackgroundColor3 = Color3.fromRGB(34, 46, 104),
+				BorderSizePixel = 0,
+				LayoutOrder = i,
+				ZIndex = 5,
+			}, row)
+			Kit.corner(chip, Shop.Round.Button)
+			Kit.stroke(chip, 2.5, Shop.Edge)
+			local small = Portrait.new(chip, {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 4, 0.5, 0),
+				Size = UDim2.fromOffset(CHIP_HIGH + 10, CHIP_HIGH - 6),
+				Whole = true,
+				ZIndex = 6,
+				Aspect = (CHIP_HIGH + 10) / (CHIP_HIGH - 6),
+			})
+			small.show(one[1])
+			-- (its size and colour only when they are not the plain Normal one)
+			local size = if one[2] ~= "Normal" then one[2] .. " " else ""
+			local colour = if (one[3] or "") ~= "" then one[3] .. " " else ""
+			Shop.text(chip, {
+				Name = "Name",
+				AnchorPoint = Vector2.new(0, 0.5),
+				-- (two lines of 17 fit its height: "Molten / Megalodon")
+				Position = UDim2.new(0, CHIP_HIGH + 16, 0.5, 0),
+				Size = UDim2.new(1, -CHIP_HIGH - 22, 1, -4),
+				TextSize = 17,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Text = colour .. size .. (if kind then kind.Name else one[1]),
+				ZIndex = 6,
+			})
+		end
+	end
 	local title = letters(card, offer.Name, 16, 32, 42, true);
 	(title:FindFirstChildOfClass("UIGradient") :: UIGradient).Color =
 		ColorSequence.new(Color3.fromRGB(255, 252, 226), Color3.fromRGB(255, 220, 90))
@@ -658,8 +729,12 @@ local function packCard(parent: Instance, offer: Products.Offer, order: number)
 	Shop.pattern(foot, "Card").ZIndex = 4
 	local boost = pack and pack.Boost
 	if boost and Config.Boost.On ~= 0 then
+		-- (whole hours as hours, any other time in minutes: "1 hour", "75 minutes", "90 minutes", "2 hours")
 		local hours = boost / 3600
-		local time = if hours == 1 then "1 hour" elseif hours > 1 then `{hours} hours` else `{boost // 60} minutes`
+		local time = if hours == 1
+			then "1 hour"
+			elseif hours > 1 and hours == math.floor(hours) then `{hours} hours`
+			else `{math.floor(boost / 60 + 0.5)} minutes`
 		letters(foot, `WHOLE SERVER: x{Config.Boost.Oxygen} for {time}!`, 16, 22, 24, true)
 		local left = 14
 		for _, one in
@@ -969,7 +1044,8 @@ local function build()
 		end
 		if section.Wide then
 			for _, offer in section.Offers do
-				if not offer.Hidden then
+				-- (a pack with no product yet is not shown, only in Studio's ShopPreview)
+				if Products.shown(offer, PREVIEW) then
 					if offer.Fish and Config.Packs.Card ~= 0 then
 						packCard(list, offer, slot(BIG_HIGH))
 					else
