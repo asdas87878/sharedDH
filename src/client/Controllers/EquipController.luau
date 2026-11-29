@@ -9,6 +9,7 @@
 --   on it, Q gets off (it stays equipped; RideService.equipAsk, 2026-11-29).
 --   The equipped slot: a click or tap is Q while a fish is held, else on or off the ride fish on land ("RideMount");
 --   its cross unequips ("RideUnequip").
+--   On a phone, UI.RideButton (RIDE FISH, HOP OFF) is Q's press, the same equip() (NULLROOM mobile-ride, 2026-11-29).
 --   While on the land fish, AnimController poses the rider astride (task e4; the avatar's own sit animation only
 --   with Config.LandRide.On 0), and a big fish holds the camera back outside its body (grade issue 8).
 local Players = game:GetService("Players")
@@ -19,6 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local FeelLog = require(script.Parent.Parent.Lib.FeelLog)
 local State = require(script.Parent.Parent.Lib.State)
+local RideButton = require(script.Parent.Parent.UI.RideButton)
 local Slots = require(script.Parent.Parent.UI.Slots)
 
 local EquipController = {}
@@ -174,6 +176,7 @@ end
 
 function EquipController.Start()
 	UserInputService.InputBegan:Connect(EquipController.input)
+	RideButton.Pressed:Connect(equip) -- (the phone's Q)
 	Slots.Ride:Connect(function(what: string)
 		if Config.Equip.On == 0 then
 			return

@@ -6,6 +6,7 @@
 --   LandStrip   the ten lands across the top, your marker, the metres, your best
 --   Rings       beside the rider, following them: the time left on this fish, and the tame
 --   HopButton   lower right: the arrow turns over in the air; HOP and GRAB on a phone, the key's name on a keyboard
+--   RideButton  on a phone at the dock, over Roblox's jump button: RIDE FISH and HOP OFF, the Q key's action
 --   StatRows    your Oxygen (and coins, when the game has them)
 --   Tags        the nearest wild fish: rarity, name, what each needs
 --   Aim         in the hop: the aim, and the window as a ring
@@ -41,6 +42,7 @@ local IndexPanel = require(UI.IndexPanel)
 local Kit = require(UI.Kit)
 local LandStrip = require(UI.LandStrip)
 local PackIcon = require(UI.PackIcon)
+local RideButton = require(UI.RideButton)
 local Rings = require(UI.Rings)
 local Slots = require(UI.Slots)
 local StatRows = require(UI.StatRows)
@@ -239,6 +241,7 @@ local function build()
 			Actions.jump()
 		end
 	end)
+	RideButton.build(root)
 	Banners.build(root)
 end
 
@@ -251,6 +254,8 @@ local function layout()
 	local onTouch = Kit.touch()
 	-- (the hotbar fits itself to the width, which can change without the scale: grade issue 4)
 	Slots.fit(width / wanted)
+	-- (Roblox's jump button changes size with the screen's short side, which can change without the scale)
+	RideButton.place(wanted, Vector2.new(width, height))
 	if wanted == hudScale and onTouch == touch then
 		return
 	end
@@ -537,6 +542,7 @@ local function update(dt: number)
 	end
 	HubButtons.update(mode == "Dock")
 	PackIcon.update(mode == "Dock")
+	RideButton.update(touch)
 
 	-- the hop: the button, the aim, the window
 	local target = State.JumpTarget
