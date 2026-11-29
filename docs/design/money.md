@@ -11,6 +11,9 @@
 - **Cash and Oxygen go on sale for Robux now, with saving (the user, 2026-11-23: "yes.").** See "Selling".
 
 ## Selling (started 2026-11-23)
+- **The pack lineup (Hugo, 2026-11-29; NULLROOM integrate-pa; checked offline, not played):** Great White 49, Xiphactinus
+  79, Kraken 149, Devourer 199 Robux, each once per player, the three new ones hidden until their products are set up
+  (`setup.py --only packs`). Rewards and how: [starter packs](starter-packs.md), top.
 - **Robux upgrades (NULLROOM paid-upgrade, 2026-11-29; branch `paid-upgrade`, checked offline, not yet played):** the
   purple block on your own seahorse and tank signs buys the next level or stage for Robux, at `Config.Train.Robux` and
   `Config.PlotUpgrades.Robux` (unchanged). One developer product a level: `Products.Upgrades` (`UpSeahorse2` to `12`,

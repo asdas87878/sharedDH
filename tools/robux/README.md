@@ -29,6 +29,23 @@ half-made by an HTTP 500 on create: no price, and Roblox refuses every update to
 including a rename. It stays off sale and nothing in the game points to it. Never use it. Because it holds that name, the
 five tank products are named "Upgrade Tank: Stage N of 5".
 
+## Only the new packs
+
+The pack lineup after the live Great White Pack (Hugo, 2026-11-29): `Xiphactinus` 79, `Kraken` 149, `Devourer` 199 Robux.
+`--only packs` picks exactly these three by Key, so the live Great White Pack (3736313285) and every other offer are left
+alone. Their Ids are 0 until staged, and while 0 the Shop does not show them.
+
+```sh
+python3 tools/robux/setup.py --dry-run --only packs    # the plan, kept in tools/robux/dry-run-packs.txt
+python3 tools/robux/setup.py --apply --only packs      # create the 3 off sale, write their IDs into Products.luau
+# publish the game with those IDs, then
+python3 tools/robux/setup.py --activate --only packs   # put only those 3 on sale
+```
+
+Icons: `tools/robux/icons/{Xiphactinus,Kraken,Devourer}.png`, drawn by `python3 tools/robux/pack_icons.py` (sheet:
+`icons/pack-sheet.png`). Keep them **unlisted** in Creator Hub's Shop, as the Great White Pack. An unscoped `--activate`
+now also needs these three staged.
+
 ## Stage, publish, then activate
 
 1. In Creator Hub, create an API key under the account that manages Ride a Fish. Restrict it to the published Ride a Fish experience and grant `developer-product:read`, `developer-product:write`, `game-pass:read`, and `game-pass:write`. [API key setup](https://create.roblox.com/docs/cloud/auth/api-keys) · [Scopes](https://create.roblox.com/docs/cloud/reference/scopes)

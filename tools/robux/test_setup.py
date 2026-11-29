@@ -187,6 +187,59 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(cloud.writes, [("PATCH", {"isForSale": "true"}, None)] * 16)
         self.assertTrue(all(cloud.items["Product"][offer_id]["isForSale"] for offer_id in ids.values()))
 
+    def test_pack_lineup(self):
+        """Hugo's order and prices (2026-11-29); the live Great White's product ID kept."""
+        offers, _ = setup.load_offers(setup.PRODUCTS.read_text(encoding="utf-8"))
+        packs = [(offer.key, offer.price, offer.id) for offer in offers if offer.gives == "Pack"]
+        self.assertEqual(packs, [
+            ("Starter", 49, 3736313285),
+            ("Xiphactinus", 79, 0),
+            ("Kraken", 149, 0),
+            ("Devourer", 199, 0),
+        ])
+
+    def test_only_packs(self):
+        """--only packs stages and activates the three new packs and never writes the live Great White or another offer."""
+        source = setup.PRODUCTS.read_text(encoding="utf-8")
+        everything, _ = setup.load_offers(source)
+        offers = setup.scoped(everything, "packs")
+        self.assertEqual([offer.key for offer in offers], ["Xiphactinus", "Kraken", "Devourer"])
+        cloud = FakeCloud()
+        route = setup.endpoint("Product", cloud.universe)
+        live = cloud.request("POST", route, {"name": "Great White Pack", "isForSale": "true"})["productId"]
+        old = cloud.request("POST", route, {"name": "Claim x3", "isForSale": "true"})["productId"]
+        cloud.writes.clear()
+        known_retired, _ = setup.retired_config(source)
+        plan, retired = setup.reconcile(offers, cloud, known_retired, staging=True)
+        with redirect_stdout(StringIO()):
+            ids = setup.stage(cloud, plan, retired, replace_icons=False)
+        self.assertEqual(set(ids), {"Xiphactinus", "Kraken", "Devourer"})
+        self.assertEqual([method for method, _, _ in cloud.writes], ["POST"] * 3)
+        self.assertTrue(all(fields["isForSale"] == "false" and icon is not None for _, fields, icon in cloud.writes))
+        self.assertTrue(cloud.items["Product"][live]["isForSale"])
+        self.assertTrue(cloud.items["Product"][old]["isForSale"])
+
+        with tempfile.TemporaryDirectory() as scratch:
+            checkout = Path(scratch) / "Products.luau"
+            checkout.write_text(source, encoding="utf-8")
+            with patch.object(setup, "PRODUCTS", checkout):
+                setup.write_ids(source, offers, ids, retired)
+            written = checkout.read_text(encoding="utf-8")
+        after, _ = setup.load_offers(written)
+        self.assertEqual({o.key: o.id for o in setup.scoped(after, "packs")}, ids)
+        self.assertEqual(
+            {o.key: o.id for o in after if o.key not in ids},
+            {o.key: o.id for o in everything if o.key not in ids},
+        )
+        self.assertEqual(setup.retired_config(written)[0], known_retired)
+
+        cloud.writes.clear()
+        plan, retired = setup.reconcile(setup.scoped(after, "packs"), cloud, known_retired)
+        with redirect_stdout(StringIO()):
+            setup.activate(cloud, plan, retired, known_retired)
+        self.assertEqual(cloud.writes, [("PATCH", {"isForSale": "true"}, None)] * 3)
+        self.assertTrue(cloud.items["Product"][live]["isForSale"])
+
     def test_upgrade_prices_match_config(self):
         """Products' upgrade prices are Config's Robux prices, level by level."""
         import re

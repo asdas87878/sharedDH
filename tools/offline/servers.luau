@@ -349,12 +349,19 @@ function Servers.new(placePath: string)
 			tankOf = function(player: any)
 				return tanks[player] and tanks[player].Fish
 			end,
-			give = function(player: any, coins: number): boolean
+			-- (a pack's fish go in as the real one's do, stored, with no limit: Aquarium.Hold 0)
+			give = function(player: any, coins: number, fish: { { string } }?): boolean
 				local tank = tanks[player]
 				if not tank or coins ~= coins or math.abs(coins) == math.huge then
 					return false
 				end
 				tank.Coins += coins
+				for _, f in fish or {} do
+					table.insert(
+						tank.Fish,
+						entry({ Id = f[1], Size = f[2] or "Normal", Variant = f[3] or "", On = false })
+					)
+				end
 				return true
 			end,
 			dump = function(player: any)
@@ -480,6 +487,12 @@ function Servers.new(placePath: string)
 			local starter = products.Sections[1].Offers[1]
 			starter.Id, products.Triple.Id = 101, 102
 			products.TripleRetiredIds = { 103 }
+			-- (the pack lineup after the Great White: the n-th pack of the Packs section is product 110 + n)
+			for n, offer in products.Sections[1].Offers do
+				if offer.Pack and n > 1 then
+					offer.Id = 110 + n
+				end
+			end
 			-- (the Robux upgrades: seahorse level n is product 200 + n, tank stage n is 300 + n)
 			for _, offer in products.Upgrades.Seahorse do
 				offer.Id = 200 + offer.Amount
@@ -505,8 +518,8 @@ function Servers.new(placePath: string)
 				InfoType = { Product = "Product" },
 				ProductPurchaseDecision = { PurchaseGranted = "Granted", NotProcessedYet = "Pending" },
 			}, { __index = require("@lune/roblox").Enum })
-			function server.promptOnce(player: any)
-				purchaseRemote.OnServerEvent.fire(player, "PromptOnce", starter.Id)
+			function server.promptOnce(player: any, id: number?)
+				purchaseRemote.OnServerEvent.fire(player, "PromptOnce", id or starter.Id)
 			end
 			-- the purple block of a sign ("Seahorse" or "Plot"), and its cash block as the real services decide it: refused
 			-- while a Robux upgrade of that sign holds it (PackService.upgradeHeld, which TrainService and

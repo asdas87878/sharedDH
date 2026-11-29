@@ -1,0 +1,18 @@
+DRY RUN | universe 10778557502 | no network or file writes | only packs
+  Apply lists: GET https://apis.roblox.com/developer-products/v2/universes/10778557502/developer-products/creator (all pages)
+  Reused icons: keep existing icon; upload if missing
+  Scope: only the offers Devourer, Kraken, Xiphactinus; every other offer is left as it is.
+Xiphactinus [Product] CREATE if no match; otherwise REUSE by name
+  79 Robux | tools/robux/icons/Xiphactinus.png | {'name': 'Xiphactinus Pack', 'description': 'Colossal Xiphactinus, +250K Oxygen, +$5M, 75 minutes x2 Oxygen and Cash for the whole server', 'price': '79', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
+  POST /developer-products/v2/universes/10778557502/developer-products (new)
+  PATCH /developer-products/v2/universes/10778557502/developer-products/{offerId} (if changes needed)
+Kraken [Product] CREATE if no match; otherwise REUSE by name
+  149 Robux | tools/robux/icons/Kraken.png | {'name': 'Kraken Pack', 'description': 'Colossal Kraken and an Otodus, +1M Oxygen, +$25M, 90 minutes x2 Oxygen and Cash for the whole server', 'price': '149', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
+  POST /developer-products/v2/universes/10778557502/developer-products (new)
+  PATCH /developer-products/v2/universes/10778557502/developer-products/{offerId} (if changes needed)
+Devourer [Product] CREATE if no match; otherwise REUSE by name
+  199 Robux | tools/robux/icons/Devourer.png | {'name': 'Devourer Pack', 'description': 'Colossal The Devourer, a Molten Megalodon and a Bone Leviathan, +4M Oxygen, +$100M, 2 hours x2 Oxygen and Cash for the whole server', 'price': '199', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
+  POST /developer-products/v2/universes/10778557502/developer-products (new)
+  PATCH /developer-products/v2/universes/10778557502/developer-products/{offerId} (if changes needed)
+Offers: 3 | Hidden: Exclusive, DoubleLuck
+Publish the game with the staged IDs, then --activate --only packs to PATCH isForSale=true on those IDs.

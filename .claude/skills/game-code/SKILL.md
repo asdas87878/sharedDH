@@ -106,3 +106,9 @@ doing this kind of work carry it. Keep it up to date HERE from now on, the way C
   `AquariumService.paidStage`: the cash path's own level-up), at the top the level's cash price as coins. Prices are
   `Config.Train.Robux` / `PlotUpgrades.Robux`, copied into the offers (`tools/robux/test_setup.py` checks). Catalog:
   `tools/robux/setup.py --only upgrades`. Check: `tools/robux/upgrade_test.luau`; [money](../../../docs/design/money.md).
+- **The pack lineup (2026-11-29; NULLROOM integrate-pa; checked offline, not played):** `Products.Sections` "Packs":
+  Great White (`Starter`, live) 49, `Xiphactinus` 79, `Kraken` 149, `Devourer` 199, each `Once` with its own `Pack` .. Key,
+  through the same `PurchaseService` receipt (`givePack`: every fish of `Pack.Fish` into the tank in one step). A pack whose
+  Id is 0 is not drawn (`ShopScreen`, Studio's `ShopPreview` excepted); bonus fish are chips on the big card. Catalog:
+  `tools/robux/setup.py --only packs`. Check: `tools/robux/pack_lineup_test.luau`;
+  [starter packs](../../../docs/design/starter-packs.md).

@@ -15,7 +15,8 @@
 -- "Oxygen" and "Cash" are what the stat rows' plus buttons open (StallController finds them by these titles).
 --   Gives "Pack": a bundle (Pack), all of it in one receipt; Once: sold once an account, its button then says OWNED
 --   Gives "DoubleOxygen": a pass, for good (PackService.oxygenMult)
---   Hidden: not shown (nothing is decided for it yet)
+--   Hidden: not shown (nothing is decided for it yet). A pack (Gives "Pack") whose Id is still 0 is not shown either,
+--   only in Studio's ShopPreview (UI.ShopScreen)
 local Products = {}
 
 export type Pack = {
@@ -83,6 +84,69 @@ Products.Sections = {
 				Look = "Gold",
 				Fish = "GreatWhite",
 				Line = "Colossal Great White, +50K Oxygen, +$1M, 1 hour x2 Oxygen and Cash for the whole server",
+			},
+			-- The pack lineup (Hugo, 2026-11-29: 49 / 79 / 149 / 199 Robux, in this order; the rewards are the concept's,
+			-- docs/design/starter-packs.md). Each is its own once-only pack: its own Key, so its own "Pack" .. Key mark.
+			-- The bonus fish are Normal and plain (Hugo: their size and colour were open). The heroes' ride requirements
+			-- are the fish's own (Config), not changed: each pack's Oxygen is below what its hero needs to be ridden.
+			-- Not shown in the Shop while their Id is 0 (ShopScreen; tools/robux/setup.py --only packs sets them up).
+			{
+				Key = "Xiphactinus",
+				Name = "Xiphactinus Pack",
+				Kind = "Product",
+				Gives = "Pack",
+				Once = true,
+				Id = 0,
+				Price = 79,
+				Pack = {
+					Oxygen = 250_000,
+					Coins = 5_000_000,
+					Fish = { { "Xiphactinus", "Colossal", "" } },
+					Boost = 4500,
+				},
+				Look = "Sea",
+				Fish = "Xiphactinus",
+				Line = "Colossal Xiphactinus, +250K Oxygen, +$5M, 75 minutes x2 Oxygen and Cash for the whole server",
+			},
+			{
+				Key = "Kraken",
+				Name = "Kraken Pack",
+				Kind = "Product",
+				Gives = "Pack",
+				Once = true,
+				Id = 0,
+				Price = 149,
+				Pack = {
+					Oxygen = 1_000_000,
+					Coins = 25_000_000,
+					Fish = { { "Kraken", "Colossal", "" }, { "Otodus", "Normal", "" } },
+					Boost = 5400,
+				},
+				Look = "Grape",
+				Fish = "Kraken",
+				Line = "Colossal Kraken and an Otodus, +1M Oxygen, +$25M, 90 minutes x2 Oxygen and Cash for the whole server",
+			},
+			{
+				Key = "Devourer",
+				Name = "Devourer Pack",
+				Kind = "Product",
+				Gives = "Pack",
+				Once = true,
+				Id = 0,
+				Price = 199,
+				Pack = {
+					Oxygen = 4_000_000,
+					Coins = 100_000_000,
+					Fish = {
+						{ "TheDevourer", "Colossal", "" },
+						{ "MoltenMegalodon", "Normal", "" },
+						{ "BoneLeviathan", "Normal", "" },
+					},
+					Boost = 7200,
+				},
+				Look = "Berry",
+				Fish = "TheDevourer",
+				Line = "Colossal The Devourer, a Molten Megalodon and a Bone Leviathan, +4M Oxygen, +$100M, 2 hours x2 Oxygen and Cash for the whole server",
 			},
 			{
 				Key = "Exclusive",
