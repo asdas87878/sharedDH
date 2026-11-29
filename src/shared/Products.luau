@@ -299,6 +299,195 @@ Products.Triple = {
 -- Setup fills these with earlier Claim x3 product IDs. They can still deliver receipts after being taken off sale.
 Products.TripleRetiredIds = {} :: { number }
 
+-- Robux upgrades (paid-upgrade, 2026-11-29): the purple block on the seahorse's and the tank's upgrade signs
+-- (Client.UI.UpgradeSign). One developer product a level (Amount: the level or stage it is bought for), at the prices
+-- in Config.Train.Robux and Config.PlotUpgrades.Robux (tools/robux/upgrade_test.luau checks they agree). Not in
+-- Sections: the Shop never lists them. The server opens the prompt (PurchaseService, "PromptUpgrade", kind) after
+-- saving a hold; a receipt gives one level up from where the player is then (Config.PaidUpgrade). While an Id is 0 the
+-- block says SOON. Setup: python3 tools/robux/setup.py --only upgrades
+Products.Upgrades = {
+	Seahorse = {
+		{
+			Key = "UpSeahorse2",
+			Name = "Upgrade Seahorse: Lv 2 Painted",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 2,
+			Id = 0,
+			Price = 25,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 2 Painted",
+		},
+		{
+			Key = "UpSeahorse3",
+			Name = "Upgrade Seahorse: Lv 3 Saddled",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 3,
+			Id = 0,
+			Price = 39,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 3 Saddled",
+		},
+		{
+			Key = "UpSeahorse4",
+			Name = "Upgrade Seahorse: Lv 4 Racer",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 4,
+			Id = 0,
+			Price = 49,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 4 Racer",
+		},
+		{
+			Key = "UpSeahorse5",
+			Name = "Upgrade Seahorse: Lv 5 Iron",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 5,
+			Id = 0,
+			Price = 79,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 5 Iron",
+		},
+		{
+			Key = "UpSeahorse6",
+			Name = "Upgrade Seahorse: Lv 6 Spiked",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 6,
+			Id = 0,
+			Price = 99,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 6 Spiked",
+		},
+		{
+			Key = "UpSeahorse7",
+			Name = "Upgrade Seahorse: Lv 7 Knight",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 7,
+			Id = 0,
+			Price = 149,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 7 Knight",
+		},
+		{
+			Key = "UpSeahorse8",
+			Name = "Upgrade Seahorse: Lv 8 Royal",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 8,
+			Id = 0,
+			Price = 199,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 8 Royal",
+		},
+		{
+			Key = "UpSeahorse9",
+			Name = "Upgrade Seahorse: Lv 9 Golden",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 9,
+			Id = 0,
+			Price = 249,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 9 Golden",
+		},
+		{
+			Key = "UpSeahorse10",
+			Name = "Upgrade Seahorse: Lv 10 Abyssal",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 10,
+			Id = 0,
+			Price = 349,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 10 Abyssal",
+		},
+		{
+			Key = "UpSeahorse11",
+			Name = "Upgrade Seahorse: Lv 11 Starfire",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 11,
+			Id = 0,
+			Price = 499,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 11 Starfire",
+		},
+		{
+			Key = "UpSeahorse12",
+			Name = "Upgrade Seahorse: Lv 12 Prismatic",
+			Kind = "Product",
+			Gives = "Seahorse",
+			Amount = 12,
+			Id = 0,
+			Price = 799,
+			Look = "Grape",
+			Line = "Your seahorse goes up one level, to Lv 12 Prismatic",
+		},
+	} :: { Offer },
+	Plot = {
+		{
+			Key = "UpTank1",
+			Name = "Upgrade Tank: Stage 1",
+			Kind = "Product",
+			Gives = "Plot",
+			Amount = 1,
+			Id = 0,
+			Price = 29,
+			Look = "Grape",
+			Line = "Your tank goes up one stage, to Stage 1 of 5: 9 earning fish",
+		},
+		{
+			Key = "UpTank2",
+			Name = "Upgrade Tank: Stage 2",
+			Kind = "Product",
+			Gives = "Plot",
+			Amount = 2,
+			Id = 0,
+			Price = 59,
+			Look = "Grape",
+			Line = "Your tank goes up one stage, to Stage 2 of 5: 11 earning fish",
+		},
+		{
+			Key = "UpTank3",
+			Name = "Upgrade Tank: Stage 3",
+			Kind = "Product",
+			Gives = "Plot",
+			Amount = 3,
+			Id = 0,
+			Price = 99,
+			Look = "Grape",
+			Line = "Your tank goes up one stage, to Stage 3 of 5: 13 earning fish",
+		},
+		{
+			Key = "UpTank4",
+			Name = "Upgrade Tank: Stage 4",
+			Kind = "Product",
+			Gives = "Plot",
+			Amount = 4,
+			Id = 0,
+			Price = 199,
+			Look = "Grape",
+			Line = "Your tank goes up one stage, to Stage 4 of 5: 15 earning fish",
+		},
+		{
+			Key = "UpTank5",
+			Name = "Upgrade Tank: Stage 5",
+			Kind = "Product",
+			Gives = "Plot",
+			Amount = 5,
+			Id = 0,
+			Price = 399,
+			Look = "Grape",
+			Line = "Your tank goes up one stage, to Stage 5 of 5: 17 earning fish",
+		},
+	} :: { Offer },
+} :: { [string]: { Offer } }
+
 -- Whether an offer can be bought: it has a product, and the server has something to give for it
 function Products.onSale(offer: Offer): boolean
 	if offer.Id <= 0 or offer.Gives == nil or offer.Hidden then
@@ -311,7 +500,14 @@ function Products.onSale(offer: Offer): boolean
 end
 
 -- The part of the save each thing given is kept in (SaveService; the player's attribute "Saved" .. part says it is on)
-Products.Part = { Coins = "Tank", Oxygen = "Oxygen", Pack = "Packs", Offline = "Offline" } :: { [string]: string }
+Products.Part = {
+	Coins = "Tank",
+	Oxygen = "Oxygen",
+	Pack = "Packs",
+	Offline = "Offline",
+	Seahorse = "Trainer",
+	Plot = "Tank",
+} :: { [string]: string }
 
 -- The offer a Roblox product is (the server's: a receipt's ProductId)
 function Products.byId(id: number, kind: string?): Offer?
@@ -325,6 +521,49 @@ function Products.byId(id: number, kind: string?): Offer?
 	for _, section in Products.Sections do
 		for _, offer in section.Offers do
 			if id > 0 and offer.Id == id and offer.Kind == (kind or "Product") then
+				return offer
+			end
+		end
+	end
+	for _, list in Products.Upgrades do
+		for _, offer in list do
+			if id > 0 and offer.Id == id and offer.Kind == (kind or "Product") then
+				return offer
+			end
+		end
+	end
+	return nil
+end
+
+-- The Robux upgrade that buys `level` of a sign's kind ("Seahorse" levels 2 to 12, "Plot" stages 1 to 5), or nil
+function Products.upgrade(kind: string, level: number): Offer?
+	local list = Products.Upgrades[kind]
+	if not list then
+		return nil
+	end
+	for _, offer in list do
+		if offer.Amount == level then
+			return offer
+		end
+	end
+	return nil
+end
+
+-- The offer of that Key, wherever it is kept (the Shop's sections, the upgrades, Claim x3)
+function Products.byKey(key: string): Offer?
+	if Products.Triple.Key == key then
+		return Products.Triple
+	end
+	for _, section in Products.Sections do
+		for _, offer in section.Offers do
+			if offer.Key == key then
+				return offer
+			end
+		end
+	end
+	for _, list in Products.Upgrades do
+		for _, offer in list do
+			if offer.Key == key then
 				return offer
 			end
 		end

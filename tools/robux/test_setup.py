@@ -43,9 +43,19 @@ class FakeCloud:
         return offer if method == "POST" else {}
 
 
+def unstaged():
+    """Products.luau as before any staging: every offer's Id 0 (the file has the live IDs since 2026-11-26)."""
+    source = setup.PRODUCTS.read_text(encoding="utf-8")
+    offers, _ = setup.load_offers(source)
+    for offer in sorted(offers, key=lambda offer: offer.id_span[0], reverse=True):
+        start, end = offer.id_span
+        source = source[:start] + "0" + source[end:]
+    return source
+
+
 class CatalogTest(unittest.TestCase):
     def test_stage_publish_activate(self):
-        source = setup.PRODUCTS.read_text(encoding="utf-8")
+        source = unstaged()
         offers, _ = setup.load_offers(source)
         cloud = FakeCloud()
         starter = offers[0]
@@ -56,7 +66,7 @@ class CatalogTest(unittest.TestCase):
         plan, retired = setup.reconcile(offers, cloud, known_retired, staging=True)
         with redirect_stdout(StringIO()):
             ids = setup.stage(cloud, plan, retired, replace_icons=False)
-        self.assertEqual(len(ids), 15)
+        self.assertEqual(len(ids), len(offers))
         self.assertEqual(cloud.writes[0], (
             "PATCH",
             {
@@ -93,11 +103,11 @@ class CatalogTest(unittest.TestCase):
         with redirect_stdout(StringIO()):
             setup.activate(cloud, plan, retired, known_retired)
             setup.activate(cloud, plan, retired, known_retired)
-        self.assertEqual(cloud.writes, [("PATCH", {"isForSale": "true"}, None)] * 15)
+        self.assertEqual(cloud.writes, [("PATCH", {"isForSale": "true"}, None)] * len(offers))
         self.assertTrue(all(item["isForSale"] for kind in setup.API for item in cloud.catalog(kind)))
 
     def test_retire_previously_live_claim_x3(self):
-        source = setup.PRODUCTS.read_text(encoding="utf-8")
+        source = unstaged()
         cloud = FakeCloud()
         route = setup.endpoint("Product", cloud.universe)
         old = cloud.request("POST", route, {"name": "Claim x3", "isForSale": "true"})["productId"]
@@ -134,6 +144,61 @@ class CatalogTest(unittest.TestCase):
             setup.activate(cloud, plan, retired, known)
         self.assertFalse(cloud.items["Product"][old]["isForSale"])
         self.assertTrue(cloud.items["Product"][ids["OfflineTriple"]]["isForSale"])
+
+    def test_only_upgrades(self):
+        """--only upgrades stages and activates the 16 upgrade products and never writes another offer."""
+        source = unstaged()
+        everything, _ = setup.load_offers(source)
+        offers = setup.scoped(everything, "upgrades")
+        self.assertEqual(len(offers), 16)
+        self.assertEqual({offer.gives for offer in offers}, {"Seahorse", "Plot"})
+        self.assertEqual(len(setup.scoped(everything, "seahorse")), 11)
+        self.assertEqual(len(setup.scoped(everything, "tank")), 5)
+        cloud = FakeCloud()
+        route = setup.endpoint("Product", cloud.universe)
+        # a live Claim x3 and a live pack are there already: a scoped run must not touch either
+        old = cloud.request("POST", route, {"name": "Claim x3", "isForSale": "true"})["productId"]
+        pack = cloud.request("POST", route, {"name": "Great White Pack", "isForSale": "true"})["productId"]
+        cloud.writes.clear()
+        plan, retired = setup.reconcile(offers, cloud, set(), staging=True)
+        with redirect_stdout(StringIO()):
+            ids = setup.stage(cloud, plan, retired, replace_icons=False)
+        self.assertEqual(set(ids), {offer.key for offer in offers})
+        self.assertTrue(all(method == "POST" for method, _, _ in cloud.writes))
+        self.assertTrue(cloud.items["Product"][old]["isForSale"])
+        self.assertTrue(cloud.items["Product"][pack]["isForSale"])
+
+        with tempfile.TemporaryDirectory() as scratch:
+            checkout = Path(scratch) / "Products.luau"
+            checkout.write_text(source, encoding="utf-8")
+            with patch.object(setup, "PRODUCTS", checkout):
+                setup.write_ids(source, offers, ids, retired)
+            written = checkout.read_text(encoding="utf-8")
+        configured = setup.scoped(setup.load_offers(written)[0], "upgrades")
+        self.assertEqual({offer.key: offer.id for offer in configured}, ids)
+        self.assertEqual(setup.retired_config(written)[0], set())  # (Claim x3's retired IDs untouched)
+        others = {offer.key: offer.id for offer in setup.load_offers(written)[0] if offer.gives not in {"Seahorse", "Plot"}}
+        self.assertEqual(others, {offer.key: offer.id for offer in everything if offer.gives not in {"Seahorse", "Plot"}})
+
+        cloud.writes.clear()
+        plan, retired = setup.reconcile(configured, cloud, set())
+        with redirect_stdout(StringIO()):
+            setup.activate(cloud, plan, retired, set())
+        self.assertEqual(cloud.writes, [("PATCH", {"isForSale": "true"}, None)] * 16)
+        self.assertTrue(all(cloud.items["Product"][offer_id]["isForSale"] for offer_id in ids.values()))
+
+    def test_upgrade_prices_match_config(self):
+        """Products' upgrade prices are Config's Robux prices, level by level."""
+        import re
+        config = (setup.ROOT / "src/shared/Config.luau").read_text(encoding="utf-8")
+        lists = re.findall(r"^\tRobux = \{([^}]*)\} :: \{ number \},", config, re.MULTILINE)
+        self.assertEqual(len(lists), 2)
+        train, plot = ([int(v) for v in found.split(",")] for found in lists)
+        offers = setup.scoped(setup.load_offers(setup.PRODUCTS.read_text(encoding="utf-8"))[0], "upgrades")
+        seahorse = {int(o.key.removeprefix("UpSeahorse")): o.price for o in offers if o.gives == "Seahorse"}
+        tank = {int(o.key.removeprefix("UpTank")): o.price for o in offers if o.gives == "Plot"}
+        self.assertEqual(seahorse, {level: train[level - 1] for level in range(2, len(train) + 1)})
+        self.assertEqual(tank, {stage: plot[stage - 1] for stage in range(1, len(plot) + 1)})
 
 
 if __name__ == "__main__":

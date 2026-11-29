@@ -860,6 +860,7 @@ local function listen()
 				Top = "THE TOP LEVEL",
 				Near = "GO TO YOUR SEAHORSE",
 				Plot = "NO PLOT YET",
+				Buying = "FINISH THE ROBUX BUY FIRST",
 			}
 			banner(why[a] or "NOT NOW", Kit.Coral)
 		elseif what == "Gain" and type(a) == "number" then

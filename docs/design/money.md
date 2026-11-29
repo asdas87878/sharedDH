@@ -11,6 +11,18 @@
 - **Cash and Oxygen go on sale for Robux now, with saving (the user, 2026-11-23: "yes.").** See "Selling".
 
 ## Selling (started 2026-11-23)
+- **Robux upgrades (NULLROOM paid-upgrade, 2026-11-29; branch `paid-upgrade`, checked offline, not yet played):** the
+  purple block on your own seahorse and tank signs buys the next level or stage for Robux, at `Config.Train.Robux` and
+  `Config.PlotUpgrades.Robux` (unchanged). One developer product a level: `Products.Upgrades` (`UpSeahorse2` to `12`,
+  `UpTank1` to `5`, 16 in all; their Ids 0 until staged, and while 0 the block says SOON). The client says only which
+  sign (`Purchase` "PromptUpgrade", kind); the server picks the product for the player's level, saves a hold
+  (`PackService`, "Upgrade" .. kind) and opens Roblox's prompt as for the Great White Pack. While the hold lasts
+  (`Config.PaidUpgrade.Hold`, 300 s, and across a rejoin once the prompt has opened) that sign's cash block is refused,
+  so cash can't buy the same level first. A receipt gives **one level up from where the player is then**; at the top
+  it pays the cash price of the level it was bought for as coins. A cancel ends the hold; a repeated receipt gives
+  nothing more (its PurchaseId is saved with the level). Setup and sale for only these:
+  `python3 tools/robux/setup.py --dry-run --only upgrades`, `--apply --only upgrades`, publish, `--activate --only
+  upgrades`. Check: `tools/robux/upgrade_test.luau` (36 checks; how to run in its head), `tools/robux/test_setup.py`.
 - **Saving:** `SaveService`, on ProfileStore (`src/server/Lib/ProfileStore`, commit 45c9847, kept as it came: outside
   StyLua and selene; its licence in `docs/licenses/`). What is kept is `Lib/SaveParts`: the tank (coins, stage, fish), the trained Oxygen,
   the trainer's level, the subs, the best depth and (2026-11-25) what the tank earned while away ([offline rewards](offline-rewards.md)), all taken together or none, with a version from the first save.

@@ -5,6 +5,8 @@
 --   Once: packs sold once an account (Products' Once): kept in the save's part "Packs", the player's "Pack" .. key
 --   attribute says so and the Shop says OWNED. A receipt for one already had is still given: they paid.
 --   Pending: the server saves a reservation before showing a prompt. Only a prompt that opened survives a reconnect.
+--   A Robux upgrade's hold (PurchaseService; keys "UpgradeSeahorse", "UpgradePlot") is a reservation too, with the
+--   product it is for (Id) and when it stops holding back that sign's cash upgrade (Ends, os.time; upgradeHeld).
 --   The boost: Config.Boost's shares on what the seahorse trains and the tank earns, for everyone in this server until
 --   the workspace's "BoostEnds" (os.time, seconds; nil: none), "BoostBy" who bought it. Two bought add their time, never
 --   their shares, up to Boost.Most from now. The buyer's own end is saved: a server they join before it is boosted until
@@ -18,7 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config) :: any
 
 local PackService = {}
 
-type Pending = { Token: string, Opened: boolean }
+type Pending = { Token: string, Opened: boolean, Id: number?, Ends: number? }
 type Record = { Once: { [string]: boolean }, Pending: { [string]: Pending }, Ends: number }
 
 local records: { [Player]: Record } = setmetatable({}, { __mode = "k" }) :: any
@@ -61,13 +63,28 @@ function PackService.once(player: Player, key: string)
 	player:SetAttribute("PackPending" .. key, nil)
 end
 
-function PackService.reserve(player: Player, key: string, token: string): boolean
+-- A hold past its Ends is over: as if there were none (its record goes at once, or when the timer below runs)
+local function live(pending: Pending?): boolean
+	return pending ~= nil and (pending.Ends == nil or os.time() < pending.Ends)
+end
+
+-- (id and holdEnds: a Robux upgrade's hold, the product it is for and when it ends, os.time)
+function PackService.reserve(player: Player, key: string, token: string, id: number?, holdEnds: number?): boolean
 	local r = record(player)
-	if r.Once[key] or r.Pending[key] then
+	if r.Once[key] or live(r.Pending[key]) then
 		return false
 	end
-	r.Pending[key] = { Token = token, Opened = false }
+	r.Pending[key] = { Token = token, Opened = false, Id = id, Ends = holdEnds }
 	player:SetAttribute("PackPending" .. key, true)
+	if holdEnds then
+		task.delay(math.max(holdEnds - os.time(), 0) + 0.5, function()
+			local pending = r.Pending[key]
+			if pending and pending.Token == token and not live(pending) then
+				r.Pending[key] = nil
+				player:SetAttribute("PackPending" .. key, nil)
+			end
+		end)
+	end
 	return true
 end
 
@@ -76,7 +93,24 @@ function PackService.promptOpened(player: Player, key: string, token: string)
 	local pending = r and r.Pending[key]
 	if r and pending and pending.Token == token then
 		-- A saved snapshot may still refer to the prepared record.
-		r.Pending[key] = { Token = token, Opened = true }
+		r.Pending[key] = { Token = token, Opened = true, Id = pending.Id, Ends = pending.Ends }
+	end
+end
+
+-- Whether a Robux upgrade prompt of this sign's kind ("Seahorse", "Plot") holds back its cash upgrade now
+function PackService.upgradeHeld(player: Player, kind: string): boolean
+	local r = records[player]
+	return r ~= nil and live(r.Pending["Upgrade" .. kind])
+end
+
+-- A Robux upgrade's receipt: its hold ends if it was for this product (an older product's receipt leaves a newer hold)
+function PackService.upgradeDone(player: Player, kind: string, id: number)
+	local r = records[player]
+	local key = "Upgrade" .. kind
+	local pending = r and r.Pending[key]
+	if r and pending and pending.Id == id then
+		r.Pending[key] = nil
+		player:SetAttribute("PackPending" .. key, nil)
 	end
 end
 
@@ -132,7 +166,9 @@ function PackService.restore(player: Player, kept: any): boolean
 				and type(pending) == "table"
 				and pending.Opened == true
 				and type(pending.Token) == "string"
-				and PackService.reserve(player, key, pending.Token)
+				and (pending.Id == nil or type(pending.Id) == "number")
+				and (pending.Ends == nil or (type(pending.Ends) == "number" and pending.Ends > os.time()))
+				and PackService.reserve(player, key, pending.Token, pending.Id, pending.Ends)
 			then
 				PackService.promptOpened(player, key, pending.Token)
 			end

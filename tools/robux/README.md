@@ -8,6 +8,22 @@ python3 tools/robux/setup.py --dry-run
 
 Dry run prints the offer, price, icon, and the conditions for creating or reusing it. It makes zero HTTP requests and writes no files. With no universe file it prints the URL template. It cannot tell which offers already exist in Roblox without reading the live catalog. A plain invocation also defaults to dry run.
 
+## Only the Robux upgrades
+
+The seahorse levels (11 products, `UpSeahorse2` to `UpSeahorse12`) and the tank stages (5, `UpTank1` to `UpTank5`) are
+`Products.Upgrades`. `--only` limits any mode to them and leaves every other offer, and Claim x3's retired IDs, alone:
+
+```sh
+python3 tools/robux/setup.py --dry-run --only upgrades   # or --only seahorse / --only tank
+python3 tools/robux/setup.py --apply --only upgrades     # stage the 16 off sale, write their IDs into Products.luau
+# publish the game with those IDs, then
+python3 tools/robux/setup.py --activate --only upgrades  # put only those 16 on sale
+```
+
+Their prices are `Config.Train.Robux` and `Config.PlotUpgrades.Robux`, written into each offer (`test_setup.py` checks
+they agree). Icons: `tools/robux/icons/Up*.png`, drawn by `python3 tools/robux/upgrade_icons.py` (sheet:
+`icons/upgrade-sheet.png`). An unscoped `--activate` now also needs the 16 staged, since it checks every offer.
+
 ## Stage, publish, then activate
 
 1. In Creator Hub, create an API key under the account that manages Ride a Fish. Restrict it to the published Ride a Fish experience and grant `developer-product:read`, `developer-product:write`, `game-pass:read`, and `game-pass:write`. [API key setup](https://create.roblox.com/docs/cloud/auth/api-keys) · [Scopes](https://create.roblox.com/docs/cloud/reference/scopes)

@@ -31,6 +31,12 @@ API = {
 }
 RETIRED_TRIPLE = re.compile(r"^Products\.TripleRetiredIds[ \t]*=[ \t]*\{([^{}]*)\}[ \t]*::", re.MULTILINE)
 LEGACY_TRIPLE_NAME = "Claim x3"
+# --only: a part of the catalog, by what its offers give (Products.luau's Gives). Everything else is left alone.
+SCOPES = {
+    "upgrades": {"Seahorse", "Plot"},
+    "seahorse": {"Seahorse"},
+    "tank": {"Plot"},
+}
 TOKEN = re.compile(
     r'--\[(?P<equals>=*)\[.*?\](?P=equals)\]|--[^\n]*|"(?:\\.|[^"\\])*"'
     r"|'(?:\\.|[^'\\])*'|[A-Za-z_][A-Za-z_0-9]*|[0-9][0-9_]*|[^\s]",
@@ -51,6 +57,7 @@ class Offer:
     description: str
     id: int
     id_span: tuple[int, int]
+    gives: str = ""
 
     @property
     def icon(self):
@@ -149,7 +156,8 @@ def load_offers(source):
         if identity in identities:
             raise SetupError(f"{key}: duplicate offer name for {kind}")
         identities.add(identity)
-        offer = Offer(key, name, kind, price, description(fields, name), offer_id, fields["Id"].span())
+        gives = literal("Gives", fields)
+        offer = Offer(key, name, kind, price, description(fields, name), offer_id, fields["Id"].span(), gives)
         icon_path = offer.icon.relative_to(ROOT)
         try:
             with offer.icon.open("rb") as png:
@@ -168,6 +176,20 @@ def load_offers(source):
     if not offers:
         raise SetupError("No visible offers in Products.luau")
     return offers, hidden
+
+
+def scoped(offers, only):
+    """The offers of one --only scope (all of them without one)."""
+    if only is None:
+        return offers
+    picked = [offer for offer in offers if offer.gives in SCOPES[only]]
+    if not picked:
+        raise SetupError(f"No offers in Products.luau for --only {only}")
+    return picked
+
+
+def has_triple(offers):
+    return any(offer.key == "OfflineTriple" for offer in offers)
 
 
 def key_file(path, *, read):
@@ -346,6 +368,8 @@ def current_fields(remote):
 
 def stage(cloud, plan, retired, replace_icons):
     route = endpoint("Product", cloud.universe)
+    if not has_triple([offer for offer, _ in plan]):
+        retired = {}  # (a scoped run leaves Claim x3 and its retired IDs alone)
     for offer_id, remote in retired.items():
         if remote.get("isForSale") is not False:
             cloud.request("PATCH", f"{route}/{offer_id}", {"isForSale": "false"})
@@ -374,8 +398,9 @@ def stage(cloud, plan, retired, replace_icons):
 
 def activate(cloud, plan, retired, known_retired):
     # Validate the entire staged catalog before the first sale toggle.
-    if any(offer_id not in known_retired or remote.get("isForSale") is not False
-           for offer_id, remote in retired.items()):
+    if has_triple([offer for offer, _ in plan]) and any(
+        offer_id not in known_retired or remote.get("isForSale") is not False for offer_id, remote in retired.items()
+    ):
         raise SetupError("Stage and publish the retired Claim x3 IDs before activating")
     for offer, remote in plan:
         if not offer.id or remote is None:
@@ -402,7 +427,7 @@ def write_ids(source, offers, ids, retired):
             start, end = offer.id_span
             updated = updated[:start] + str(ids[offer.key]) + updated[end:]
     known_retired, (start, end) = retired_config(updated)
-    if set(retired) - known_retired:
+    if has_triple(offers) and set(retired) - known_retired:
         values = ", ".join(str(offer_id) for offer_id in sorted(known_retired | set(retired)))
         updated = updated[:start] + f" {values} " + updated[end:]
     if updated == source:
@@ -420,13 +445,16 @@ def write_ids(source, offers, ids, retired):
             temporary.unlink(missing_ok=True)
 
 
-def dry_run(offers, hidden, universe, replace_icons, known_retired):
-    print(f"DRY RUN | universe {universe} | no network or file writes")
+def dry_run(offers, hidden, universe, replace_icons, known_retired, only=None):
+    print(f"DRY RUN | universe {universe} | no network or file writes" + (f" | only {only}" if only else ""))
     for kind in dict.fromkeys(offer.kind for offer in offers):
         print(f"  Apply lists: GET {HOST}{endpoint(kind, universe)}/creator (all pages)")
     print("  Reused icons: " + ("replace with local PNG" if replace_icons else "keep existing icon; upload if missing"))
-    print(f"  Before staging: retire any older Roblox product named {LEGACY_TRIPLE_NAME!r} and keep its receipt ID.")
-    if known_retired:
+    if only:
+        print(f"  Scope: only offers that give {', '.join(sorted(SCOPES[only]))}; every other offer is left as it is.")
+    if has_triple(offers):
+        print(f"  Before staging: retire any older Roblox product named {LEGACY_TRIPLE_NAME!r} and keep its receipt ID.")
+    if known_retired and has_triple(offers):
         print(f"  Already recorded as receipt-only: {', '.join(map(str, sorted(known_retired)))}")
     for offer in offers:
         route = endpoint(offer.kind, universe)
@@ -437,7 +465,8 @@ def dry_run(offers, hidden, universe, replace_icons, known_retired):
             print(f"  POST {route} (new)")
         print(f"  PATCH {route}/{offer.id or '{offerId}'} (if changes needed)")
     print(f"Offers: {len(offers)} | Hidden: {', '.join(hidden) or 'none'}")
-    print("Publish the game with the staged IDs, then --activate to PATCH isForSale=true on those IDs.")
+    again = f" --only {only}" if only else ""
+    print(f"Publish the game with the staged IDs, then --activate{again} to PATCH isForSale=true on those IDs.")
 
 
 def main():
@@ -447,6 +476,8 @@ def main():
     mode.add_argument("--apply", action="store_true", help="stage offers off sale and record IDs in Products.luau")
     mode.add_argument("--activate", action="store_true", help="enable sales after publishing the game with the staged IDs")
     parser.add_argument("--replace-icons", action="store_true", help="also replace icons on reused Roblox offers")
+    parser.add_argument("--only", choices=sorted(SCOPES), help="only this part of the catalog (upgrades: the seahorse "
+                        "levels and tank stages; seahorse; tank)")
     args = parser.parse_args()
     if args.activate and args.replace_icons:
         parser.error("--replace-icons is a staging option")
@@ -458,16 +489,18 @@ def main():
             source = PRODUCTS.read_bytes().decode("utf-8")
             offers, hidden = load_offers(source)
             known_retired, _ = retired_config(source)
-            dry_run(offers, hidden, universe, args.replace_icons, known_retired)
+            dry_run(scoped(offers, args.only), hidden, universe, args.replace_icons, known_retired, args.only)
             return 0
         with Path(__file__).open("rb") as lock:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise SetupError("Another setup run is already applying from this checkout") from None
-            print(f"{'ACTIVATE' if args.activate else 'STAGE'} | universe {universe}", flush=True)
+            scope = f" | only {args.only}" if args.only else ""
+            print(f"{'ACTIVATE' if args.activate else 'STAGE'} | universe {universe}{scope}", flush=True)
             source = PRODUCTS.read_bytes().decode("utf-8")
             offers, _ = load_offers(source)
+            offers = scoped(offers, args.only)
             known_retired, _ = retired_config(source)
             if args.activate and any(offer.id == 0 for offer in offers):
                 raise SetupError("Stage the catalog and publish the configured IDs before activating")
@@ -478,7 +511,8 @@ def main():
             else:
                 ids = stage(cloud, plan, retired, args.replace_icons)
                 write_ids(source, offers, ids, retired)
-                print(f"Staged {len(ids)} offers. Publish src/shared/Products.luau with these IDs before --activate.")
+                again = f" --activate --only {args.only}" if args.only else " --activate"
+                print(f"Staged {len(ids)} offers. Publish src/shared/Products.luau with these IDs before{again}.")
         return 0
     except (SetupError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
         detail = str(exc) if isinstance(exc, SetupError) else f"could not process local files or Roblox response ({type(exc).__name__})"
