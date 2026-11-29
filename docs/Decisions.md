@@ -5,6 +5,7 @@ written down.
 
 | Date | Decision | Detail |
 |---|---|---|
+| 2026-11-29 | **The pack lineup, in this order: Great White 49, Xiphactinus 79, Kraken 149, Devourer 199 Robux**, the concept's rewards, bonus fish Normal and plain, the Great White's product and rewards unchanged, the new ones hidden until set up: Hugo (NULLROOM integrate-pa). | [starter packs](design/starter-packs.md) |
 | 2026-11-25 | Hugo chose version A for the 3D auras (“use A for auras”). | [A and the riding comparison](design/auras.md) |
 | 2026-11-25 | **Player saving is on, the Great White pack stays 149 Robux, and a tank fish chosen to ride comes to the player and is ridden on land.** The user. | [Handoff](Handoff.md) |
 | 2026-11-25 | **The Great White starter pack gives +50K Oxygen and +$1M.** "make it +50k oxygen, +1M cash.": the user, with the card louder (outlined shark, all on screen, stronger highlight, studs on the item blocks). Its price is still open. | [starter packs](design/starter-packs.md) |

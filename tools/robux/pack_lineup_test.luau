@@ -3,8 +3,12 @@
 -- Run against a Rojo-built place with Lune (the offline server harness simulates Roblox, the store and time):
 --   rojo build default.project.json -o $TMPDIR/place.rbxl
 --   heavy lune run tools/robux/pack_lineup_test.luau $TMPDIR/place.rbxl
--- In the harness the packs after the Great White are products 112, 113 and 114 (tools/offline/servers.luau).
+-- In the harness the packs after the Great White are products 112, 113 and 114 (tools/offline/servers.luau), and its
+-- tank is a stand-in; the last part gives each pack's fish to the game's own AquariumService (tools/fuse/world.luau),
+-- saves and restores them. A receipt for a pack already owned is still given (PackService: "they paid"); what is never
+-- given twice is one receipt, by its PurchaseId.
 local Servers = require("../offline/servers")
+local World = require("../fuse/world")
 local Harness = require("../index/harness")
 local place = assert(require("@lune/process").args[1], "Pass the path to a Rojo-built place")
 local ok, done = Harness.tally()
@@ -170,7 +174,7 @@ do
 	local again = s.receipt(p, devourer.Id, "lineup-devourer")
 	roblox.pass(2)
 	ok(
-		"the owned Devourer cannot prompt and its receipt again gives nothing twice",
+		"the owned Devourer cannot prompt and the same receipt again gives nothing twice",
 		#s.prompts == 1
 			and again.Decision == "Granted"
 			and #s.tanks[p].Fish == had + 3
@@ -212,6 +216,74 @@ do
 	roblox.pass(2)
 	ok("the Xiphactinus is still for sale to them", #s.prompts == 1 and s.prompts[1][2] == xiph.Id)
 	ok("the lineup had no server faults", #roblox.faults == 0, roblox.faults[1])
+end
+
+-- The game's own tank: every pack's fish go in at once with its cash, are in its save, and come back from it
+do
+	local w = World.new(place)
+	w.plot(1)
+	w.plot(2)
+	local Products = w.require("ReplicatedStorage.Shared.Products")
+	-- (here the file's own Ids: the new packs' are 0 until tools/robux/setup.py --only packs writes them)
+	local unset, live = true, Products.byKey("Starter")
+	for _, key in { "Xiphactinus", "Kraken", "Devourer" } do
+		local offer = Products.byKey(key)
+		unset = unset
+			and offer ~= nil
+			and offer.Id == 0
+			and not Products.onSale(offer)
+			and not Products.shown(offer, false)
+			and Products.shown(offer, true)
+	end
+	ok(
+		"unconfigured, the new packs are not shown or sold (shown only in Studio's preview); the Great White is",
+		unset
+			and Products.byId(0) == nil
+			and live ~= nil
+			and live.Id == 3736313285
+			and Products.shown(live, false)
+			and Products.onSale(live)
+	)
+	local Ride, Tank, Index = w.service("RideService"), w.service("AquariumService"), w.service("IndexService")
+	for _, s in { Ride, Tank, Index } do
+		if s.Init then
+			s.Init()
+		end
+	end
+	for _, s in { Ride, Tank, Index } do
+		if s.Start then
+			coroutine.wrap(s.Start)()
+		end
+	end
+	for n, offer in Products.Sections[1].Offers do
+		local pack = offer.Pack
+		if not pack then
+			continue
+		end
+		for _, old in table.clone(w.players) do
+			w.leave(old)
+		end
+		local p = w.join("Buyer" .. n)
+		local before = Tank.dump(p)
+		local given = before ~= nil and Tank.give(p, pack.Coins, pack.Fish)
+		local saved = Tank.dump(p)
+		ok(
+			`{offer.Key}: the real tank takes the cash and all {#pack.Fish} fish in one give`,
+			given == true
+				and saved.Coins == before.Coins + pack.Coins
+				and #saved.Fish == #before.Fish + #pack.Fish
+				and holds(Tank.tankOf(p), pack, 1)
+				and holds(saved.Fish, pack, 1)
+		)
+		w.leave(p)
+		local q = w.join("Again" .. n)
+		local back = Tank.restore(q, saved)
+		ok(
+			`{offer.Key}: its save gives every fish back on the next join, once`,
+			back == true and holds(Tank.tankOf(q), pack, 1) and #Tank.tankOf(q) == #saved.Fish
+		)
+	end
+	ok("the real tank had no faults", #w.faults == 0, w.faults[1])
 end
 
 done()

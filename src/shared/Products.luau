@@ -563,6 +563,11 @@ function Products.onSale(offer: Offer): boolean
 	return offer.Pack ~= nil or (amount ~= nil and amount > 0)
 end
 
+-- Whether the Shop draws an offer: not Hidden, and a pack only once it has a product (Id), or in Studio's preview
+function Products.shown(offer: Offer, preview: boolean): boolean
+	return not offer.Hidden and (offer.Id > 0 or offer.Pack == nil or preview)
+end
+
 -- The part of the save each thing given is kept in (SaveService; the player's attribute "Saved" .. part says it is on)
 Products.Part = {
 	Coins = "Tank",

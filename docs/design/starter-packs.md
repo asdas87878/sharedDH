@@ -12,7 +12,8 @@ What is marked *later* below is that second step.
 **Decided (the user, 2026-11-25):** the Great White pack gives **+50K Oxygen and +$1M** ("make it +50k oxygen, +1M cash."), in
 place of the draft's 100K and $5M. The card: a slight outline on the shark, all of it on screen, a stronger highlight behind it, studs
 on the item blocks, louder text.
-**Proposed (Claude):** every price and the other amounts below, the other three deals, and how the hour works. Nothing is built.
+**Proposed (Claude), 2026-11-25:** every price and the other amounts below, the other three deals, and how the hour works. The
+other three deals are replaced by Hugo's lineup of 2026-11-29 (next).
 **Decided (Hugo, 2026-11-29): the pack lineup, in this order: Great White 49, Xiphactinus 79, Kraken 149, Devourer 199
 Robux** (NULLROOM integrate-pa; rewards from the concept sheet, `~/Pictures/ride-a-fish/pack-concepts-2026-11-29/`). It replaces
 the other three deals of the table below. Built, checked offline, not seen in Studio or on sale yet:
@@ -34,7 +35,7 @@ the other three deals of the table below. Built, checked offline, not seen in St
   `ShopPreview` shows them. Icons: `tools/robux/pack_icons.py` (`tools/robux/icons/pack-sheet.png`).
 - Catalog, only these three: `python3 tools/robux/setup.py --dry-run --only packs` (output kept in
   `tools/robux/dry-run-packs.txt`), then `--apply --only packs` (creates them off sale, writes their Ids), publish,
-  `--activate --only packs`. Checks: `tools/robux/pack_lineup_test.luau` (16), `tools/robux/test_setup.py`.
+  `--activate --only packs`. Checks: `tools/robux/pack_lineup_test.luau` (26), `tools/robux/test_setup.py`.
 
 ![The Great White pack's card](../attachments/starter-pack-greatwhite.png)
 *Mock-up of the launch card, drawn by `tools/ui/starter_pack_card.py` from the model's own render. Later, with luck and its Odds

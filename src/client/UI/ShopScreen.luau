@@ -617,10 +617,10 @@ local function packCard(parent: Instance, offer: Products.Offer, order: number)
 			local small = Portrait.new(chip, {
 				AnchorPoint = Vector2.new(0, 0.5),
 				Position = UDim2.new(0, 4, 0.5, 0),
-				Size = UDim2.fromOffset(CHIP_HIGH + 22, CHIP_HIGH - 6),
+				Size = UDim2.fromOffset(CHIP_HIGH + 10, CHIP_HIGH - 6),
 				Whole = true,
 				ZIndex = 6,
-				Aspect = (CHIP_HIGH + 22) / (CHIP_HIGH - 6),
+				Aspect = (CHIP_HIGH + 10) / (CHIP_HIGH - 6),
 			})
 			small.show(one[1])
 			-- (its size and colour only when they are not the plain Normal one)
@@ -629,9 +629,10 @@ local function packCard(parent: Instance, offer: Products.Offer, order: number)
 			Shop.text(chip, {
 				Name = "Name",
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, CHIP_HIGH + 30, 0.5, 0),
-				Size = UDim2.new(1, -CHIP_HIGH - 36, 1, -6),
-				TextSize = 19,
+				-- (two lines of 17 fit its height: "Molten / Megalodon")
+				Position = UDim2.new(0, CHIP_HIGH + 16, 0.5, 0),
+				Size = UDim2.new(1, -CHIP_HIGH - 22, 1, -4),
+				TextSize = 17,
 				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = colour .. size .. (if kind then kind.Name else one[1]),
@@ -1043,8 +1044,8 @@ local function build()
 		end
 		if section.Wide then
 			for _, offer in section.Offers do
-				-- (a pack with no product yet is not shown, only in Studio's ShopPreview: Products' Hidden)
-				if not offer.Hidden and (offer.Id > 0 or offer.Pack == nil or PREVIEW) then
+				-- (a pack with no product yet is not shown, only in Studio's ShopPreview)
+				if Products.shown(offer, PREVIEW) then
 					if offer.Fish and Config.Packs.Card ~= 0 then
 						packCard(list, offer, slot(BIG_HIGH))
 					else
