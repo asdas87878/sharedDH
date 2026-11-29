@@ -3,6 +3,22 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-11-29, ride slot, Robux upgrades and plot labels merged (game code, NULLROOM mission, Hugo's push rule)
+**Pushed, not played in Studio, not published.** Three reviewed branches merged on top of the rockers merge, with the partner's
+game-page art (origin/main) merged in, no rebase.
+- **`ride-slot`:** the fish equipped with Q sits only in its own ride slot. It's left out of the numbered slots, Sell Fish, Fuse and
+  the tank popup, and the server refuses to sell, deposit, hold or fuse it ([equip](design/equip.md)).
+- **`catalog` (includes `paid-upgrade`):** the purple block on your own seahorse and tank signs buys the next level with Robux. The 16
+  products are staged **off sale**, and their ids are in `src/shared/Products.luau`. The tank products are named "Stage N of 5", because
+  Roblox broke product 3737503775 while making it: never use that id ([money](design/money.md), Robux upgrades; `tools/robux/README.md`).
+- **`plot-labels`:** TRAIN floats over the seahorse like the market stands, and each owned tank shows its owner's headshot and name.
+  The label rises with a tank upgrade, cash or Robux, since both go through `stageUp`.
+- **Checked offline on the merged tree:** ride_slot 33, slots 14, upgrade 36, pending 29, labels 52, offline 131, fuse 164, fuse
+  panel 97, index 73, index panel 190, ring 128, board 92, `test_setup` 4, all passing. `tools/offline/panel_test` fails the same 3
+  Triple-button checks it fails on main. stylua is clean, and selene shows 0 errors and the same 7 warnings as main.
+- **Hugo still to do:** a Studio play of all three (Q and the X; the purple blocks; TRAIN and the owner labels, also with 2 players),
+  then publish, then `python3 tools/robux/setup.py --activate --only upgrades`.
+
 ## 2026-11-26, the sandbox's top-left boxes gone (game code, the user's ask)
 `Config.Sandbox.Tag` 0: its keys line and a jump's numbers are not shown (1 brings them back). R, V and N's panel still work in Studio.
 
