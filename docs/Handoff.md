@@ -3,6 +3,17 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-11-29, the pack lineup (game code, NULLROOM integrate-pa, Hugo's push rule)
+**Pushed, checked offline, not seen in Studio, not on sale.** Hugo's order: Great White 49 (live, product 3736313285, unchanged),
+**Xiphactinus 79, Kraken 149, Devourer 199 Robux**, the concept's rewards (bonus fish Normal and plain; ride requirements
+unchanged). Each is its own once-per-player pack through the Great White's receipt flow (`Products`, Keys `Xiphactinus`,
+`Kraken`, `Devourer`). The cards are the Great White's big card with the bonus fish as chips and the x2 time in minutes; **they
+stay hidden until their Ids are set** (`Products.shown`; Studio's `ShopPreview` shows them). To sell them:
+`python3 tools/robux/setup.py --apply --only packs` (creates the three off sale, writes the Ids), publish, then `--activate
+--only packs`; the dry run is `tools/robux/dry-run-packs.txt`. Checks: `tools/robux/pack_lineup_test.luau` 26 (incl. the real
+tank's give, save and restore), `pending_test` 29, `upgrade_test` 36, `offline_test` 131, `fuse_test` 164, `test_setup.py` 6.
+Detail: [starter packs](design/starter-packs.md), top.
+
 ## 2026-11-29, Q gets you off the land fish (game code hotfix, NULLROOM q-dismount, Hugo's push rule)
 **Pushed, checked offline, not played in Studio.** Before this, pressing Q a second time while riding the ride fish in the lobby did nothing.
 Now it gets you off through the same `landOff` as the slot's click, so the camera, walk speed and pose come back. The fish stays
