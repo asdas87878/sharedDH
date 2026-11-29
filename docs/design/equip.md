@@ -100,6 +100,13 @@ The user: "you should be able to ride a fish out of your tank as if you took it 
 - **Phones** (grade issue 4): the seven slots stay centred while the Q slot and its words fit; on a narrow screen the
   row moves right just enough, and below about 355 HUD units wide the whole hotbar shrinks (to 0.8 at least; a slot is
   29 at 320 wide). The HUD scale is capped by the width too (`SCALE_WIDTH` 420), so an upright phone does not scale up.
+- **The phone's RIDE FISH button** (2026-11-29, NULLROOM mobile-ride; `UI/RideButton`): a phone has no Q, so with the
+  phone layout (`Kit.touch`) the dock shows a button at the right, over where Roblox's jump button stands (its own rule:
+  70 or 120 pixels by the screen's short side), or left of the jump button on a screen too short to clear the pack icon.
+  RIDE FISH (green) while a fish is held or the equipped one is not ridden, HOP OFF (aqua) while on it; a tap is Q's
+  own `equip()` in `EquipController`, so `RideService.equipAsk` decides as for the key. Hidden on a keyboard, off the
+  dock and leaping in, with a dock window, the tank's popup or the end of a dive up, and on a tank fish. The ride slot,
+  its press and its X are as they were.
 
 ## Checked
 `python tools/studio/e3_equip_check.py install`, `studio-run.mjs play`, `... run`, `... remove` (2026-11-20, scripted
@@ -120,6 +127,14 @@ Studio playtest, Hugo's avatar): **41 of 41 pass**, log `work/e3/check.log`. The
 - Shots: ![](../attachments/e3-hotbar-empty.png) ![](../attachments/e3-hotbar-holding.png)
   ![](../attachments/e3-hotbar-equipped.png) ![](../attachments/e3-land-puffer-side.png)
   ![](../attachments/e3-land-colossal-side.png) (the camera inside a Colossal shark: see Open).
+
+**The phone's button** (2026-11-29): `python tools/studio/mobile_ride_check.py install`, `play`, `run`, `remove`:
+**21 of 21 pass**, log `work/mobile_ride/check.log`. The HUD is laid out for an 844 by 390 phone (scale 1) inside the
+Studio view, with a stand-in where Roblox's jump button goes; the tap is `RideButton.press` (what its `Activated` fires:
+a script can't make a finger's touch). Hidden on a keyboard and with nothing held or equipped; RIDE FISH on a held fish;
+tap rides it (HOP OFF), tap gets off (RIDE FISH, still equipped), tap gets back on; inside the screen, 10 units over the
+jump button, touching no other HUD piece; hidden with the Shop open; the slot's press, Q and the X still work; hidden in
+the water, back on the dock after. ![](../attachments/mobile-ride-holding.png) ![](../attachments/mobile-ride-mounted.png)
 
 ## Open
 - **A giant fills the hub:** at its true size (option F's default) a Colossal Reef Shark stands the rider 27 studs up.

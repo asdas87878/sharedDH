@@ -443,7 +443,11 @@ def check():
     expect("nothing held or equipped: hidden", field(u, "shown") == "false", u)
 
     # in the water: hidden, and back on the dock it comes back
-    do("key|Two")
+    for key in ("One", "Two"):  # (the hotbar's order is its own: whichever slot holds the Reef Shark)
+        do("key|" + key)
+        if field(cmd("state"), "held") == "ReefShark":
+            break
+        do("key|" + key)  # (put away)
     do("tap")
     s = st()
     expect("tap on a held Reef Shark rides it", field(s, "eq") == "ReefShark" and field(s, "mounted") == "true", s)
