@@ -24,6 +24,11 @@ Their prices are `Config.Train.Robux` and `Config.PlotUpgrades.Robux`, written i
 they agree). Icons: `tools/robux/icons/Up*.png`, drawn by `python3 tools/robux/upgrade_icons.py` (sheet:
 `icons/upgrade-sheet.png`). An unscoped `--activate` now also needs the 16 staged, since it checks every offer.
 
+Staged off sale 2026-11-29, IDs in `Products.luau`. One leftover: product **3737503775** ("Upgrade Tank: Stage 1") was
+half-made by an HTTP 500 on create: no price, and Roblox refuses every update to it (`UnsupportedDeveloperProductUpdate`),
+including a rename. It stays off sale and nothing in the game points to it. Never use it. Because it holds that name, the
+five tank products are named "Upgrade Tank: Stage N of 5".
+
 ## Stage, publish, then activate
 
 1. In Creator Hub, create an API key under the account that manages Ride a Fish. Restrict it to the published Ride a Fish experience and grant `developer-product:read`, `developer-product:write`, `game-pass:read`, and `game-pass:write`. [API key setup](https://create.roblox.com/docs/cloud/auth/api-keys) · [Scopes](https://create.roblox.com/docs/cloud/reference/scopes)

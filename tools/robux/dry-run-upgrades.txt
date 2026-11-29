@@ -1,70 +1,54 @@
-DRY RUN | universe {universeId} | no network or file writes | only upgrades
-  Apply lists: GET https://apis.roblox.com/developer-products/v2/universes/{universeId}/developer-products/creator (all pages)
+DRY RUN | universe 10778557502 | no network or file writes | only upgrades
+  Apply lists: GET https://apis.roblox.com/developer-products/v2/universes/10778557502/developer-products/creator (all pages)
   Reused icons: keep existing icon; upload if missing
   Scope: only offers that give Plot, Seahorse; every other offer is left as it is.
-UpSeahorse2 [Product] CREATE if no match; otherwise REUSE by name
+UpSeahorse2 [Product] REUSE ID 3737503718 (validate name)
   25 Robux | tools/robux/icons/UpSeahorse2.png | {'name': 'Upgrade Seahorse: Lv 2 Painted', 'description': 'Your seahorse goes up one level, to Lv 2 Painted', 'price': '25', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse3 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503718 (if changes needed)
+UpSeahorse3 [Product] REUSE ID 3737503724 (validate name)
   39 Robux | tools/robux/icons/UpSeahorse3.png | {'name': 'Upgrade Seahorse: Lv 3 Saddled', 'description': 'Your seahorse goes up one level, to Lv 3 Saddled', 'price': '39', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse4 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503724 (if changes needed)
+UpSeahorse4 [Product] REUSE ID 3737503729 (validate name)
   49 Robux | tools/robux/icons/UpSeahorse4.png | {'name': 'Upgrade Seahorse: Lv 4 Racer', 'description': 'Your seahorse goes up one level, to Lv 4 Racer', 'price': '49', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse5 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503729 (if changes needed)
+UpSeahorse5 [Product] REUSE ID 3737503734 (validate name)
   79 Robux | tools/robux/icons/UpSeahorse5.png | {'name': 'Upgrade Seahorse: Lv 5 Iron', 'description': 'Your seahorse goes up one level, to Lv 5 Iron', 'price': '79', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse6 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503734 (if changes needed)
+UpSeahorse6 [Product] REUSE ID 3737503740 (validate name)
   99 Robux | tools/robux/icons/UpSeahorse6.png | {'name': 'Upgrade Seahorse: Lv 6 Spiked', 'description': 'Your seahorse goes up one level, to Lv 6 Spiked', 'price': '99', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse7 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503740 (if changes needed)
+UpSeahorse7 [Product] REUSE ID 3737503746 (validate name)
   149 Robux | tools/robux/icons/UpSeahorse7.png | {'name': 'Upgrade Seahorse: Lv 7 Knight', 'description': 'Your seahorse goes up one level, to Lv 7 Knight', 'price': '149', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse8 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503746 (if changes needed)
+UpSeahorse8 [Product] REUSE ID 3737503750 (validate name)
   199 Robux | tools/robux/icons/UpSeahorse8.png | {'name': 'Upgrade Seahorse: Lv 8 Royal', 'description': 'Your seahorse goes up one level, to Lv 8 Royal', 'price': '199', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse9 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503750 (if changes needed)
+UpSeahorse9 [Product] REUSE ID 3737503757 (validate name)
   249 Robux | tools/robux/icons/UpSeahorse9.png | {'name': 'Upgrade Seahorse: Lv 9 Golden', 'description': 'Your seahorse goes up one level, to Lv 9 Golden', 'price': '249', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse10 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503757 (if changes needed)
+UpSeahorse10 [Product] REUSE ID 3737503761 (validate name)
   349 Robux | tools/robux/icons/UpSeahorse10.png | {'name': 'Upgrade Seahorse: Lv 10 Abyssal', 'description': 'Your seahorse goes up one level, to Lv 10 Abyssal', 'price': '349', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse11 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503761 (if changes needed)
+UpSeahorse11 [Product] REUSE ID 3737503763 (validate name)
   499 Robux | tools/robux/icons/UpSeahorse11.png | {'name': 'Upgrade Seahorse: Lv 11 Starfire', 'description': 'Your seahorse goes up one level, to Lv 11 Starfire', 'price': '499', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpSeahorse12 [Product] CREATE if no match; otherwise REUSE by name
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503763 (if changes needed)
+UpSeahorse12 [Product] REUSE ID 3737503770 (validate name)
   799 Robux | tools/robux/icons/UpSeahorse12.png | {'name': 'Upgrade Seahorse: Lv 12 Prismatic', 'description': 'Your seahorse goes up one level, to Lv 12 Prismatic', 'price': '799', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpTank1 [Product] CREATE if no match; otherwise REUSE by name
-  29 Robux | tools/robux/icons/UpTank1.png | {'name': 'Upgrade Tank: Stage 1', 'description': 'Your tank goes up one stage, to Stage 1 of 5: 9 earning fish', 'price': '29', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpTank2 [Product] CREATE if no match; otherwise REUSE by name
-  59 Robux | tools/robux/icons/UpTank2.png | {'name': 'Upgrade Tank: Stage 2', 'description': 'Your tank goes up one stage, to Stage 2 of 5: 11 earning fish', 'price': '59', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpTank3 [Product] CREATE if no match; otherwise REUSE by name
-  99 Robux | tools/robux/icons/UpTank3.png | {'name': 'Upgrade Tank: Stage 3', 'description': 'Your tank goes up one stage, to Stage 3 of 5: 13 earning fish', 'price': '99', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpTank4 [Product] CREATE if no match; otherwise REUSE by name
-  199 Robux | tools/robux/icons/UpTank4.png | {'name': 'Upgrade Tank: Stage 4', 'description': 'Your tank goes up one stage, to Stage 4 of 5: 15 earning fish', 'price': '199', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
-UpTank5 [Product] CREATE if no match; otherwise REUSE by name
-  399 Robux | tools/robux/icons/UpTank5.png | {'name': 'Upgrade Tank: Stage 5', 'description': 'Your tank goes up one stage, to Stage 5 of 5: 17 earning fish', 'price': '399', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
-  POST /developer-products/v2/universes/{universeId}/developer-products (new)
-  PATCH /developer-products/v2/universes/{universeId}/developer-products/{offerId} (if changes needed)
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737503770 (if changes needed)
+UpTank1 [Product] REUSE ID 3737558977 (validate name)
+  29 Robux | tools/robux/icons/UpTank1.png | {'name': 'Upgrade Tank: Stage 1 of 5', 'description': 'Your tank goes up one stage, to Stage 1 of 5: 9 earning fish', 'price': '29', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737558977 (if changes needed)
+UpTank2 [Product] REUSE ID 3737558987 (validate name)
+  59 Robux | tools/robux/icons/UpTank2.png | {'name': 'Upgrade Tank: Stage 2 of 5', 'description': 'Your tank goes up one stage, to Stage 2 of 5: 11 earning fish', 'price': '59', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737558987 (if changes needed)
+UpTank3 [Product] REUSE ID 3737558996 (validate name)
+  99 Robux | tools/robux/icons/UpTank3.png | {'name': 'Upgrade Tank: Stage 3 of 5', 'description': 'Your tank goes up one stage, to Stage 3 of 5: 13 earning fish', 'price': '99', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737558996 (if changes needed)
+UpTank4 [Product] REUSE ID 3737559003 (validate name)
+  199 Robux | tools/robux/icons/UpTank4.png | {'name': 'Upgrade Tank: Stage 4 of 5', 'description': 'Your tank goes up one stage, to Stage 4 of 5: 15 earning fish', 'price': '199', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737559003 (if changes needed)
+UpTank5 [Product] REUSE ID 3737559007 (validate name)
+  399 Robux | tools/robux/icons/UpTank5.png | {'name': 'Upgrade Tank: Stage 5 of 5', 'description': 'Your tank goes up one stage, to Stage 5 of 5: 17 earning fish', 'price': '399', 'isForSale': 'false', 'isManagedPricingEnabled': 'false'}
+  PATCH /developer-products/v2/universes/10778557502/developer-products/3737559007 (if changes needed)
 Offers: 16 | Hidden: Exclusive, DoubleLuck
 Publish the game with the staged IDs, then --activate --only upgrades to PATCH isForSale=true on those IDs.
