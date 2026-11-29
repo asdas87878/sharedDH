@@ -16,6 +16,22 @@ local ok, done = Harness.tally()
 local w = World.new(process.args[1] or "place.rbxl")
 w.plot(1)
 local Config = w.require("ReplicatedStorage.Shared.Config")
+-- (the world's stand-in fish gets a saddle and a pivot, so the land ride itself is built offline: Q's on and off)
+local CFrame = (roblox :: any).CFrame
+local FishModel = w.require("ServerScriptService.Server.Lib.FishModel")
+local build = FishModel.build
+FishModel.build = function(...)
+	local m = build(...)
+	local saddle = w.world.globals.Instance.new("Attachment")
+	saddle.Name = "Saddle"
+	saddle.Parent = m.PrimaryPart
+	local own = rawget(saddle, "_own")
+	own.Position, own.CFrame, own.WorldPosition = Vector3.new(0, 0, 0), CFrame.new(), Vector3.new(0, 1, 0)
+	function m.GetPivot()
+		return CFrame.new()
+	end
+	return m
+end
 local Ride = w.service("RideService")
 local Tank = w.service("AquariumService")
 local Index = w.service("IndexService")
@@ -124,7 +140,10 @@ local p = newcomer()
 local a, b, c = give(p, "Normal"), give(p, "Big"), give(p, "Tiny")
 equip(p, b)
 ok("the Big one is the ride fish", Ride.equippedOf(p) == b)
-ok("its Key is told (EquippedKey), with its place", p:GetAttribute("EquippedKey") == b.Key and p:GetAttribute("EquippedIndex") == 2)
+ok(
+	"its Key is told (EquippedKey), with its place",
+	p:GetAttribute("EquippedKey") == b.Key and p:GetAttribute("EquippedIndex") == 2
+)
 ok("it is no longer held over the head", p:GetAttribute("HeldFish") == nil)
 ok("still one of the hands, once, same Key and size", copies(p, b) == 1 and b.Size == "Big" and count(p) == 3, all(p))
 ok("the hands besides it: 2", Ride.handsCount(p) == 2)
@@ -181,9 +200,61 @@ ok("  and can be held again", p:GetAttribute("HeldFish") == b.Id, row and row[3]
 ask(p, "RideEquip")
 ok("swapped back: the first is the ride fish again", Ride.equippedOf(p) == b and copies(p, x) == 1 and count(p) == n)
 
+print("Q toggles the land ride: on, off (still in the ride slot), on again")
+n = count(p)
+local function riding(): boolean
+	return p:GetAttribute("LandMounted") == true
+end
+local function landModels(): number -- (the land fish not yet destroyed)
+	local n = 0
+	for _, m in w.built do
+		if m.Name == p.Name and not m.Gone then
+			n += 1
+		end
+	end
+	return n
+end
+local function slotOnly(what: string)
+	ok(`{what}: still the ride fish, Key told`, Ride.equippedOf(p) == b and p:GetAttribute("EquippedKey") == b.Key)
+	ok(`{what}: once in the hands, nothing lost`, copies(p, b) == 1 and count(p) == n, all(p))
+	ok(`{what}: not held`, p:GetAttribute("HeldFish") == nil)
+	ok(`{what}: not among the hands besides it`, Ride.handsCount(p) == #Ride.carried(p) - 1)
+end
+ok("on it after Q (swapped back)", riding() and landModels() == 1, tostring(p:GetAttribute("LandMounted")))
+local humanoid = p.Character:FindFirstChildOfClass("Humanoid")
+local speedOn = humanoid.WalkSpeed
+ask(p, "RideEquip")
+ok("Q while on it: off", not riding() and landModels() == 0)
+ok("  walk speed back", humanoid.WalkSpeed ~= speedOn, tostring(humanoid.WalkSpeed))
+slotOnly("off")
+row = ask(p, "Sell", "Hand", placeOf(p, b), b.Id)
+ok("  selling it off the fish: refused", row and row[1] == "TankDenied" and row[2] == "Ride", row and row[2])
+row = ask(p, "Fuse", { "H" .. b.Key, "H" .. x.Key, "H" .. y.Key })
+ok("  fusing it off the fish: refused", row and row[1] == "FuseDenied" and row[2] == "Ride", row and row[2])
+ask(p, "RideEquip")
+ok("Q again: back on", riding() and landModels() == 1 and humanoid.WalkSpeed == speedOn)
+slotOnly("on again")
+ask(p, "RideEquip")
+ask(p, "RideEquip")
+ok("Q twice more: on, one land fish", riding() and landModels() == 1)
+slotOnly("after four Qs")
+p:SetAttribute("TrainerRide", 1) -- (seated on the seahorse trainer: Q is refused, nothing changes)
+row = ask(p, "RideEquip")
+ok(
+	"on the trainer: Q refused Busy",
+	row and row[1] == "Denied" and row[2] == "Equip" and row[3] == "Busy",
+	row and row[3]
+)
+ok("  still on, still equipped", riding() and Ride.equippedOf(p) == b)
+p:SetAttribute("TrainerRide", nil)
+
 print("Unequip gives it back, once")
 ask(p, "RideUnequip")
 ok("no ride fish, no Key told", Ride.equippedOf(p) == nil and p:GetAttribute("EquippedKey") == nil)
+ok(
+	"the X while on it: off, no land fish, walk speed back",
+	not riding() and landModels() == 0 and humanoid.WalkSpeed ~= speedOn
+)
 ok("it is in the hands once, the same entry", copies(p, b) == 1 and placeOf(p, b) ~= nil and count(p) == n, all(p))
 ask(p, "RideUnequip")
 ok("unequipping twice adds nothing", count(p) == n and copies(p, b) == 1, all(p))

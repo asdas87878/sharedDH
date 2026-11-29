@@ -5,7 +5,8 @@
 --   over the head, AquariumController; the same slot again or an empty one puts it away). Only on the dock, never
 --   while typing in a box or when the game took the key.
 --   Q: a press of its own, no chord: the held fish becomes the ride fish (Action "RideEquip"; RideService decides),
---   goes into the slot at the far left and is ridden on land. With nothing held, Q rides the equipped one again.
+--   goes into the slot at the far left and is ridden on land. With nothing held, Q rides the equipped one again, and
+--   on it, Q gets off (it stays equipped; RideService.equipAsk, 2026-11-29).
 --   The equipped slot: a click or tap is Q while a fish is held, else on or off the ride fish on land ("RideMount");
 --   its cross unequips ("RideUnequip").
 --   While on the land fish, AnimController poses the rider astride (task e4; the avatar's own sit animation only

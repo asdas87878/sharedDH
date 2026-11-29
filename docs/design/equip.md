@@ -12,8 +12,11 @@ mounts, a click toggles, a cross unequips, a respawn clears).
   while typing in a box, not when the game took the key. 1 is always the first catch. Nothing goes into the tank from
   a number key.
 - **Q** is a press of its own, never a chord. With a fish held: that fish becomes the **ride fish** (equipped), its
-  overhead copy goes and you ride it on land. With nothing held: Q gets you back on the equipped fish. With nothing
-  equipped either: nothing (refused, "None").
+  overhead copy goes and you ride it on land. With nothing held: Q gets you back on the equipped fish, and **on it, Q
+  gets you off** (2026-11-29, NULLROOM q-dismount: the same `landOff` as the slot's click, so the camera, walk speed and
+  pose come back; the fish stays equipped, in the ride slot only, still out of Sell Fish, Fuse and the tank's popup; Q
+  again gets back on). With nothing equipped either: nothing (refused, "None"). Only on the dock: under water, on the
+  seahorse trainer or in a tank ride Q is refused as before ("Dock", "Busy").
 - **The equipped slot**, just left of the row, a double gap from slot 1, outside the row's own frame: the row is the
   seven numbered slots exactly as before e3 (same size, centred in the same place), and the Q slot never moves it
   (Hugo, 2026-11-20, task c1: "remove the many slots to the base again + the q but make sure its all centered around
@@ -32,7 +35,7 @@ mounts, a click toggles, a cross unequips, a respawn clears).
   Fuse, so an old list or a forged ask can't reach it, and PUT ALL IN passes it by. How: `RideService.tellEquip` sets
   the player's `EquippedKey`; every client list leaves that Key out (`Lib/RideSlot`); `RideService.handsCount` is the
   hands without it (the "put your fish in" notes, the lesson, coming home to the tank). Checked offline:
-  `tools/ride/ride_slot_test.luau` (server, 33) and `tools/ride/slots_test.luau` (the row, 14); not seen in Studio.
+  `tools/ride/ride_slot_test.luau` (server, 55 since the Q toggle: on, off, on again, the X while on it, refused on the trainer) and `tools/ride/slots_test.luau` (the row, 14); not seen in Studio.
   If it leaves the hands some other way (a fail with no tank of one's own) it is unequipped and its land fish goes at
   once; another fish leaving the hands keeps it, at its new place (two identical catches are told apart).
 - **On land in the hub:** the fish is built at its own size and colour under you, you sit on it (the avatar's own sit
@@ -108,7 +111,8 @@ Studio playtest, Hugo's avatar): **41 of 41 pass**, log `work/e3/check.log`. The
 - Two identical Clownfish: the second equipped; the first taken out, it stays equipped at 1; it taken out, equipment
   and land fish clear and the humanoid is as before.
 - Refused: Q with nothing; a hold of a stale index or a wrong id; RideEquip with made-up arguments; getting on while
-  seated on the trainer. Off/on by the slot, Q while riding changes nothing, the X unequips, a respawn clears all.
+  seated on the trainer. Off/on by the slot, ~~Q while riding changes nothing~~ (since 2026-11-29 Q while riding gets off
+  and Q again gets on: the check was changed to match, not yet run in Studio), the X unequips, a respawn clears all.
 - The dive in rides the equipped Colossal Gold Reef Shark while a Pufferfish is held; hands unchanged; still equipped
   back on the dock. Unequipped with a fish only held: the dive in rides nothing. The sub to land 2 drops the rider on
   the equipped Colossal Gold Reef Shark.
