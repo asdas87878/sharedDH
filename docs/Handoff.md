@@ -9,9 +9,12 @@ its saved script sums exactly), with only `Products` and `ShopScreen` changed; 2
 Products created new off sale (no name matched): **Xiphactinus 3737614150 (79), Kraken 3737614156 (149), Devourer 3737614169
 (199)**, then `--activate --only packs` after the publish; 33 of 34 products on sale (3737503775 stays off). In the public
 game: Great White 49, Xiphactinus 79, Kraken 149, Devourer 199 in that order with the concept's rewards, and each pack's own
-native prompt (name, price, icon) opened and was closed, nothing bought. New base for the next publish:
-`~/Documents/RideAFish/ride-a-fish-release-2026-11-29-packs.rbxl` (the Q-fix file with the two scripts swapped by lune);
-rollback: `ride-a-fish-release-2026-11-29-qfix.rbxl`. Pictures: `~/Pictures/ride-a-fish/packs-live-2026-11-29/`.
+native prompt (name, price, icon) opened and was closed, nothing bought. **Base for the next publish: the published place
+itself** (Studio is open on the cloud place now, so Ctrl+S there saves to Roblox). A file copy:
+`~/Documents/RideAFish/ride-a-fish-release-2026-11-29-packs.rbxl`, the Q-fix file with the two scripts swapped by lune;
+its scripts and meshes check out, but Studio never opened it, so trust it less than the Studio-saved rollback
+`ride-a-fish-release-2026-11-29-qfix.rbxl`. Pictures: `~/Pictures/ride-a-fish/packs-live-2026-11-29/`.
+- Not checked: that the three packs are **unlisted** in Creator Hub → Monetization → Shop (the API has no listing field).
 - Studio Publish here is Alt+P on the place that is already linked: it publishes straight away, no dialog.
 - Clicking in the live game: Discord and NULLROOM float over Sober's right side, so a click there lands in them. Float Sober
   (`niri msg action toggle-window-floating --id N`) and take click positions from a `grim` of the screen, not the window.
