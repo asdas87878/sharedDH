@@ -136,6 +136,12 @@ tap rides it (HOP OFF), tap gets off (RIDE FISH, still equipped), tap gets back 
 jump button, touching no other HUD piece; hidden with the Shop open; the slot's press, Q and the X still work; hidden in
 the water, back on the dock after. ![](../attachments/mobile-ride-holding.png) ![](../attachments/mobile-ride-mounted.png)
 
+**Live since 2026-11-29 21:48 UTC (v22), and checked in Studio's device emulator** (iPhone 17 Pro landscape, real emulated
+taps, no override). The phone layout turns on by itself after the first touch. RIDE FISH mounts the held fish and HOP OFF gets
+off. On that 750 by 381 view the button sits left of Roblox's real jump button (10 px apart, bottoms level), not above it,
+because the screen is too short. Not tried on a physical phone. Detail: [Handoff](../Handoff.md), the 2026-11-29 publish-mobi entry.
+![](../attachments/mobile-ride-emulator-holding.png) ![](../attachments/mobile-ride-emulator-mounted.png)
+
 ## Open
 - **A giant fills the hub:** at its true size (option F's default) a Colossal Reef Shark stands the rider 27 studs up.
   Since 2026-11-22 the camera is held back outside it (above); `Equip.LandMost` still caps the land fish's length

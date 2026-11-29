@@ -3,6 +3,38 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-11-29, the phone RIDE FISH / HOP OFF button is live (publish, NULLROOM publish-mobi, Hugo's OK)
+**Published 2026-11-29 21:48:09.78 UTC as place version 22, live = `35898a49`.** Studio's log has "Publish succeeded for
+placeId 94178868733665" and "Add publish notes to v22". Built on the cloud place open in Studio. Before the publish, its 245
+scripts matched the 18:26 packs release (`ride-a-fish-release-2026-11-29-packs.rbxl`) except for `EquipController`,
+`HudController` and the new `UI.RideButton`, all three byte-for-byte equal to main. The service trees and attributes matched,
+and there are 4,680 hosted meshes, as before. So the map, the meshes, the four packs and the Q dismount are the packs release
+unchanged. Rollback: v17 (18:26) in the place's version history.
+- **The public update time is no proof here.** `games.roblox.com` / Open Cloud `updateTime` stayed at 21:43:51 (a cloud save
+  of the collaborative place, before the publish) and then moved to 21:59:56 (another save, during my Studio test). Neither
+  was a publish (Studio's log). This place's update time follows its cloud saves.
+- **Live join (Sober, desktop, 21:51 UTC, a fresh server):** the dock HUD, no phone button, and the Shop's four packs in order
+  (49 / 79 / 149 / 199). Q was not tried live, because the account had nothing equipped and I didn't take a fish from Hugo's tank.
+  Nothing proves from a client that the live server runs v22. The account has no server console, and the API key lacks the
+  asset and Luau-execution scopes.
+- **Touch, in Studio's device emulator (iPhone 17 Pro landscape, the published scripts, no `HudTouch` override):** Roblox reports
+  `TouchEnabled` true, and after one emulated tap `KeyboardEnabled` false and last input `Touch`, so `Kit.touch()` turns the phone layout on
+  by itself. Holding a Clownfish shows **RIDE FISH**. Emulated taps on it (`Activated` with `UserInputType.Touch`) mount it,
+  and then **HOP OFF** gets off with the fish still equipped. Q still works. On the 750 by 381 view, the real `TouchGui` jump button
+  is at 655,233 to 725,303 (70 px), and ours is at 537,259 to 645,303: left of the jump button, a 10 px gap, bottoms level, no
+  overlap with the jump button, the thumbstick or any HUD piece. 6 of 7 taps registered: the second, sent right after a
+  window capture, never reached `Activated`, and the next 5 all did. Pictures: `~/Pictures/ride-a-fish/mobile-live-2026-11-29/`
+  (`mobile-live-sheet.png`), and [holding](attachments/mobile-ride-emulator-holding.png),
+  [mounted](attachments/mobile-ride-emulator-mounted.png).
+- **Not covered:** a physical phone (none here). Sober's `touch_mode` "on" didn't give the phone layout on this PC (no touchscreen;
+  the setting is back to "off").
+- **Driving Studio without hitting Hugo's windows:** XTest clicks go straight to Studio's X window (`0x1600004`, at X 0,0;
+  window pixels as `niri msg action screenshot-window` gives them), whatever floats over it on screen. The helper is a short
+  ctypes script (`XTestFakeMotionEvent` + `XTestFakeButtonEvent`, `DISPLAY=:0`). The emulator's device-type icon is left of
+  "Current device"; the laptop icon turns it back to desktop (done).
+- Studio is left in Edit on the cloud place, with the emulator on desktop, the helpers removed (script sums equal to what was
+  published), mouse and camera reset, and the window back where it was.
+
 ## 2026-11-29, the pack lineup is live and on sale (publish, NULLROOM launch-packs, Hugo's OK)
 **Published 2026-11-29 18:26:43.782 UTC, live = `77687312`.** Built on the 16:18 Q-fix release (the open Studio place matched
 its saved script sums exactly), with only `Products` and `ShopScreen` changed; 244 scripts and 4,680 hosted meshes, as before.
