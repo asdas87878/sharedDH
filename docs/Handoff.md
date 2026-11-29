@@ -3,6 +3,21 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-11-29, the pack lineup is live and on sale (publish, NULLROOM launch-packs, Hugo's OK)
+**Published 2026-11-29 18:26:43.782 UTC, live = `77687312`.** Built on the 16:18 Q-fix release (the open Studio place matched
+its saved script sums exactly), with only `Products` and `ShopScreen` changed; 244 scripts and 4,680 hosted meshes, as before.
+Products created new off sale (no name matched): **Xiphactinus 3737614150 (79), Kraken 3737614156 (149), Devourer 3737614169
+(199)**, then `--activate --only packs` after the publish; 33 of 34 products on sale (3737503775 stays off). In the public
+game: Great White 49, Xiphactinus 79, Kraken 149, Devourer 199 in that order with the concept's rewards, and each pack's own
+native prompt (name, price, icon) opened and was closed, nothing bought. New base for the next publish:
+`~/Documents/RideAFish/ride-a-fish-release-2026-11-29-packs.rbxl` (the Q-fix file with the two scripts swapped by lune);
+rollback: `ride-a-fish-release-2026-11-29-qfix.rbxl`. Pictures: `~/Pictures/ride-a-fish/packs-live-2026-11-29/`.
+- Studio Publish here is Alt+P on the place that is already linked: it publishes straight away, no dialog.
+- Clicking in the live game: Discord and NULLROOM float over Sober's right side, so a click there lands in them. Float Sober
+  (`niri msg action toggle-window-floating --id N`) and take click positions from a `grim` of the screen, not the window.
+- The place's update time moved again to 18:39:04 UTC with nothing published from here; a fresh server after it still had the
+  packs, so it looks like a page or settings edit, not a build.
+
 ## 2026-11-29, the pack lineup (game code, NULLROOM integrate-pa, Hugo's push rule)
 **Pushed, checked offline, not seen in Studio, not on sale.** Hugo's order: Great White 49 (live, product 3736313285, unchanged),
 **Xiphactinus 79, Kraken 149, Devourer 199 Robux**, the concept's rewards (bonus fish Normal and plain; ride requirements
@@ -15,7 +30,13 @@ tank's give, save and restore), `pending_test` 29, `upgrade_test` 36, `offline_t
 Detail: [starter packs](design/starter-packs.md), top.
 
 ## 2026-11-29, Q gets you off the land fish (game code hotfix, NULLROOM q-dismount, Hugo's push rule)
-**Pushed, checked offline, not played in Studio.** Before this, pressing Q a second time while riding the ride fish in the lobby did nothing.
+**Published 2026-11-29 16:18:20 UTC on Hugo's word (NULLROOM publish-hotf), live = `aaa0a860`.** Built on the live 14:31 export
+(`~/Documents/RideAFish/ride-a-fish-release-2026-11-29.rbxl`, kept as the rollback) with only `RideService` and the
+`EquipController` comment changed; saved as `ride-a-fish-release-2026-11-29-qfix.rbxl` (the base for the next publish). In the
+public game: Q on, Q off (still in the ride slot), Q on again, then X back to the hands once; Hugo's tank put back at 13/13.
+`e3_equip_check.py` in Studio: the Q off and on steps behave, but 12 of 42 checks fail on stale hotbar and slot-index
+expectations from before `ride-slot` (the script needs updating, not the game).
+**Before that: pushed, checked offline, not played in Studio.** Before this, pressing Q a second time while riding the ride fish in the lobby did nothing.
 Now it gets you off through the same `landOff` as the slot's click, so the camera, walk speed and pose come back. The fish stays
 equipped, in the ride slot only, and it is still refused to Sell and Fuse. Q again gets back on. The X still unequips, once. The
 under water, trainer and tank-ride refusals are unchanged (`RideService.equipAsk`; [equip](design/equip.md)).

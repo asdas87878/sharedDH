@@ -46,6 +46,9 @@ Icons: `tools/robux/icons/{Xiphactinus,Kraken,Devourer}.png`, drawn by `python3 
 `icons/pack-sheet.png`). Keep them **unlisted** in Creator Hub's Shop, as the Great White Pack. An unscoped `--activate`
 now also needs these three staged.
 
+Done 2026-11-29: created new (no name matched), Xiphactinus **3737614150**, Kraken **3737614156**, Devourer **3737614169**;
+published 18:26:43 UTC, then put on sale. The catalog is now 34 developer products, 33 on sale (3737503775 stays off).
+
 ## Stage, publish, then activate
 
 1. In Creator Hub, create an API key under the account that manages Ride a Fish. Restrict it to the published Ride a Fish experience and grant `developer-product:read`, `developer-product:write`, `game-pass:read`, and `game-pass:write`. [API key setup](https://create.roblox.com/docs/cloud/auth/api-keys) · [Scopes](https://create.roblox.com/docs/cloud/reference/scopes)

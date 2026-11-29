@@ -16,14 +16,15 @@ on the item blocks, louder text.
 other three deals are replaced by Hugo's lineup of 2026-11-29 (next).
 **Decided (Hugo, 2026-11-29): the pack lineup, in this order: Great White 49, Xiphactinus 79, Kraken 149, Devourer 199
 Robux** (NULLROOM integrate-pa; rewards from the concept sheet, `~/Pictures/ride-a-fish/pack-concepts-2026-11-29/`). It replaces
-the other three deals of the table below. Built, checked offline, not seen in Studio or on sale yet:
+the other three deals of the table below. **Live and on sale since 2026-11-29** (published 18:26:43 UTC, NULLROOM
+launch-packs; cards, order and all four native prompts checked in the public game, nothing bought):
 
 | Pack | Fish | Oxygen | Cash | Whole server x2 | Robux |
 |---|---|---:|---:|---:|---:|
-| Great White (live, product 3736313285, unchanged) | Colossal Great White | +50K | +$1M | 60 min | 49 |
-| Xiphactinus | Colossal Xiphactinus | +250K | +$5M | 75 min | 79 |
-| Kraken | Colossal Kraken + Normal plain Otodus | +1M | +$25M | 90 min | 149 |
-| Devourer | Colossal The Devourer + Normal plain Molten Megalodon + Normal plain Bone Leviathan | +4M | +$100M | 120 min | 199 |
+| Great White (product 3736313285, unchanged) | Colossal Great White | +50K | +$1M | 60 min | 49 |
+| Xiphactinus (product 3737614150) | Colossal Xiphactinus | +250K | +$5M | 75 min | 79 |
+| Kraken (product 3737614156) | Colossal Kraken + Normal plain Otodus | +1M | +$25M | 90 min | 149 |
+| Devourer (product 3737614169) | Colossal The Devourer + Normal plain Molten Megalodon + Normal plain Bone Leviathan | +4M | +$100M | 120 min | 199 |
 
 - Each is its own once-per-player developer product (`Products`, Keys `Xiphactinus`, `Kraken`, `Devourer`; owned is the
   player's `Pack` .. Key), through the Great White's receipt flow unchanged: reserve, saved, prompt, one receipt gives the
