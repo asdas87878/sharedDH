@@ -217,7 +217,7 @@ Pictures: [desktop](../attachments/tank-popup-desktop.png), [desktop, scrolled, 
   checks are unchanged. Opened while carrying, the list starts at the top (the hands first), PUT ALL IN jumps once,
   and the hands' heading says "PUT IN one, or PUT ALL IN". The ride fish stays out of the cards and the count, and
   the server refuses it ("Ride"). Checks: `tools/pen/hit_test.luau` (offline, on a saved place: 21 rays, old box
-  against new, Plot1 and the turned Plot6), `tools/studio/pen_click_check.py` (Studio).
+  against new, Plot1 and the turned Plot6), `tools/studio/pen_click_check.py` (Studio, 2026-12-01 on Plot2 with a neighbour each side: 36/36, every aim clicked, tapped and hovered through `TankPanel.click`/`pretendMouse`; carrying four with one the ride fish: three cards, PUT ALL IN (3), the list at the top; PUT ALL IN left only the ride fish; PUT IN on it refused "Ride"; from too far the pen is hit but nothing opens; no client errors. [Still](../attachments/pen-open-carrying.png)). Not played by hand with a real mouse or a phone.
 - **What it shows:** the title, what the tank earns a second, and a card for every fish: IN YOUR HANDS (what you
   carry), EARNING n/7, STORED n. A card has the fish's picture (the partner's renders), its size word (Tiny to
   Colossal, in the tags' size colours), a SILVER, GOLD or RAINBOW chip (and the picture's backdrop in that colour),
