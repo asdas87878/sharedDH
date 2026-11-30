@@ -7,7 +7,9 @@
 --   white under the mouse, outline only (Hugo, 2026-11-20, task c1: "just outlines the full tank whenever you hover
 --   over it ... just open the gui when player clicks on it"): no sign over the tank, no prompt on its glass, and a click
 --   never puts a fish in by itself. A phone has no hover: a tap opens it. Only one's own tank: others' are neither
---   outlined nor clickable. It closes with its X, a second click on the tank, walking away or leaving the dock.
+--   outlined nor clickable. What counts as on the pen (task pen, 2026-11-30): its fence, plate, posts and sign, a
+--   little past them (more for a finger), unless a board, a neighbour's pen or the floor is in front (Lib.PenHit).
+--   It closes with its X, a second click on the tank, walking away or leaving the dock.
 --   What it shows: every fish in the tank, the equipped ones (which earn and swim there, at most "TankEarning") and the
 --   stored ones, and what one carries; each as a card with its picture (UI.Portrait: the partner's renders), name,
 --   rarity, size (Tiny to Colossal), colour (Silver, Gold, Rainbow), archetype icons and coins a second. The coins are
@@ -47,6 +49,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -54,6 +57,7 @@ local UserInputService = game:GetService("UserInputService")
 local Archetypes = require(ReplicatedStorage.Shared.Archetypes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local PenHit = require(script.Parent.Parent.Lib.PenHit)
 local RideSlot = require(script.Parent.Parent.Lib.RideSlot)
 local State = require(script.Parent.Parent.Lib.State)
 local Anim = require(script.Parent.Anim)
@@ -266,38 +270,143 @@ local function distance(): (number, number)
 	return math.sqrt(dx * dx + dz * dz), if type(reach) == "number" then reach else 36
 end
 
--- The tank's box, as a click sees it: the water grown a little on every side, down over the base and up over the rim
--- and the sign. (The tank's glass, water and sign are CanQuery off in the map, so a raycast passes through them; the
--- ray is tested against this box instead, which needs nothing of the map's parts but the water)
-local GROW = Vector3.new(4, 10, 4)
-
--- Whether a point on the screen is over our tank: an input's Position (under the top bar's inset), or with `whole`
--- a point on the whole viewport (UserInputService:GetMouseLocation)
-local function overTank(x: number, y: number, whole: boolean?): boolean
-	local _, water = ownPlot()
-	local camera = workspace.CurrentCamera
-	if not water or not camera then
-		return false
+-- The pen's box, as a click sees it (task pen, 2026-11-30; Lib.PenHit): the bounds of the pen's own parts (the fence,
+-- the plate, the corner posts, the gate's sign: what is seen of it, front and sides), not the boards in front of it or
+-- the seahorse, grown a little more for a finger than for a mouse. The white hover outline is drawn round the same
+-- bounds. (The pen's glass, water and sign are CanQuery off in the map, so a raycast passes through them; the ray is
+-- tested against this box, and a raycast says only whether something solid stands in front of it.) Made again when
+-- the plot's parts change (an upgrade, streaming), never for the fish swimming in it
+local function underSkipped(d: Instance, plot: Model): boolean
+	local at = d.Parent
+	while at and at ~= plot do
+		if PenHit.NOT_PEN_MODEL[at.Name] then
+			return true
+		end
+		at = at.Parent
 	end
-	local ray = if whole then camera:ViewportPointToRay(x, y) else camera:ScreenPointToRay(x, y)
-	-- the slab test, in the water's own space
-	local origin = water.CFrame:PointToObjectSpace(ray.Origin)
-	local direction = water.CFrame:VectorToObjectSpace(ray.Direction)
-	local half = (water.Size + GROW) / 2
-	local near, far = -math.huge, math.huge
-	for _, axis in { "X", "Y", "Z" } do
-		local o, d, h = (origin :: any)[axis], (direction :: any)[axis], (half :: any)[axis]
-		if math.abs(d) < 1e-6 then
-			if math.abs(o) > h then
-				return false
-			end
-		else
-			local a, b = (-h - o) / d, (h - o) / d
-			near = math.max(near, math.min(a, b))
-			far = math.min(far, math.max(a, b))
+	return false
+end
+
+local function makeShape(plot: Model, water: BasePart)
+	for _, c in shapeWatch do
+		c:Disconnect()
+	end
+	table.clear(shapeWatch)
+	table.clear(penParts)
+	local parts: { BasePart } = {}
+	for _, d in plot:GetDescendants() do
+		if d:IsA("BasePart") and d ~= water and PenHit.isPen(d, water, underSkipped(d, plot)) then
+			table.insert(parts, d)
+			penParts[d] = true
 		end
 	end
-	return near <= far and far > 0 and near < 600
+	penParts[water] = true
+	shapeLo, shapeHi = PenHit.bounds(water, parts)
+	local box = shape
+	if not box then
+		local made = Instance.new("Part")
+		made.Name = "TankOutlineBox"
+		made.Anchored = true
+		made.CanCollide = false
+		made.CanQuery = false
+		made.CanTouch = false
+		made.CastShadow = false
+		made.Transparency = 1
+		box = made
+	end
+	local b = box :: BasePart
+	b.Size = shapeHi - shapeLo
+	b.CFrame = water.CFrame * CFrame.new((shapeLo + shapeHi) / 2)
+	b.Parent = workspace.CurrentCamera
+	shape, shapeOf, shapeDirty, shapeParts = b, water, false, #parts
+	local fishes = plot:FindFirstChild("TankFish")
+	local function changed(d: Instance)
+		if d:IsA("BasePart") and not (fishes and d:IsDescendantOf(fishes)) then
+			shapeDirty = true
+		end
+	end
+	table.insert(shapeWatch, plot.DescendantAdded:Connect(changed))
+	table.insert(shapeWatch, plot.DescendantRemoving:Connect(changed))
+	-- (a plot upgrade makes the tank taller: the box is made again round it, task b1)
+	table.insert(
+		shapeWatch,
+		water:GetPropertyChangedSignal("Size"):Connect(function()
+			shapeDirty = true
+		end)
+	)
+	if outline then
+		outline.Adornee = b
+	end
+end
+
+local function keepShape(plot: Model, water: BasePart)
+	if shapeDirty or shapeOf ~= water or not shape or not shape.Parent then
+		makeShape(plot, water)
+	end
+end
+
+-- Whether something solid stands in front of the pen along the ray, `look` studs out (PenHit.reach): a board, a
+-- neighbour's fence, the floor in front, a stall. The players (ours too) and the camera's own parts are looked through,
+-- and so is what PenHit.blocks lets by (a fish, a ripple, a glow, the ground inside the margin)
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+local function blockedBefore(origin: Vector3, direction: Vector3, at: number, look: number, water: BasePart): boolean
+	if look < 0.05 then
+		return false
+	end
+	local skip: { Instance } = { workspace.CurrentCamera :: Instance }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	for _ = 1, 8 do
+		rayParams.FilterDescendantsInstances = skip
+		local result = workspace:Raycast(origin, direction * look, rayParams)
+		if not result then
+			return false
+		end
+		local hit = result.Instance
+		if penParts[hit :: any] then
+			return false
+		end
+		local t = (result.Position - origin):Dot(direction)
+		if hit:IsA("BasePart") and PenHit.blocks(hit, t, result.Position, water.CFrame, shapeLo, at) then
+			return true
+		end
+		table.insert(skip, hit)
+	end
+	return false
+end
+
+-- Whether a point on the screen is over our pen: an input's Position (under the top bar's inset), or with `whole` a
+-- point on the whole viewport (UserInputService:GetMouseLocation); `finger`: a tap, which gets the wider margin
+local function overTank(x: number, y: number, whole: boolean?, finger: boolean?): boolean
+	local plot, water = ownPlot()
+	local camera = workspace.CurrentCamera
+	if not plot or not water or not camera then
+		return false
+	end
+	keepShape(plot, water)
+	local ray = if whole then camera:ViewportPointToRay(x, y) else camera:ScreenPointToRay(x, y)
+	local direction = ray.Direction.Unit
+	-- the other plots' water: a ray that only grazes our margin and goes on into a neighbour's pen is theirs
+	local others: { BasePart } = {}
+	local plots = plot.Parent
+	if plots then
+		for _, other in plots:GetChildren() do
+			local w = if other ~= plot then other:FindFirstChild("TankWater") else nil
+			if w and w:IsA("BasePart") then
+				table.insert(others, w)
+			end
+		end
+	end
+	local margin = if finger then PenHit.MARGIN_TOUCH else PenHit.MARGIN
+	local at, look = PenHit.reach(water.CFrame, shapeLo, shapeHi, margin, ray.Origin, direction, others)
+	if not at then
+		return false
+	end
+	return not blockedBefore(ray.Origin, direction, at, look, water)
 end
 
 ----------------------------------------------------------------------------------------------------------------------
@@ -737,7 +846,11 @@ local function refresh()
 	local gold = hex(Kit.Sun)
 	sections.Hands.Head.Visible = #hands > 0
 	sections.Hands.Grid.Visible = #hands > 0
-	sections.Hands.Head.Text = string.format('<font color="%s">In Your Hands</font> (%d)', gold, #hands)
+	sections.Hands.Head.Text = string.format(
+		'<font color="%s">In Your Hands</font> (%d)<font size="16" color="#c4ccdc">   PUT IN one, or PUT ALL IN</font>',
+		gold,
+		#hands
+	)
 	sections.Earning.Head.Visible = #equipped > 0
 	sections.Earning.Grid.Visible = #equipped > 0
 	sections.Earning.Head.Text = string.format("Earning (%d/%d)", #equipped, most)
@@ -821,6 +934,16 @@ local function show(on: boolean)
 	-- the cards pop in one after another as it opens (only then: a refresh doesn't replay it)
 	if open and opening then
 		Anim.stagger(laid)
+		-- carrying fish: they are the first cards, so the list starts at the top, and PUT ALL IN jumps once the cards
+		-- are in (task pen, 2026-11-30: PUT IN and PUT ALL IN easy to find; a press still puts them in, never the click)
+		if #handRows() > 0 then
+			list.CanvasPosition = Vector2.zero
+			task.delay(0.35, function()
+				if open and allButton.Root.Visible then
+					Anim.punch(allButton.Root, 1.18)
+				end
+			end)
+		end
 	end
 end
 
@@ -1104,85 +1227,6 @@ end
 ----------------------------------------------------------------------------------------------------------------------
 -- The hover outline: the white box drawn round the tank under the mouse, and its test hooks
 
--- The box the outline is drawn round (see `outline` above): the tank's parts' bounds, in the water's own axes; made
--- again when the tank's parts change (an upgrade, streaming), never for the fish swimming in it
-local function makeShape(plot: Model, water: BasePart)
-	for _, c in shapeWatch do
-		c:Disconnect()
-	end
-	table.clear(shapeWatch)
-	local fishes = plot:FindFirstChild("TankFish")
-	local trainer = plot:FindFirstChild("TrainerRide")
-	local half = water.Size / 2
-	local lo, hi = -half, half -- (the water itself at least)
-	local count = 0
-	for _, d in plot:GetDescendants() do
-		if
-			d:IsA("BasePart")
-			and d.Name ~= "Pad"
-			and d.Transparency < 0.98
-			and not (fishes and d:IsDescendantOf(fishes))
-			and not (trainer and d:IsDescendantOf(trainer))
-		then
-			local at = water.CFrame:PointToObjectSpace(d.Position)
-			if math.abs(at.X) <= half.X + FOOTPRINT and math.abs(at.Z) <= half.Z + FOOTPRINT then
-				count += 1
-				local cf = water.CFrame:ToObjectSpace(d.CFrame)
-				local s = d.Size / 2
-				for _, corner in
-					{
-						Vector3.new(-1, -1, -1),
-						Vector3.new(-1, -1, 1),
-						Vector3.new(-1, 1, -1),
-						Vector3.new(-1, 1, 1),
-						Vector3.new(1, -1, -1),
-						Vector3.new(1, -1, 1),
-						Vector3.new(1, 1, -1),
-						Vector3.new(1, 1, 1),
-					}
-				do
-					local p = cf:PointToWorldSpace(corner * s)
-					lo, hi = lo:Min(p), hi:Max(p)
-				end
-			end
-		end
-	end
-	local box = shape
-	if not box then
-		local made = Instance.new("Part")
-		made.Name = "TankOutlineBox"
-		made.Anchored = true
-		made.CanCollide = false
-		made.CanQuery = false
-		made.CanTouch = false
-		made.CastShadow = false
-		made.Transparency = 1
-		box = made
-	end
-	local b = box :: BasePart
-	b.Size = hi - lo
-	b.CFrame = water.CFrame * CFrame.new((lo + hi) / 2)
-	b.Parent = workspace.CurrentCamera
-	shape, shapeOf, shapeDirty, shapeParts = b, water, false, count
-	local function changed(d: Instance)
-		if d:IsA("BasePart") and not (fishes and d:IsDescendantOf(fishes)) then
-			shapeDirty = true
-		end
-	end
-	table.insert(shapeWatch, plot.DescendantAdded:Connect(changed))
-	table.insert(shapeWatch, plot.DescendantRemoving:Connect(changed))
-	-- (a plot upgrade makes the tank taller: the box is made again round it, task b1)
-	table.insert(
-		shapeWatch,
-		water:GetPropertyChangedSignal("Size"):Connect(function()
-			shapeDirty = true
-		end)
-	)
-	if outline then
-		outline.Adornee = b
-	end
-end
-
 -- The whole tank outlined while the mouse is over it, near enough to open it, the popup shut (task c1)
 local function keepOutline(hovered: boolean)
 	local plot, water = ownPlot()
@@ -1192,8 +1236,8 @@ local function keepOutline(hovered: boolean)
 		end
 		return
 	end
-	if hovered and (shapeDirty or shapeOf ~= water or not shape or not shape.Parent) then
-		makeShape(plot, water)
+	if hovered then
+		keepShape(plot, water)
 	end
 	if not outline then
 		outline = Kit.new("SelectionBox", {
@@ -1247,17 +1291,20 @@ local function watchClicks()
 		if not start or processed or State.Mode ~= "Dock" or CatchShow.showing() then
 			return
 		end
-		if (input.Position - start.at).Magnitude > CLICK_MOVE or os.clock() - start.t > CLICK_TIME then
+		-- (a finger may wobble a little more in a tap than a mouse in a click; further is the camera turning)
+		local finger = input.UserInputType == Enum.UserInputType.Touch
+		local move, time = if finger then TAP_MOVE else CLICK_MOVE, if finger then TAP_TIME else CLICK_TIME
+		if (input.Position - start.at).Magnitude > move or os.clock() - start.t > time then
 			return
 		end
-		TankPanel.click(input.Position.X, input.Position.Y)
+		TankPanel.click(input.Position.X, input.Position.Y, finger)
 	end)
 end
 
--- A click or tap at a point on the screen (an input's Position): on our tank and near enough, the popup opens (or
--- shuts). Studio's tests call it too. True when it was on the tank
-function TankPanel.click(x: number, y: number): boolean
-	if State.Mode ~= "Dock" or not overTank(x, y) then
+-- A click or tap at a point on the screen (an input's Position): on our pen and near enough, the popup opens (or
+-- shuts); `finger`: a tap (Lib.PenHit's wider margin). Studio's tests call it too. True when it was on the pen
+function TankPanel.click(x: number, y: number, finger: boolean?): boolean
+	if State.Mode ~= "Dock" or not overTank(x, y, false, finger) then
 		return false
 	end
 	local gap, reach = distance()

@@ -204,6 +204,20 @@ Pictures: [desktop](../attachments/tank-popup-desktop.png), [desktop, scrolled, 
   went with c1); from further away nothing outlines and a click does nothing. It shuts with its X, a second click on
   the tank, walking 8 studs past the reach, or leaving the dock.
   (The click is tested against the tank's box, not a raycast: the map's glass, water and sign are CanQuery off.)
+- **Easier to open (NULLROOM task pen, 2026-11-30; `src/client/Lib/PenHit.luau`):** the click and tap box is now
+  the bounds of the pen's own parts (fence, plate, corner posts, gate sign: all of the pen that is seen, front and
+  sides), grown 1.5 studs for a mouse and 3 for a finger. It was the water grown by 2 studs, which left out the
+  fence's outer face, the front corner posts and the back of the side fences, and stretched out over the two boards
+  in front. The boards, the seahorse and its stand are not the pen (they were in the outline's box: its front reached
+  4 studs out over the floor). A raycast now says what stands in front: a board, a neighbour's fence, the floor or a
+  stall keeps the click (so a click on a board's blank part no longer opens the tank); fish, ripples, glows and every
+  player let it through; inside the margin only the ground lets a tap by. A ray that only grazes the margin and goes
+  on into a neighbour's pen is theirs. A tap may wobble 18 pixels and last 0.5 s (a click: 12 and 0.45); further is
+  the camera turning. Reach (36), ownership (only your own), the hover outline (round the same box) and the server's
+  checks are unchanged. Opened while carrying, the list starts at the top (the hands first), PUT ALL IN jumps once,
+  and the hands' heading says "PUT IN one, or PUT ALL IN". The ride fish stays out of the cards and the count, and
+  the server refuses it ("Ride"). Checks: `tools/pen/hit_test.luau` (offline, on a saved place: 21 rays, old box
+  against new, Plot1 and the turned Plot6), `tools/studio/pen_click_check.py` (Studio).
 - **What it shows:** the title, what the tank earns a second, and a card for every fish: IN YOUR HANDS (what you
   carry), EARNING n/7, STORED n. A card has the fish's picture (the partner's renders), its size word (Tiny to
   Colossal, in the tags' size colours), a SILVER, GOLD or RAINBOW chip (and the picture's backdrop in that colour),

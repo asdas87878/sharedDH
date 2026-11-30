@@ -27,15 +27,19 @@ local NOT_PEN: { [string]: boolean } = {
 	PlotBoard = true,
 	PlotPost = true,
 	TrainerSpot = true,
+	TrainSpot = true,
 	OwnerMark = true,
 }
 PenHit.NOT_PEN = NOT_PEN
 
--- Models under the plot whose parts are never the pen (the fish in it, the seahorse, its stand)
-local NOT_PEN_MODEL: { [string]: boolean } = { TankFish = true, TrainerRide = true }
+-- Models under the plot whose parts are never the pen (the fish in it, the seahorse, its stand and coil: the stand's
+-- foot reaches within FOOTPRINT of the fence, and once stretched the box 4 studs out over the floor, under the boards)
+local NOT_PEN_MODEL: { [string]: boolean } =
+	{ TankFish = true, TrainerRide = true, TrainerStand = true, TrainerSpring = true, Seahorse = true }
 PenHit.NOT_PEN_MODEL = NOT_PEN_MODEL
 
-export type PartLike = { CFrame: CFrame, Size: Vector3, Name: string, Transparency: number }
+-- (a BasePart, or in the offline check a part read from the saved place: anything with CFrame, Size, Name, Transparency)
+export type PartLike = any
 
 local CORNERS = {
 	Vector3.new(-1, -1, -1),
@@ -74,9 +78,9 @@ function PenHit.bounds(water: PartLike, parts: { PartLike }): (Vector3, Vector3)
 	return lo, hi
 end
 
--- Where a ray (origin, direction: world) first enters a box given in a frame's axes (lo, hi), as a share of the
+-- Where a ray (origin, direction: world) enters and leaves a box given in a frame's axes (lo, hi), as shares of the
 -- direction (0 at the origin); nil when it misses it, or the box is all behind
-function PenHit.enter(frame: CFrame, lo: Vector3, hi: Vector3, origin: Vector3, direction: Vector3): number?
+function PenHit.span(frame: CFrame, lo: Vector3, hi: Vector3, origin: Vector3, direction: Vector3): (number?, number)
 	local o = frame:PointToObjectSpace(origin)
 	local d = frame:VectorToObjectSpace(direction)
 	local near, far = -math.huge, math.huge
@@ -85,7 +89,7 @@ function PenHit.enter(frame: CFrame, lo: Vector3, hi: Vector3, origin: Vector3, 
 		local l, h = (lo :: any)[axis], (hi :: any)[axis]
 		if math.abs(da) < 1e-9 then
 			if oa < l or oa > h then
-				return nil
+				return nil, 0
 			end
 		else
 			local a, b = (l - oa) / da, (h - oa) / da
@@ -94,15 +98,64 @@ function PenHit.enter(frame: CFrame, lo: Vector3, hi: Vector3, origin: Vector3, 
 		end
 	end
 	if near > far or far < 0 then
-		return nil
+		return nil, 0
 	end
-	return math.max(near, 0)
+	return math.max(near, 0), far
 end
 
--- A part the ray met before the pen: does it hold the click? Only something solid and seen (a board, a fence, the
--- floor, a wall); a fish, a ripple, a sign's text or a glow lets it through, so the pen stays easy to hit
-function PenHit.blocks(part: { CanCollide: boolean, Transparency: number }): boolean
-	return part.CanCollide and part.Transparency < 0.98
+-- Where a ray first enters a box (PenHit.span's first answer)
+function PenHit.enter(frame: CFrame, lo: Vector3, hi: Vector3, origin: Vector3, direction: Vector3): number?
+	return (PenHit.span(frame, lo, hi, origin, direction))
+end
+
+-- How far along a ray (direction a unit vector) the pen is met, or nil when the ray is not on the pen, and how far
+-- the caller's raycast must look for something standing in front (`look`): to the pen's own parts' box when the ray
+-- meets it, else through the whole margin. `lo`, `hi` the pen's box in `frame`'s axes (PenHit.bounds), `margin` studs
+-- it is grown by (MARGIN or MARGIN_TOUCH), `others` the other plots' water. A ray through the pen's own box is the
+-- pen's even seen through a neighbour's clear water; a ray that only grazes the margin and goes on into a neighbour's
+-- pen is the neighbour's
+function PenHit.reach(
+	frame: CFrame,
+	lo: Vector3,
+	hi: Vector3,
+	margin: number,
+	origin: Vector3,
+	direction: Vector3,
+	others: { PartLike }
+): (number?, number)
+	local grow = Vector3.new(margin, margin, margin)
+	local at, out = PenHit.span(frame, lo - grow, hi + grow, origin, direction)
+	if not at or at > 600 then
+		return nil, 0
+	end
+	local real = PenHit.enter(frame, lo, hi, origin, direction)
+	if not real then
+		for _, w in others do
+			local there = PenHit.enter(w.CFrame, -w.Size / 2, w.Size / 2, origin, direction)
+			if there and there < 600 then
+				return nil, 0
+			end
+		end
+	end
+	return at, real or out
+end
+
+-- A part the caller's raycast met `t` along the ray, at `point`, before the pen's own parts: does it hold the click?
+-- Only something solid and seen (a board, a fence, the floor, a wall); a fish, a ripple, a sign's text or a glow lets it
+-- through, so the pen stays easy to hit. Inside the margin (`t` past `at`, PenHit.reach's) the ground the pen stands
+-- on lets it through too (a tap just short of the fence's foot), but a board or a post standing there does not
+function PenHit.blocks(
+	part: { CanCollide: boolean, Transparency: number },
+	t: number,
+	point: Vector3,
+	frame: CFrame,
+	lo: Vector3,
+	at: number
+): boolean
+	if not part.CanCollide or part.Transparency >= 0.98 then
+		return false
+	end
+	return t < at or frame:PointToObjectSpace(point).Y > lo.Y + 0.5
 end
 
 return PenHit
