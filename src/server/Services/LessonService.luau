@@ -227,9 +227,12 @@ local function doable(player: Player, name: string): boolean
 		if RideService.handsCount(player) > 0 then
 			return true -- (the ride fish is not counted: it is never sold)
 		end
-		for _, f in AquariumService.tankOf(player) or {} do
-			if not f.On then
-				return true -- (an equipped fish is never sold)
+		local tank = AquariumService.tankOf(player)
+		if tank then
+			for _, f in tank do
+				if not f.On then
+					return true -- (an equipped fish is never sold)
+				end
 			end
 		end
 		return false
@@ -529,11 +532,7 @@ function LessonService.dump(player: Player): { [string]: any }?
 	if not r then
 		return nil
 	end
-	local tips = {}
-	for name, how in r.Tips do
-		tips[name] = how
-	end
-	return { Done = r.Deposited and r.Step == nil, Tips = tips }
+	return { Done = r.Deposited and r.Step == nil, Tips = table.clone(r.Tips) }
 end
 
 -- (a save from before the lessons between dives has no Tips: none of them is over yet, except what already shows)

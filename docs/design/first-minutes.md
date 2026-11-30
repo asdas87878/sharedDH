@@ -291,6 +291,45 @@ type, in every Play, with the lesson on or off.
 pretend touch only, at the PC's size); two players at once; the rule's two time limits; the real funnel (it prints in Studio); this version
 played by hand.
 
+### Lessons between dives (built 2026-11-30, NULLROOM lessons; not played by hand)
+The task: short, skippable lessons between dives, after the opening one, for the tank, selling, auras, the seahorse's
+upgrade, the tank's upgrade and the submarine. **Not fusing.** The opening dive and ride lesson above is unchanged.
+- **The server** (`LessonService`, "Between dives"): the player's `LessonTip` attribute, one of `Tank`, `Sell`, `Aura`,
+  `Seahorse`, `Pen`, `Sub`, in that order, or none. One is offered only on the dock, alive, not on a tank ride, once the
+  opening lesson is over, and **only while it can be done right now**: a fish in the hands and a tank (Tank); a fish that can be
+  sold, in the hands or stored (Sell); the coins for the next aura's real price, `Config.Aura.Prices` (Aura); the next
+  seahorse level's price and no Robux hold (Seahorse); the next tank stage's price and no hold (Pen); the next sub's price
+  and a land for it, SubService's rule (Sub), or a sub owned and none equipped. The one offered stays while it can be done,
+  else the next in order that can. Looked at again every half second and on every State change.
+- **Over on the game's own success:** the tank's fish count rising (Tank), `AquariumService.Sold` after a real sale (Sell),
+  the `Aura`, `TrainerLevel` or `PlotStage` attribute rising, a sub owned and equipped (buying one equips it). So whatever a
+  player already has counts as done the moment it shows: an older save, or something bought before its lesson came.
+- **Skip:** a grey SKIP beside the words, Action `"LessonSkip", name`, only for the one offered.
+- **Saved** in the lesson's part: `{ Done, Tips = { [name] = "Done" | "Skip" } }`. A save from before has no `Tips`: none is
+  over yet, but what the player already owns ends its lesson at once. A restore only adds; it never undoes one.
+- **The screen** (`LessonController`, `UI/LessonTip`): the words at the top of the screen's middle, under Roblox's bar, with
+  SKIP (44 points high on touch); the lesson's own arrow and trail to the stall's floor ring, the sign or the tank; and once
+  that window is open, the yellow ring round the one button to press, alone (the card would sit on the window's title, and
+  on a phone the window fills the screen; the in-window words below are kept in the code for a place that fits them):
+
+| Lesson | Away | Close / window open | Ring |
+|---|---|---|---|
+| Tank | OPEN YOUR TANK TO PUT YOUR FISH IN | CLICK (TAP) YOUR TANK; PRESS PUT ALL IN | PUT ALL IN |
+| Sell | SELL A FISH AT THE SELL STALL | PICK A FISH, THEN PRESS SELL | Sell (n) |
+| Aura | BUY AN AURA AT THE AURA STALL | BUY AN AURA FOR $100 | the next aura's cash button |
+| Seahorse | UPGRADE YOUR SEAHORSE AT ITS SIGN | CLICK (TAP) THE PRICE TO UPGRADE | (the sign is in the world) |
+| Pen | UPGRADE YOUR TANK AT ITS SIGN | CLICK (TAP) THE PRICE TO UPGRADE | (the same) |
+| Sub | BUY A SUBMARINE AT THE SUB STAND (or EQUIP YOUR SUB) | BUY A SUBMARINE FOR $75K (EQUIP YOUR SUBMARINE) | that sub's button |
+
+- **It waits** (and comes back by itself): in the water, dying or dead, the black, the fail's words and the catch screen at
+  the end of a dive, on the seahorse or a tank ride, any window that is not its own (the tank's window for all but Tank),
+  and while the Index's first reward waits (its own arrow points at it). While one is offered the goal line
+  (GoalController) stays down: one thing at a time.
+- **The tank lesson and the pen task** (Nyx, the same mission): the words are the opening lesson's; it reads only
+  `TankPanel.isOpen()` and the button named `PutAll`, so the new click and tap area on the pen changes nothing here.
+- **Check:** `python tools/studio/lesson_tips_check.py install`, play, `run` (Hugo's PC, studio-runner): every lesson in
+  turn, PC then touch, with an overlap search round the card; log `work/lesson_tips/check.log`.
+
 ## 6. The user's picks
 **Settled 2026-11-23: A on all four** (asked "Go with the recommended option on all four picks?", the user: "Yes, all four"; [Decisions](../Decisions.md)).
 

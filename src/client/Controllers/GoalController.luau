@@ -75,6 +75,7 @@ local function clear(): boolean
 	local caught = State.Caught
 	return State.Mode == "Dock"
 		and player:GetAttribute("Lesson") == nil
+		and player:GetAttribute("LessonTip") == nil -- (a lesson between dives says what to buy: one thing at a time)
 		and RideSlot.count(caught) == 0 -- (the ride fish, in its own slot, is not one to put in)
 		and Shop.Page == nil
 		and not TankPanel.isOpen()
