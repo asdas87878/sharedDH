@@ -95,6 +95,10 @@ local function open(opts: any): any
 			end
 			return g.hasTank
 		end,
+		-- (the balance after a payout, which OfflineService hands to Analytics)
+		coinsOf = function()
+			return g.coins
+		end,
 	}
 	world.services.Players.GetPlayers = function()
 		return { player }
@@ -165,6 +169,7 @@ local function open(opts: any): any
 	}
 
 	g.Config = world.require(world.find("ReplicatedStorage.Shared.Config"))
+	g.Products = world.require(world.find("ReplicatedStorage.Shared.Products"))
 	-- (the checks' own numbers: a change in the file for the tuning is not a failure here)
 	for key, value in { Least = 300, Share = 0.5, Most = 28800, AskGap = 0.3, Settle = 0.8, On = 1 } do
 		g.Config.Offline[key] = value
@@ -390,9 +395,15 @@ do
 	ok("how long", g.text("Hours") == "Your tank worked 3 h 12 min without you", g.text("Hours"))
 	ok("how much: the server's own", g.text("Body", "Amount") == g.Shop.cash(57600), g.text("Body", "Amount"))
 	local names = buttons(g)
+	-- (Claim x3 is there once its product has an Id, as it has since 1a35bcbc's product was set up)
+	local triple = g.Products.onSale(g.Products.Triple)
 	ok(
-		"two buttons and no more: Claim and the X",
-		#names == 2 and names[1] == "Claim" and names[2] == "Close",
+		if triple
+			then "three buttons and no more: Claim, Claim x3 and the X"
+			else "two buttons and no more: Claim and the X",
+		if triple
+			then #names == 3 and names[1] == "Claim" and names[2] == "Close" and names[3] == "Triple"
+			else #names == 2 and names[1] == "Claim" and names[2] == "Close",
 		table.concat(names, ", ")
 	)
 	ok("live, the uploaded offline chest", g.find("Body", "Chest").Image == "rbxassetid://90279043093713")
@@ -538,12 +549,16 @@ do
 	g.pass(3)
 	local row = g.find("Row")
 	local whole = g.rect(row)
-	local one = g.rect(g.find("Body", "Claim"))
-	ok("Claim has the whole row", one[1] == whole[1] and one[3] == whole[3] and one[4] == whole[4])
-	local two = g.gui.make("TextButton", row)
-	two.Name = "Second"
-	two.LayoutOrder = 1
-	g.Panel.share(row)
+	-- (with Claim x3 on sale the row already holds two: it is the second button; else one is made here)
+	local two = row:FindFirstChild("Triple")
+	if not two then
+		local one = g.rect(g.find("Body", "Claim"))
+		ok("Claim has the whole row", one[1] == whole[1] and one[3] == whole[3] and one[4] == whole[4])
+		two = g.gui.make("TextButton", row)
+		two.Name = "Second"
+		two.LayoutOrder = 1
+		g.Panel.share(row)
+	end
 	local a, b = g.rect(two), g.rect(g.find("Body", "Claim"))
 	ok("two are equally wide and as high", a[3] == b[3] and a[4] == b[4] and a[4] == whole[4], `{a[3]} {b[3]}`)
 	ok(

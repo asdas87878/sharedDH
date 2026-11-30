@@ -124,6 +124,10 @@ world.stubs["ServerScriptService.Server.Services.RideService"] = {
 	stateOf = function()
 		return state
 	end,
+	-- (the Oxygen trained so far, which IndexService hands to Analytics)
+	trainedOxygen = function(): number
+		return oxygen
+	end,
 	train = function(_player: any, amount: number): boolean
 		oxygen += amount
 		return true
@@ -135,6 +139,10 @@ world.stubs["ServerScriptService.Server.Services.AquariumService"] = {
 	end,
 	give = function(_player: any, amount: number)
 		coins += amount
+	end,
+	-- (the balance after, which the service hands to Analytics)
+	coinsOf = function(): number
+		return coins
 	end,
 }
 local Index = world.require(world.find("ServerScriptService.Server.Services.IndexService"))

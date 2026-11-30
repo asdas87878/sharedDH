@@ -224,20 +224,26 @@ do
 	w.plot(1)
 	w.plot(2)
 	local Products = w.require("ReplicatedStorage.Shared.Products")
-	-- (here the file's own Ids: the new packs' are 0 until tools/robux/setup.py --only packs writes them)
-	local unset, live = true, Products.byKey("Starter")
+	-- (here the file's own Ids: setup.py --only packs wrote the new packs' real ones, 77687312; the rule for a pack whose
+	-- Id is still 0 is checked on a copy)
+	local configured, live = true, Products.byKey("Starter")
 	for _, key in { "Xiphactinus", "Kraken", "Devourer" } do
 		local offer = Products.byKey(key)
-		unset = unset
+		configured = configured
 			and offer ~= nil
-			and offer.Id == 0
-			and not Products.onSale(offer)
-			and not Products.shown(offer, false)
-			and Products.shown(offer, true)
+			and offer.Id > 0
+			and Products.byId(offer.Id) == offer
+			and Products.onSale(offer)
+			and Products.shown(offer, false)
 	end
+	local blank = table.clone(Products.byKey("Kraken") :: any)
+	blank.Id = 0
 	ok(
-		"unconfigured, the new packs are not shown or sold (shown only in Studio's preview); the Great White is",
-		unset
+		"configured, the new packs are shown and sold; a pack with Id 0 is not (shown only in Studio's preview); the Great White is",
+		configured
+			and not Products.onSale(blank)
+			and not Products.shown(blank, false)
+			and Products.shown(blank, true)
 			and Products.byId(0) == nil
 			and live ~= nil
 			and live.Id == 3736313285

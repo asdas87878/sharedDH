@@ -94,6 +94,10 @@ world.stubs["ServerScriptService.Server.Services.RideService"] = {
 	stateOf = function(player: any)
 		return state[player]
 	end,
+	-- (the Oxygen trained so far, which IndexService hands to Analytics)
+	trainedOxygen = function(player: any): number
+		return trained[player] or 0
+	end,
 	train = function(player: any, amount: number): boolean
 		if state[player] ~= "Dock" or amount <= 0 then
 			return false
@@ -115,6 +119,10 @@ world.stubs["ServerScriptService.Server.Services.AquariumService"] = {
 			giveCalls += 1
 			coins[player] = (coins[player] or 0) + amount
 		end
+	end,
+	-- (the balance after, which the service hands to Analytics)
+	coinsOf = function(player: any): number
+		return coins[player] or 0
 	end,
 }
 

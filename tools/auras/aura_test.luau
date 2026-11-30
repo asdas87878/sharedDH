@@ -114,6 +114,19 @@ world.stubs["ServerScriptService.Server.Services.AquariumService"] = {
 		coins[player] -= amount
 		return true
 	end,
+	-- (the balance after, which the service hands to Analytics)
+	coinsOf = function(player: any): number
+		return coins[player] or 0
+	end,
+}
+-- (Analytics asks RunService whether this is Studio; the place's own RunService can't answer offline)
+world.services.RunService = {
+	IsStudio = function()
+		return false
+	end,
+	IsServer = function()
+		return true
+	end,
 }
 
 local Config = world.require(world.find("ReplicatedStorage.Shared.Config"))

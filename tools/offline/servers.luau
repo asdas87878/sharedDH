@@ -390,6 +390,10 @@ function Servers.new(placePath: string)
 			stageOf = function(player: any)
 				return tanks[player] and tanks[player].Stage
 			end,
+			-- (the balance after a payout, which OfflineService hands to Analytics)
+			coinsOf = function(player: any): number
+				return tanks[player] and tanks[player].Coins or 0
+			end,
 			paidStage = function(player: any)
 				local tank = tanks[player]
 				if not tank or tank.Stage >= #Config.PlotUpgrades.Stages then

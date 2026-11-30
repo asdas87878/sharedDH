@@ -88,6 +88,10 @@ world.stubs[SERVER .. "RideService"] = {
 	stateOf = function()
 		return state
 	end,
+	-- (the Oxygen trained so far, which IndexService hands to Analytics)
+	trainedOxygen = function(): number
+		return oxygen
+	end,
 	train = function(_player: any, amount: number): boolean
 		if state ~= "Dock" or amount <= 0 then
 			return false
@@ -104,6 +108,10 @@ world.stubs[SERVER .. "AquariumService"] = {
 		if tank then
 			coins += amount
 		end
+	end,
+	-- (the balance after, which the service hands to Analytics)
+	coinsOf = function(): number
+		return coins
 	end,
 }
 world.services.Players.GetPlayers = function()
