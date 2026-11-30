@@ -93,6 +93,7 @@ class Client:
         self.key = key
         self.last = 0.0
         self.errors: list[str] = []
+        self.worked = False  # a 401 before any success means the key itself is bad; after one, only that endpoint refused
 
     def post(self, url: str, body: dict, what: str) -> dict | None:
         wait = self.last + GAP - time.monotonic()
@@ -105,7 +106,7 @@ class Client:
                 time.sleep(3 * (attempt + 1))
                 continue
             break
-        if status == 401:
+        if status == 401 and not self.worked:
             raise NoKey("the key was refused (401): wrong, revoked, expired, or not allowed on this game")
         polls = 0
         while status in (200, 202) and out.get("done") is False and out.get("path") and polls < 40:
@@ -117,6 +118,7 @@ class Client:
             msg = err.get("message") if isinstance(err, dict) else (err or "")
             self.errors.append(f"{what}: HTTP {status} {msg}".strip())
             return None
+        self.worked = True
         return out
 
     def metric(self, metric: str, start: datetime, end: datetime, granularity="OneDay", breakdown=None, filters=None):
@@ -143,11 +145,16 @@ class Client:
         return self.post(BENCH.format(u=UNIVERSE), body, f"benchmark {metric}")
 
 
-def label(series: dict, dim: str) -> str | None:
+def label(series: dict, dim: str, display: bool = False) -> str | None:
     for b in series.get("breakdowns") or series.get("breakdownValue") or []:
         if b.get("dimension") == dim:
-            return str(b.get("value"))
+            return str(b.get("displayValue") or b.get("value")) if display else str(b.get("value"))
     return None
+
+
+def is_new(value: str | None) -> bool:
+    # IsNewUser's raw values are not in the docs; accept the likely spellings of "new".
+    return str(value).strip().lower() in ("true", "1", "yes", "new", "newuser", "new user")
 
 
 def write(name: str, rows: list[dict], meta: list[dict]) -> None:
@@ -178,7 +185,7 @@ def fetch_all(c: Client, days: int, now: datetime) -> dict[str, tuple[list, list
         span_start = max(start, today - timedelta(days=27)) if metric == "PeakConcurrentPlayers" else start
         values = c.metric(metric, span_start, today, breakdown=[breakdown] if breakdown else None)
         for series in values or []:
-            if breakdown and label(series, breakdown) not in ("true", "True", "1"):
+            if breakdown and not is_new(label(series, breakdown)):
                 continue
             for p in series.get("dataPoints", []):
                 row = byday.setdefault(p["time"][:10], {"date": p["time"][:10]})
@@ -199,7 +206,8 @@ def fetch_all(c: Client, days: int, now: datetime) -> dict[str, tuple[list, list
                 if step is None:
                     continue
                 points = series.get("dataPoints") or [{}]
-                steps.setdefault(step, {"step": step})[col] = points[0].get("value")
+                row = steps.setdefault(step, {"step": step, "name": label(series, "FunnelStep", display=True)})
+                row[col] = points[0].get("value")
         rows = sorted(steps.values(), key=lambda r: (len(r["step"]), r["step"]))
     files["funnel"] = (rows, [{"label": "Funnel", "value": onboarding or "none found"}, {"label": "Funnels seen", "value": ", ".join(names) or "none"}])
 

@@ -32,7 +32,7 @@ custom events, benchmarks), it is read-only, and the data never leaves Roblox ex
 Studio connector's `open_cloud_invoke` could do the same with an OAuth grant, but it needs Studio open and a scope granted
 in Assistant Settings, and it failed here (no scope granted): a fallback only.
 
-What only a hand export gives: nothing we need. The Creator Dashboard's CSV export is the fallback if a key is never made.
+Hand exports: the Creator Dashboard's CSV export is the fallback if a key is never made. Whether it holds anything the API lacks was not checked.
 
 ## What the viewer shows
 
@@ -41,7 +41,9 @@ player, the payer share, each against Roblox's own benchmarks (median and top 10
 API: "what good looks like" comes from Roblox live, never from memory), the onboarding funnel's drop-off per step, how deep
 players get and where they fail (by land), and where coins and Oxygen come from and go. Public numbers (players now,
 visits all time, favourites) come from the game page without a key. Every empty part says "No data yet"; no number on it is
-made up. It shows the last fetch: no timer, no live connection.
+made up. It shows the last fetch: no timer, no live connection. Not known until the first keyed fetch: whether retention and
+the payer share come as a fraction or a percent (the page reads above 1 as a percent), and the raw values of `IsNewUser`
+(fetch.py accepts true/1/new). Check the first real numbers against the Creator Dashboard.
 
 ## What the game sends (AnalyticsService, server only)
 
