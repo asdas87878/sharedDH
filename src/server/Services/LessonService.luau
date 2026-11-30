@@ -17,13 +17,34 @@
 --   from each tame (RideService.OnTamed). Each step is counted once (Roblox's onboarding funnel), in one fixed order.
 -- That it is over is saved (SaveParts, part "Lesson"), so it is a player's first visits' only. Off (Config.Lesson.On 0) nothing here hooks anything.
 -- In Studio: the workspace's "LessonTest" attribute, true before Play, switches it on, the movement sandbox or not.
+-- Between dives (NULLROOM lessons, 2026-11-30): once the opening lesson is over, short lessons, one at a time, each with
+-- its own Skip, in the player's "LessonTip" attribute (a name in TIPS, in their order; nil: none now):
+--     "Tank"      open your own tank and put a fish in     a fish in the hands (not the ride fish) and a tank of one's own
+--     "Sell"      sell a fish at the Sell stall             a fish that can be sold (in the hands, or stored in the tank)
+--     "Aura"      buy the next aura at the Auras stall      the next aura's price in coins (Config.Aura.Prices)
+--     "Seahorse"  upgrade the seahorse at its sign          the next level's price (Config.Train.Levels; Free) and a plot
+--     "Pen"       upgrade the tank at its sign              the next stage's price (Config.PlotUpgrades; Free) and a plot
+--     "Sub"       buy, then equip, a submarine at its stand the next sub's price and a land for it (SubService's rule);
+--                                                           or one bought and none equipped
+--   One is offered only on the dock, alive, with the opening lesson over, and only while it can be done right now (the
+--   column on the right, read from the server's own numbers each look); it stays while it can, else the next in order
+--   that can. In the water, dead or busy it is taken away and offered again on the dock (the client also keeps it off
+--   while the end of a dive, a death or another window has the screen). Each is over when the game action itself
+--   succeeds: the tank's fish count rising, AquariumService.Sold, the Aura, TrainerLevel or PlotStage attribute rising,
+--   a sub owned and equipped. So what a player already has (an older save, or bought before it was offered) counts as
+--   done the moment it shows. Skip: Action "LessonSkip", name (only the one offered). Done and skipped are saved with
+--   the lesson (part "Lesson", Tips); an older save has no Tips and is read as none of them yet. Fusing is not one.
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Auras = require(ReplicatedStorage.Shared.Auras)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+local AquariumService = require(script.Parent.AquariumService)
 local FishService = require(script.Parent.FishService)
+local PackService = require(script.Parent.PackService)
 local RideService = require(script.Parent.RideService)
 
 type Wild = FishService.Wild
@@ -43,7 +64,13 @@ type Record = {
 	Put: number, -- fish put for them so far
 	Counted: number, -- the furthest funnel step counted
 	Links: { RBXScriptConnection },
+	Tips: { [string]: string }, -- the lessons between dives over: "Done" or "Skip", by name
+	Tip: string?, -- the one offered now
 }
+
+-- The lessons between dives, in the order they are offered
+local TIPS = { "Tank", "Sell", "Aura", "Seahorse", "Pen", "Sub" }
+local OVER = { Done = true, Skip = true }
 
 -- The funnel, in its one order: a step reached after a later one isn't counted (so what could come out of order waits
 -- for the first deposit).
@@ -162,6 +189,142 @@ local function ensureFish(player: Player, r: Record)
 			else `none in reach, {put} put`
 		print(`[Lesson] a first fish for {player.Name} at s {math.floor(s)}: {word}`)
 	end
+end
+
+----------------------------------------------------------------------------------------------------------------------
+-- Between dives: the short lessons (TIPS)
+
+-- Coins enough for this price (always, while that thing is free)
+local function affords(player: Player, price: any, free: boolean): boolean
+	if free then
+		return true
+	end
+	return type(price) == "number" and price == price and price >= 0 and AquariumService.coinsOf(player) >= price
+end
+
+-- Over by what the player has now: the action's result, in the server's own attributes
+local function shows(player: Player, name: string): boolean
+	if name == "Tank" then
+		return attr(player, "TankFish") > 0
+	elseif name == "Aura" then
+		return attr(player, "Aura") > 0
+	elseif name == "Seahorse" then
+		return attr(player, "TrainerLevel") > 1
+	elseif name == "Pen" then
+		return attr(player, "PlotStage") > 0
+	elseif name == "Sub" then
+		return attr(player, "SubTier") > 0 and attr(player, "SubEquip") > 0
+	end
+	return false -- (Sell: only a sale ends it, AquariumService.Sold)
+end
+
+-- Can be done right now, by the same rules and prices the service that does it uses
+local function doable(player: Player, name: string): boolean
+	local plot = player:GetAttribute("Plot") ~= nil
+	if name == "Tank" then
+		return Config.Aquarium.On ~= 0 and plot and RideService.handsCount(player) > 0
+	elseif name == "Sell" then
+		if RideService.handsCount(player) > 0 then
+			return true -- (the ride fish is not counted: it is never sold)
+		end
+		for _, f in AquariumService.tankOf(player) or {} do
+			if not f.On then
+				return true -- (an equipped fish is never sold)
+			end
+		end
+		return false
+	elseif name == "Aura" then
+		local c = Config.Aura
+		local price = c.Prices[attr(player, "Aura") + 1]
+		return c.On ~= 0
+			and attr(player, "Aura") + 1 <= #Auras.Tiers
+			and type(price) == "number"
+			and price > 0
+			and affords(player, price, false)
+	elseif name == "Seahorse" then
+		local t = Config.Train
+		local row = t.Levels[math.max(attr(player, "TrainerLevel"), 1) + 1]
+		return t.On ~= 0
+			and plot
+			and row ~= nil
+			and not PackService.upgradeHeld(player, "Seahorse")
+			and affords(player, row.Price, t.Free == 1)
+	elseif name == "Pen" then
+		local u = Config.PlotUpgrades
+		local stage = u.Stages[attr(player, "PlotStage") + 1]
+		return u.On ~= 0
+			and plot
+			and player:GetAttribute("PlotStage") ~= nil
+			and stage ~= nil
+			and not PackService.upgradeHeld(player, "Plot")
+			and affords(player, stage.Price, u.Free == 1)
+	elseif name == "Sub" then
+		local c = Config.Sub
+		local tier = attr(player, "SubTier")
+		if c.On == 0 then
+			return false
+		elseif tier > 0 and attr(player, "SubEquip") == 0 then
+			return true -- (bought and not equipped: equipping is free)
+		end
+		-- (SubService's rule: sub N carries to land N + 1, so the next is for sale while that land is there)
+		return c.Prices[tier + 1] ~= nil
+			and tier + 2 <= #FishService.zones()
+			and affords(player, c.Prices[tier + 1], c.Free == 1)
+	end
+	return false
+end
+
+local function alive(player: Player): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
+-- Marks what is over and offers the one that can be done now (or none): kept while it can be, else the first in order
+local function offer(player: Player, r: Record)
+	for _, name in TIPS do
+		if not r.Tips[name] and shows(player, name) then
+			r.Tips[name] = "Done"
+		end
+	end
+	local chosen: string? = nil
+	if
+		on()
+		and r.Step == nil
+		and r.Tamed
+		and RideService.stateOf(player) == "Dock"
+		and alive(player)
+		and player:GetAttribute("TankRide") == nil
+	then
+		if r.Tip and not r.Tips[r.Tip] and doable(player, r.Tip) then
+			chosen = r.Tip
+		else
+			for _, name in TIPS do
+				if not r.Tips[name] and doable(player, name) then
+					chosen = name
+					break
+				end
+			end
+		end
+	end
+	if chosen ~= r.Tip then
+		r.Tip = chosen
+		player:SetAttribute("LessonTip", chosen)
+		if RunService:IsStudio() then
+			print(`[Lesson] {player.Name}: tip {chosen or "none"}`)
+		end
+	end
+end
+
+local function tipOver(player: Player, r: Record, name: string, how: string)
+	if r.Tips[name] then
+		return
+	end
+	r.Tips[name] = how
+	if RunService:IsStudio() then
+		print(`[Lesson] {player.Name}: tip {name} {how}`)
+	end
+	offer(player, r)
 end
 
 ----------------------------------------------------------------------------------------------------------------------
@@ -308,6 +471,8 @@ local function join(player: Player)
 		Put = 0,
 		Counted = 0,
 		Links = {},
+		Tips = {},
+		Tip = nil,
 	}
 	if r.TankFish > 0 then
 		r.Tamed, r.Deposited = true, true -- (not a new player)
@@ -318,6 +483,7 @@ local function join(player: Player)
 	end
 	watch("State", function()
 		onState(player, r)
+		offer(player, r)
 	end)
 	watch("TankFish", function()
 		onTankFish(player, r)
@@ -343,6 +509,7 @@ local function join(player: Player)
 		count(player, r, FUNNEL.Joined)
 	end
 	onState(player, r)
+	offer(player, r)
 end
 
 local function leave(player: Player)
@@ -355,18 +522,38 @@ local function leave(player: Player)
 	end
 end
 
--- For saving (SaveParts, part "Lesson"): whether it is over for them; nil while we don't have them
+-- For saving (SaveParts, part "Lesson"): whether it is over for them, and the lessons between dives done or skipped
+-- (Tips, by name: "Done" or "Skip"); nil while we don't have them
 function LessonService.dump(player: Player): { [string]: any }?
 	local r = records[player]
-	return if r then { Done = r.Deposited and r.Step == nil } else nil
+	if not r then
+		return nil
+	end
+	local tips = {}
+	for name, how in r.Tips do
+		tips[name] = how
+	end
+	return { Done = r.Deposited and r.Step == nil, Tips = tips }
 end
 
+-- (a save from before the lessons between dives has no Tips: none of them is over yet, except what already shows)
 function LessonService.restore(player: Player, kept: any): boolean
 	local r = records[player]
-	if r and type(kept) == "table" and kept.Done == true then
-		r.Tamed, r.Deposited = true, true
-		setHold(player, r, 0)
-		setStep(player, r, nil)
+	if r and type(kept) == "table" then
+		if kept.Done == true then
+			r.Tamed, r.Deposited = true, true
+			setHold(player, r, 0)
+			setStep(player, r, nil)
+		end
+		if type(kept.Tips) == "table" then
+			for _, name in TIPS do
+				local how = kept.Tips[name]
+				if type(how) == "string" and OVER[how] and not r.Tips[name] then
+					r.Tips[name] = how
+				end
+			end
+		end
+		offer(player, r)
 	end
 	return true
 end
@@ -382,6 +569,20 @@ function LessonService.Init()
 	end
 	RideService.FirstFish = holding
 	RideService.OnTamed = onTamed
+	AquariumService.Sold = function(player: Player)
+		local r = records[player]
+		if r then
+			tipOver(player, r, "Sell", "Done")
+		end
+	end
+	-- Skip, on the lesson offered now (Action "LessonSkip", name)
+	Net.Action.OnServerEvent:Connect(function(player: Player, action: any, name: any)
+		local r = records[player]
+		if action ~= "LessonSkip" or not r or type(name) ~= "string" or r.Tip ~= name then
+			return
+		end
+		tipOver(player, r, name, "Skip")
+	end)
 end
 
 function LessonService.Start()
@@ -398,6 +599,8 @@ function LessonService.Start()
 		task.wait(0.5)
 		local now = os.clock()
 		for player, r in records do
+			-- (coins, catches and prices change all the time: what can be done now is looked at again)
+			offer(player, r)
 			if r.HoldEnd > 0 then
 				if not holding(player) then
 					setHold(player, r, 0)

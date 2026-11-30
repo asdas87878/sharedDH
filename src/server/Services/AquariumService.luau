@@ -110,6 +110,9 @@ type DumpedFish = { Id: string, Size: string, Variant: string, On: boolean }
 
 local AquariumService = {}
 
+-- Set by LessonService (only with Config.Lesson.On): told after each fish sold, so the lesson on selling ends on a real sale
+AquariumService.Sold = nil :: ((player: Player, id: string) -> ())?
+
 AquariumService.Tag = "TankFish"
 
 local EVERY = 0.25 -- seconds between looks at who is standing where
@@ -969,6 +972,9 @@ local function sell(tank: Tank, where: string, a: any, b: any): string?
 	tellHands(tank)
 	refreshHeld(tank.Player) -- (put away at once if it was the held one)
 	Net.Ride:FireClient(tank.Player, "Sold", id, coins)
+	if AquariumService.Sold then
+		task.defer(AquariumService.Sold, tank.Player, id)
+	end
 	return nil
 end
 

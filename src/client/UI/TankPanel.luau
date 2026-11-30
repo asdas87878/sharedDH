@@ -78,6 +78,8 @@ local SMALL, SMALL_TOUCH = 28, 42 -- a card's two small buttons' height, and on 
 local GAP = 10
 local CLICK_MOVE = 12 -- a press that moves further than this (pixels) is a camera drag, not a click
 local CLICK_TIME = 0.45
+local TAP_MOVE = 18 -- the same for a finger, which wobbles more than a mouse in a tap (task pen, 2026-11-30)
+local TAP_TIME = 0.5
 local SURE = 2.5 -- seconds a SELL button asks SURE? before it is SELL again
 
 local SIZE_HUE = { -- as the fish tags' size words (UI.Tags), cool to hot
@@ -172,9 +174,11 @@ local shapeParts = 0 -- how many of the tank's parts the box was made round
 local shapeOf: BasePart? = nil -- the water the box was made round
 local shapeDirty = true
 local shapeWatch: { RBXScriptConnection } = {}
+-- the pen's own parts and their box in the water's axes (Lib.PenHit: what a click or tap on the pen is tested against)
+local penParts: { [BasePart]: boolean } = {}
+local shapeLo, shapeHi = Vector3.zero, Vector3.zero
 local OUTLINE_THICK = 0.3 -- studs
 local OUTLINE_COLOUR = Kit.White -- (the slots' white ring, the kit's light lines)
-local FOOTPRINT = 6 -- studs past the water's sides that still count as the tank (its base, frame and sign)
 
 ----------------------------------------------------------------------------------------------------------------------
 -- Reading the player: the tank and hands lists from the player's attributes, and what a fish earns
