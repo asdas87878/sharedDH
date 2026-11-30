@@ -15,7 +15,6 @@
 --                       players who sell, or buy, in their first session (the onboarding funnel is LessonService's)
 -- No player names anywhere: Roblox keys every event to the player itself. In Studio nothing is sent (AnalyticsService
 -- only counts in a published game); each call prints "[Analytics]" instead, so a play test shows the hooks fire.
-local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -41,7 +40,9 @@ local once: { [Player]: { [string]: true } } = {}
 local zoneJson: string? = nil -- the lands as last read from Net.Folder's "Zones" (FishService writes it)
 local zoneList: { Zones.Zone } = {}
 
-local function fields(list: { string? }): { [string]: string }?
+-- A custom event's fields as AnalyticsService takes them (Enum keys), nil when there are none. Only called inside the
+-- guarded send: a stand-in Enum (the offline checks) never reaches the game's own code.
+local function fields(list: { string }): { [string]: string }?
 	local out: { [string]: string } = {}
 	local any = false
 	for i = 1, #FIELDS do
@@ -54,28 +55,32 @@ local function fields(list: { string? }): { [string]: string }?
 	return if any then out else nil
 end
 
--- Calls the AnalyticsService method with the arguments, off this thread and guarded; in Studio prints instead.
+-- One event to AnalyticsService, off this thread and guarded; in Studio printed instead, every value shown (the fields
+-- as "f1|f2|f3"). The economy's flow goes in as "Source"/"Sink" and the custom event's fields as a plain list: the
+-- service and its Enums are looked up only here, inside the pcall.
 local function send(method: string, player: Player, ...: any)
 	if Config.Analytics.On == 0 then
 		return
 	end
+	local args = table.pack(...)
 	if STUDIO then
-		local args = table.pack(...)
 		local words = {}
 		for i = 1, args.n do
 			local v = args[i]
-			table.insert(
-				words,
-				if typeof(v) == "EnumItem" then v.Name elseif type(v) == "table" then "{fields}" else tostring(v)
-			)
+			table.insert(words, if type(v) == "table" then table.concat(v, "|") else tostring(v))
 		end
 		print(`[Analytics] {method} {player.UserId} {table.concat(words, " ")}`)
 		return
 	end
-	local args = table.pack(...)
 	task.spawn(function()
 		local ok, problem = pcall(function()
-			(AnalyticsService :: any)[method](AnalyticsService, player, table.unpack(args, 1, args.n))
+			if method == "LogEconomyEvent" then
+				args[1] = (Enum.AnalyticsEconomyFlowType :: any)[args[1]]
+			elseif method == "LogCustomEvent" then
+				args[3] = fields(args[3])
+			end
+			local service = game:GetService("AnalyticsService") :: any
+			service[method](service, player, table.unpack(args, 1, args.n))
 		end)
 		if not ok then
 			warn(`[Analytics] {method} wasn't sent: {problem}`)
@@ -95,8 +100,7 @@ local function economy(
 	if amount <= 0 or amount ~= amount or not player.Parent then
 		return
 	end
-	local flowType = (Enum.AnalyticsEconomyFlowType :: any)[flow]
-	send("LogEconomyEvent", player, flowType, currency, math.round(amount), math.max(0, math.round(balance)), kind, sku)
+	send("LogEconomyEvent", player, flow, currency, math.round(amount), math.max(0, math.round(balance)), kind, sku)
 end
 
 -- Kinds: Roblox's own transaction types are "IAP", "TimedReward", "Onboarding", "Shop", "Gameplay",
@@ -158,7 +162,7 @@ function Analytics.event(
 	if not player.Parent then
 		return
 	end
-	send("LogCustomEvent", player, name, value or 1, fields({ field1, field2, field3 }))
+	send("LogCustomEvent", player, name, value or 1, { field1 or "", field2 or "", field3 or "" })
 end
 
 -- The land as one field: its number first so the viewer sorts them ("03 Kelp").

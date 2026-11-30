@@ -6,8 +6,15 @@ aswell". Checked against Roblox's own docs the same day (Open Cloud Analytics Qu
 **State (2026-11-30):** the viewer page exists ([Ride a Fish analytics](https://claude.ai/artifact/Y3Sgm7eBZnUcARQZPa3arx),
 private until the user shares it) and shows "no data yet" plus the public page's numbers. `tools/analytics/fetch.py` works
 without a key. **Waiting on Hugo for the key.** `src/server/Services/Analytics.luau` and its hooks are in (the game-code and
-UI chats said yes, 2026-11-30), behind `Config.Analytics.On` (1; 0 sends and prints nothing). Seen in Studio as prints only:
-Roblox counts nothing until a publish. Nothing here is live until then, except the onboarding funnel, which LessonService
+UI chats said yes, 2026-11-30), behind `Config.Analytics.On` (1; 0 sends and prints nothing). Roblox counts nothing until a
+publish. **Checked so far (2026-11-30):** StyLua, selene (no new warnings), the Rojo build; one Studio turn, but in a place
+that was not Ride a Fish ("Place1", no plots or water): every hooked service loaded without error, direct calls to the
+module printed, both throttles held, and the shop's remote reached the server from ShopScreen. **Not seen yet:** any hook
+firing in play (sale, income, training, a fail, the deepest land, a purchase), the land a fail finds, the page a shop
+open carries (the print showed `{fields}` then; it now prints them), and the trickle's minute flush. The offline lune
+checks were not run (lune is not on this PC); Analytics looks up AnalyticsService and its Enums only inside the guarded
+send, so a stand-in `game` should not trip on it. Next Studio turn, in the real place: dive, sell, train a minute, fail
+once, open the Shop at a page, and read the `[Analytics]` lines. Nothing here is live until then, except the onboarding funnel, which LessonService
 already sends (`Config.Lesson.On` 1, `Lesson.Count` 1).
 
 ## The way in (recommended): an Open Cloud key from the game's owner
