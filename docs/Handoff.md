@@ -3,6 +3,20 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-11-30, analytics events in the game code (`1ddad17`, `185d812`; Analytics chat, game-code and UI chats agreed)
+New `Services/Analytics.luau` and one-line hooks in AquariumService, TrainService, AuraService, SubService, IndexService,
+OfflineService, RideService, BestService, PurchaseService and `UI/ShopScreen`, behind `Config.Analytics.On` (1). They send
+coins and Oxygen in and out, fails by land, the deepest land, shop opens, and the first sale and purchase to Roblox's
+AnalyticsService (list and limits: [analytics](design/analytics.md)). In Studio they only print `[Analytics]`; Roblox
+counts them only after the next publish with this in. StyLua, selene (7, the baseline) and the Rojo build pass.
+- **Hugo, after you pull: run the lune offline checks** (`tools/offline`, `tools/fuse`, `tools/robux`, `tools/index`,
+  `tools/boards`). They were not run: lune is not on the user's PC. Analytics looks up AnalyticsService and its Enums only
+  inside a pcall, so a stand-in `game` should not trip, but that is unchecked.
+- **Not seen in play yet:** the Studio check ran in a place that was not Ride a Fish. Every service loaded clean and direct
+  calls printed, but no hook fired in a real dive, sale, purchase or fail. Next Studio turn in the real place: dive, sell,
+  train a minute, fail once, open the Shop, and read the `[Analytics]` lines (the minute flush of income and training too).
+- Reading the numbers needs Hugo's Open Cloud key (`universe.analytics:read`); steps in the note.
+
 ## 2026-11-29, the phone RIDE FISH / HOP OFF button is live (publish, NULLROOM publish-mobi, Hugo's OK)
 **Published 2026-11-29 21:48:09.78 UTC as place version 22, live = `35898a49`.** Studio's log has "Publish succeeded for
 placeId 94178868733665" and "Add publish notes to v22". Built on the cloud place open in Studio. Before the publish, its 245
