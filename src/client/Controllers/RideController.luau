@@ -76,6 +76,9 @@ local steerRate = 0 -- how fast the way we are going is really turning, radians 
 local lastMode = "Dock"
 local startSpeed = 0
 local rideType: Config.FishType? = nil
+-- how far under the ridden fish's root its belly reaches (its box, upright, from the mount): a big fish is held this
+-- much higher off the floor, so a Colossal's body and its rider never ride through the seabed (Spawn.Belly, as the herd)
+local rideBelly = 0
 local startled = false -- this ride began with a landing: the fish slows for a moment (Ride.Startle)
 local bolted = false -- and it is picking its speed up again (its kick to the view is given once)
 local angry = false -- the server says the fish under us is angry (Config.Angry),
@@ -399,6 +402,12 @@ local function onMounted(fish: Model, landing: boolean?)
 	State.MountedAt = os.clock()
 	local root = fish.PrimaryPart
 	rideType = Config.FishById[fish:GetAttribute("FishType") :: string]
+	rideBelly = 0
+	if root then
+		local box, size = fish:GetBoundingBox()
+		local bottom = box.Position - box.UpVector * (size.Y / 2)
+		rideBelly = math.max(0, (root.Position - bottom):Dot(box.UpVector))
+	end
 	if root then
 		-- carry on exactly as it swam: no turn, no drop in speed, then the speed-up
 		yaw, pitch = anglesOf(root.CFrame.LookVector)
@@ -550,6 +559,9 @@ local function drive(dt: number)
 	-- the herd's height here: lower in the shallows, where it leaves room above it for a jump
 	local level = if floorY then math.min(Config.Herd.RideHeight, Config.herdTop(floorY)) else Config.Herd.RideHeight
 	level += State.RideLift
+	-- (never lower than its belly lets it: room under the belly as the herd keeps)
+	local least = rideBelly + Config.Spawn.Belly
+	level = math.max(level, least)
 	if height then
 		-- it follows the lane down by itself, settling at the herd's height above the floor
 		local h = Config.Herd
@@ -560,7 +572,7 @@ local function drive(dt: number)
 		pitch = Ease.lerp(pitch, 0, Ease.alpha(2, dt))
 	end
 	-- keep off the floor and under the surface
-	if height and height < math.min(r.FloorClearance + 4, level - 1) and pitch < math.rad(6) then
+	if height and height < math.max(math.min(r.FloorClearance + 4, level - 1), least) and pitch < math.rad(6) then
 		pitch = Ease.lerp(pitch, math.rad(10), Ease.alpha(6, dt))
 	end
 	if at.Y > Config.Oxygen.SurfaceY - r.Ceiling and pitch > 0 then

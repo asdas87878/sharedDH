@@ -18,6 +18,9 @@ Cases:
   sub           the submarine trip (tier 1 to land 2), let go at the drop, then the fail; sub:kill killed in the trip,
                 sub:home sent home in the trip (the sub is put away again after each)
   seahorse      seated on the trainer ride, then killed: back on a new body
+  clip:<what>   the clip probe (camera, rider, ridden fish inside the map's solid parts, frame by frame) over: ride (a
+                30 s ride steered left and right), big (a Colossal Blue Whale, 30 s), sub (the whole trip), seahorse (8 s
+                on the trainer), dock (a fail and the return to the dock)
 LAG=0.25 before `all`: Studio's IncomingReplicationLag for the playtest (seconds; put back to 0 after), a real ping.
 Log: work/recover_check/run.log (one line a case, then the probe's numbers).
 """
@@ -126,6 +129,20 @@ local function answer(player, what, arg)
 		local at = base.Position + base.LookVector * (RideStyles.Trainer.Reach - 1.5) + Vector3.new(0, 4, 0)
 		character:PivotTo(CFrame.lookAt(at, at - base.LookVector))
 		return { at = v3(at) }
+	elseif what == "air" then
+		-- endless air and no fail for this rider (the admin's switches), so a long ride for the clip probe ends by itself
+		player:SetAttribute("AdminEndlessAir", arg == "on" or nil)
+		player:SetAttribute("AdminNoFail", arg == "on" or nil)
+		return { air = arg }
+	elseif what == "big" then
+		-- a try-out fish of that kind at that size, and seated on it (the sandbox's reset, Studio only)
+		local id, size = string.match(arg, "([^,]+),([^,]+)")
+		workspace:SetAttribute("TestSize", size)
+		RideService.sandboxReset(player, 0, id)
+		task.delay(3, function()
+			workspace:SetAttribute("TestSize", nil)
+		end)
+		return { asked = id .. " " .. size }
 	elseif what == "kill" then
 		if humanoid then
 			humanoid.Health = 0
@@ -348,6 +365,86 @@ local function probe()
 	ev("probe|" .. HttpService:JSONEncode(got))
 	busy = false
 end
+
+-- The clip probe (clip:on / clip:off): each frame, is the camera inside the map's solid parts (a 0.4 stud ball where
+-- it stands), is the rider's root, is the ridden fish's root box? Exact shapes (GetPartsInPart), not bounding boxes.
+local clip = nil
+local ball = Instance.new("Part")
+ball.Shape = Enum.PartType.Ball
+ball.Size = Vector3.one * 0.8
+ball.Anchored = true
+ball.CanCollide = false
+ball.CanTouch = false
+ball.Transparency = 1
+ball.Name = "ZZClipBall"
+local rball = ball:Clone()
+rball.Size = Vector3.one * 1.6
+local function solids()
+	local m = workspace:FindFirstChild("ClaudeBlockout")
+	local list = {}
+	local lane = m and m:FindFirstChild("Lane")
+	for _, name in { "Walls", "Ground", "Seabed", "Barrier" } do
+		local f = lane and lane:FindFirstChild(name)
+		if f then
+			table.insert(list, f)
+		end
+	end
+	local dock = m and m:FindFirstChild("Dock")
+	if dock then
+		table.insert(list, dock)
+	end
+	local o = OverlapParams.new()
+	o.FilterType = Enum.RaycastFilterType.Include
+	o.FilterDescendantsInstances = list
+	o.RespectCanCollide = true
+	return o
+end
+local function clipStep()
+	local c = clip
+	if not c then
+		return
+	end
+	c.frames += 1
+	local cam = workspace.CurrentCamera
+	ball.CFrame = CFrame.new(cam.CFrame.Position)
+	local hits = workspace:GetPartsInPart(ball, c.params)
+	if #hits > 0 then
+		c.cam += 1
+		if #c.camAt < 6 and os.clock() - c.camSaid > 0.5 then
+			c.camSaid = os.clock()
+			local p = cam.CFrame.Position
+			table.insert(c.camAt, string.format("%s %s (%.0f,%.0f,%.0f) %s", State.Mode, hits[1]:GetFullName():gsub("Workspace.ClaudeBlockout.", ""), p.X, p.Y, p.Z, cam.CameraType.Name))
+		end
+	end
+	local _, root = State.character()
+	if root then
+		rball.CFrame = CFrame.new(root.Position)
+		local got = workspace:GetPartsInPart(rball, c.params)
+		if #got > 0 then
+			c.rider += 1
+			if #c.riderAt < 6 and os.clock() - c.riderSaid > 0.5 then
+				c.riderSaid = os.clock()
+				local p = root.Position
+				table.insert(c.riderAt, string.format("%s %s (%.0f,%.0f,%.0f)", State.Mode, got[1]:GetFullName():gsub("Workspace.ClaudeBlockout.", ""), p.X, p.Y, p.Z))
+			end
+		end
+	end
+	local fish = State.Fish
+	local fr = fish and fish.PrimaryPart
+	if fr then
+		c.fishFrames += 1
+		local got = workspace:GetPartsInPart(fr, c.params)
+		if #got > 0 then
+			c.fish += 1
+			if #c.fishAt < 6 and os.clock() - c.fishSaid > 0.5 then
+				c.fishSaid = os.clock()
+				local p = fr.Position
+				table.insert(c.fishAt, string.format("%s size %s %s (%.0f,%.0f,%.0f)", tostring(fish:GetAttribute("FishType")), tostring(fish:GetAttribute("Size")), got[1]:GetFullName():gsub("Workspace.ClaudeBlockout.", ""), p.X, p.Y, p.Z))
+			end
+		end
+	end
+end
+RunService.RenderStepped:Connect(clipStep)
 workspace:GetAttributeChangedSignal("RecDo"):Connect(function()
 	local what, arg = string.match(tostring(workspace:GetAttribute("RecDo")), "^([^|]*)|([^|]*)|")
 	if what == "walk" then
@@ -361,6 +458,25 @@ workspace:GetAttributeChangedSignal("RecDo"):Connect(function()
 		ev("nolock|" .. arg)
 	elseif what == "jump" then
 		ev("jump|" .. tostring(Actions.jump()))
+	elseif what == "steer" then
+		local RideController = require(Client.Controllers.RideController)
+		if not RideController.ZZMove then
+			RideController.ZZMove = RideController.moveVector
+		end
+		local x = tonumber(arg)
+		RideController.moveVector = if x then function()
+			return Vector3.new(x, 0, 0)
+		end else RideController.ZZMove
+	elseif what == "clip" and arg == "on" then
+		ball.Parent = workspace.CurrentCamera
+		rball.Parent = workspace.CurrentCamera
+		clip = { params = solids(), frames = 0, cam = 0, rider = 0, fish = 0, fishFrames = 0, camAt = {}, riderAt = {},
+			fishAt = {}, camSaid = 0, riderSaid = 0, fishSaid = 0 }
+	elseif what == "clip" and arg == "off" and clip then
+		local c = clip
+		clip = nil
+		c.params = nil
+		ev("clip|" .. HttpService:JSONEncode(c))
 	elseif what == "race" then
 		-- the server sends us home on this word; the hop leaves on the same frame, before its answer can be here
 		report:FireServer("race")
@@ -571,6 +687,72 @@ def checks(names):
             if not dive(case, kill_leap=True):
                 continue
             back(case, 20, old)
+            playable(case)
+            continue
+        if kind == "clip":
+            def clipped(label, extra=""):
+                n = count()
+                do("clip", "off")
+                hit = wait_event(n, lambda e: e[1] == "clip", 8)
+                if not hit:
+                    return expect(f"{case}: clip probe answered", False)
+                c = json.loads(hit[0][2])
+                fr, fishFrames = c["frames"], c["fishFrames"]
+                say(f"      {label}: {fr} frames; camera inside {c['cam']} ({100 * c['cam'] / max(fr, 1):.1f}%), rider inside {c['rider']} "
+                    f"({100 * c['rider'] / max(fr, 1):.1f}%), ridden fish's root box inside {c['fish']} of {fishFrames} "
+                    f"({100 * c['fish'] / max(fishFrames, 1):.1f}%) {extra}")
+                for k in ("camAt", "riderAt", "fishAt"):
+                    for a in c[k]:
+                        say(f"        {k[:-2]}: {a}")
+                return c
+            if arg in ("ride", "big"):
+                cmd("air", "on")
+                if arg == "ride":
+                    if not dive(case):
+                        cmd("air", "off")
+                        continue
+                else:
+                    cmd("big", "BlueWhale,Colossal")
+                    s = until(lambda s: s.get("state") == "Riding", 15, 0.4)
+                    expect(f"{case}: seated on a Colossal Blue Whale", s.get("state") == "Riding", json.dumps(s))
+                do("clip", "on")
+                for x in (0, 1, -1, 1, -1, 0, 1, -1, 0, 1):
+                    do("steer", str(x))
+                    time.sleep(3)
+                do("steer", "")
+                clipped(arg)
+                cmd("air", "off")
+                cmd("home")
+                back(case)
+            elif arg == "sub":
+                picked = cmd("sub", "1,2")
+                do("clip", "on")
+                do("walk")
+                s = until(lambda s: s.get("state") == "Carried", 20, 0.3)
+                expect(f"{case}: the sub takes you", s.get("state") == "Carried", json.dumps(s))
+                s = until(lambda s: s.get("state") != "Carried", 60, 0.5)
+                time.sleep(3)
+                clipped("sub trip", f"(let go into {s.get('state')})")
+                cmd("home")
+                back(case)
+                cmd("subhome")
+            elif arg == "seahorse":
+                cmd("seahorse")
+                do("clip", "on")
+                until(lambda s: s.get("onRide"), 8, 0.3)
+                time.sleep(8)
+                clipped("on the trainer")
+                cmd("home")
+                back(case)
+            elif arg == "dock":
+                if not dive(case):
+                    continue
+                time.sleep(1.5)
+                do("clip", "on")
+                cmd("fail")
+                back(case, 30)
+                time.sleep(3)
+                clipped("fail and dock return")
             playable(case)
             continue
         if kind == "seahorse":

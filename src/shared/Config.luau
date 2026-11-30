@@ -2779,6 +2779,12 @@ Config.Death = {
 	StripLook = 0.5,
 	StripDepth = 6, -- a body more than this many studs under Depth.SurfaceY is never near the strip (no looking)
 	WetBand = 1, -- studs over which the water's hold and drag fade out at the surface (centred half a stud over it)
+	-- after the move home (RideService.toDock): the body is held home, never read as diving in, until the server sees it
+	-- within HomeNear studs of home, or HomeSettle seconds have gone (positions the player's machine sent before the move
+	-- can still arrive under lag and put it back in the water: the float after a death, 2026-11-30)
+	HomeSettle = 3,
+	HomeMin = 1.2, -- and a look at it counts only this long after the move (plus twice the player's ping)
+	HomeNear = 12,
 }
 
 -- What a fish does when the meter hits 0 under you (Hugo, 2026-11-19, task e1: "as soon as it hits 0 either getting
