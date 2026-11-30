@@ -118,6 +118,8 @@ type Rider = {
 	CheckFrom: Vector3?,
 	Flagged: boolean,
 	SurfacedAt: number?, -- os.clock() a Free rider came up near the dock
+	HomeAt: number?, -- os.clock() toDock moved the body home: until it is seen there (Death.HomeNear), never a dive-in (Death.HomeSettle)
+	HomeCF: CFrame?, -- where toDock put it
 	Rode: boolean, -- we have sat on a fish since we last left the dock (the dive-in, Config.Dive: until then no send-back to the dock and no drowning for a miss)
 	DiveHop: boolean, -- this hop is one from floating before the first ride of the dive: forgiven if it lands on nothing
 	CrashCheckAt: number, -- os.clock() of the next look for something in the fish's way
@@ -981,10 +983,18 @@ local function toDock(r: Rider)
 		local character = r.Player.Character :: Model
 		-- (with fish in hand and a tank of their own: in front of the tank, AquariumService)
 		local home = if RideService.Home then RideService.Home(r.Player) else nil
-		if home then
-			character:PivotTo(home + Vector3.new(0, 3, 0))
-		elseif dockSpawn then
-			character:PivotTo(dockSpawn.CFrame + Vector3.new(0, 4, 0))
+		r.HomeAt = nil
+		r.HomeCF = nil
+		local target = if home
+			then home + Vector3.new(0, 3, 0)
+			elseif dockSpawn then dockSpawn.CFrame + Vector3.new(0, 4, 0)
+			else nil
+		if target then
+			character:PivotTo(target)
+			-- (the body is the player's own machine's: what it sent before it heard of this move may still come in and put
+			-- it back in the water for a moment; the Dock tick holds it home till it is seen there: settleHome)
+			r.HomeAt = os.clock()
+			r.HomeCF = target
 		else
 			-- (the state first: loading a character yields, and a rider still Free or Drowning was sent to the dock
 			-- again every frame until it had loaded)
@@ -1733,6 +1743,44 @@ local function tame(r: Rider, w: Wild, dt: number, need: number)
 	end
 end
 
+-- Just moved home by toDock: the player's machine owns the body, and positions it sent before it heard of the move
+-- (lag) still come in for a moment and put it back where it died, in the water, where the Dock tick would read a new
+-- dive (the float after a death under lag: docs/playtests/2026-11-30-recover.md). Until the body is seen near home,
+-- for at most Death.HomeSettle seconds, it is put home again instead. True while that holds (no dive-in).
+local function settleHome(r: Rider, root: BasePart): boolean
+	local at, cf = r.HomeAt, r.HomeCF
+	if not at or not cf then
+		return false
+	end
+	local d = Config.Death
+	local clock = os.clock()
+	if clock - at > d.HomeSettle then
+		r.HomeAt = nil
+		r.HomeCF = nil
+		return false
+	end
+	-- (the server's own move reads home at once: only a look after the player's machine can have answered it counts)
+	local ping = 0
+	pcall(function()
+		ping = math.min((r.Player :: any):GetNetworkPing(), 1)
+	end)
+	if clock - at >= d.HomeMin + 2 * ping and (root.Position - cf.Position).Magnitude <= d.HomeNear then
+		-- seen home: from here the dock is the player's again (a run off the lip is a dive as ever)
+		r.HomeAt = nil
+		r.HomeCF = nil
+		return false
+	end
+	if root.Position.Y < Config.Oxygen.WaterY then
+		local character = r.Player.Character
+		if character then
+			character:PivotTo(cf)
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+	return true
+end
+
 local function tick(r: Rider, dt: number)
 	local root = parts(r.Player)
 	if not root then
@@ -1762,7 +1810,8 @@ local function tick(r: Rider, dt: number)
 				land.GoodAt = checked
 			end
 		end
-		if root.Position.Y < o.WaterY then
+		-- (just sent home and not seen there yet: no dive, settleHome)
+		if not settleHome(r, root) and root.Position.Y < o.WaterY then
 			-- (into the water: the land fish goes before anything else owns the body)
 			local mounted = r.Land ~= nil
 			landOff(r)

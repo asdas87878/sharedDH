@@ -90,6 +90,8 @@ type Visual = {
 
 local visuals: { [Player]: Visual } = {}
 local mine: Visual? = nil
+-- whether the camera is ours (Scriptable, set here): handed back on the dock once no trip of ours is left (handBack)
+local camOwned = false
 local camPos: Vector3? = nil
 local camFocus: Vector3? = nil
 local camKind = "" -- what the camera's offsets are from: "rider" or "sub"
@@ -705,6 +707,7 @@ local function cameraFor(v: Visual, sub: CFrame, speed: number, rider: Vector3, 
 	end
 	fov = Ease.lerp(fov, wide, Ease.alpha(3, dt))
 	camera.CameraType = Enum.CameraType.Scriptable
+	camOwned = true
 	camera.FieldOfView = fov
 	camera.CFrame = CFrame.lookAt(at, look) * Shake.update(dt)
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
@@ -823,6 +826,7 @@ local function flight(v: Visual, sub: CFrame, t: number, dt: number, root: BaseP
 	end
 	local view, wide = AirHop.view(f, root.Position, t)
 	camera.CameraType = Enum.CameraType.Scriptable
+	camOwned = true
 	camera.FieldOfView = wide
 	-- (before the jump the dive's camera runs the shakes on)
 	camera.CFrame = view * Shake.update(if f.From then dt else 0)
@@ -952,11 +956,42 @@ local function ours(v: Visual, sub: CFrame, speed: number, t: number, dt: number
 	thin(v, t, dt)
 end
 
+-- A trip of ours cut short (a death, a reset, sent home: recover, 2026-11-30) left the camera Scriptable where the sub
+-- was, and nothing gave it back: the dock was seen from out over the water until the next dive. Once no trip of ours is
+-- left, the camera goes back to Roblox's on the dock; in the water the ride camera has already taken it over.
+local function handBack()
+	if not camOwned or mine then
+		return
+	end
+	local mode = State.Mode
+	if mode == "Carried" then
+		return
+	end
+	camOwned = false
+	if State.inWater() then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Custom
+	camera.FieldOfView = Config.Camera.Fov
+	local _, _, humanoid = State.character()
+	if humanoid then
+		camera.CameraSubject = humanoid
+		if mode == "Dock" and humanoid.PlatformStand and not State.Player:GetAttribute("TankRide") then
+			humanoid.PlatformStand = false
+		end
+	end
+	State.Leaping = false
+	State.SubAloft = false
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+end
+
 local function step(dt: number)
 	local clock = now()
 	if not mine then
 		wait()
 	end
+	handBack()
 	for player, v in visuals do
 		local trip = v.Trip
 		local t = clock - trip.Start
