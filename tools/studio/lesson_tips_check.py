@@ -98,6 +98,8 @@ RS:GetAttributeChangedSignal("LTCmd"):Connect(function()
 			AuraService.setTier(p, tonumber(arg))
 		elseif verb == "at" then
 			p.Character:PivotTo(CFrame.new(place(arg) + Vector3.new(0, 3.5, 0)))
+		elseif verb == "paid" then
+			p:SetAttribute("IndexPaid", true) -- (the Index's first reward has its own arrow, and the lesson waits for it)
 		elseif verb == "kill" then
 			p.Character:FindFirstChildOfClass("Humanoid").Health = 0
 		elseif verb == "home" then
@@ -229,6 +231,24 @@ workspace:GetAttributeChangedSignal("LTDo"):Connect(function()
 		elseif verb == "stay" then
 			walking = false
 			controls(true)
+		elseif verb == "probe" then
+			local gui = player.PlayerGui
+			local out = {}
+			local chat = gui:FindFirstChild("Chat")
+			if chat then
+				for _, d in chat:GetDescendants() do
+					if d:IsA("TextLabel") and shown(d) and d.Text ~= "" then
+						table.insert(out, string.format("chat %s %q at %s size %s", d:GetFullName(), string.sub(d.Text, 1, 40), tostring(d.AbsolutePosition), tostring(d.AbsoluteSize)))
+					end
+				end
+			end
+			local put = gui:FindFirstChild("PutAll", true)
+			table.insert(out, "putall " .. tostring(put and put:GetFullName()) .. " shown=" .. tostring(put and shown(put)))
+			local GuiService = game:GetService("GuiService")
+			table.insert(out, "inset " .. tostring(GuiService:GetGuiInset()) .. " topbar " .. tostring(GuiService.TopbarInset))
+			table.insert(out, "windows " .. tostring(require(Client.UI.Anim).Windows) .. " page " .. tostring(Shop.Page) .. " tank " .. tostring(TankPanel.isOpen()))
+			table.insert(out, "index " .. tostring(player:GetAttribute("IndexClaims")) .. " paid " .. tostring(player:GetAttribute("IndexPaid")))
+			return table.concat(out, "\n")
 		end
 		task.wait(0.6)
 		return ui()
@@ -355,6 +375,7 @@ def check():
     expect("opening running: still no tip with a fish in hand", s.get("LessonTip") is None, str(s.get("LessonTip")))
 
     # an older save: Done, no Tips
+    cmd("paid")
     s = cmd("restore", json.dumps({"Done": True}))
     expect("older save: opening over", s.get("Lesson") is None, str(s.get("Lesson")))
     expect("older save, fish in hand, empty tank: Tank", s.get("LessonTip") == "Tank", str(s.get("LessonTip")))
@@ -379,7 +400,7 @@ def check():
     cmd("at", "far")
     ui_ok("Sell far", do("ui"), words="SELL A FISH", pointer=True)
     cmd("at", "Sell")
-    u = do("ui", wait=2)
+    u = do("page", "Sell", wait=2)
     window_ok("Sell window", u, "Sell")
     do("fire", json.dumps(["Sell", "Hand", 1, "Clownfish"]))
     s = cmd("state")
@@ -391,10 +412,10 @@ def check():
     p = cmd("prices")
     note("prices " + json.dumps(p))
     cmd("zero")
-    cmd("coins", str(p["Aura"] - 1))
+    cmd("coins", str(p["Aura"] - 40))  # (the tank earns a few coins a second meanwhile)
     s = cmd("state")
     expect("Aura not offered a coin short", s.get("LessonTip") != "Aura", str(s.get("LessonTip")))
-    cmd("coins", "1")
+    cmd("coins", "40")
     s = cmd("state")
     expect("Aura offered at its price", s.get("LessonTip") == "Aura", str(s.get("LessonTip")))
     ui_ok("Aura far", do("ui"), words="BUY AN AURA", pointer=True)
@@ -406,7 +427,7 @@ def check():
     s = cmd("state")
     expect("respawned: Aura again", s.get("LessonTip") == "Aura", str(s.get("LessonTip")))
     cmd("at", "Auras")
-    u = do("ui", wait=2)
+    u = do("page", "Auras", wait=2)
     window_ok("Aura window", u, "Cash")
     do("fire", json.dumps(["AuraBuy", 1]))
     s = cmd("state")
@@ -464,7 +485,7 @@ def check():
     s = cmd("state")
     expect("home: Sub again", s.get("LessonTip") == "Sub", json.dumps(s))
     cmd("at", "Sub")
-    u = do("ui", wait=2)
+    u = do("page", "Sub", wait=2)
     window_ok("Sub window (touch)", u, "Buy")
     do("fire", json.dumps(["SubBuy", 1]))
     s = cmd("state")
