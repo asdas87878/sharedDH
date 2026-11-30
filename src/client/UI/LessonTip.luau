@@ -2,7 +2,8 @@
 -- The lessons between dives' one card (NULLROOM lessons, 2026-11-30; Server LessonService offers one, Controllers/
 -- LessonController says what it shows and when): one line of what to do in the dock lines' sticker look (UI/Sticker:
 -- words between stars on the gold sticker, money between stars on the green one) and a grey SKIP beside it, at the top
--- of the screen's middle, under Roblox's own bar. The lesson's pointer and rings (UI/LessonPointer, UI/LessonPrompt)
+-- of the screen's middle, under Roblox's own bar (or, with the chat's window open at the top left, in the middle of what is
+-- right of it). The lesson's pointer and rings (UI/LessonPointer, UI/LessonPrompt)
 -- show where; this only says what, and lets it be skipped.
 --   LessonTip.show(words, skip)   up with these words, SKIP calling skip (once a press); nil: down
 -- Nothing is built until the first call that shows something.
@@ -29,15 +30,33 @@ local scaleNow = 1
 local wideNow = 1000
 local said = ""
 local onSkip: (() -> ())? = nil
+local leftNow = 0 -- the card keeps right of this (the chat's window), points
+local touchNow = false
+
+-- The chat's window, Roblox's own at the top left (the legacy chat's, in the PlayerGui): its right edge, points (0: none)
+local function chatEdge(): number
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local chat = playerGui and playerGui:FindFirstChild("Chat")
+	local frame = chat and chat:IsA("ScreenGui") and chat.Enabled and chat:FindFirstChild("Frame")
+	if frame and frame:IsA("GuiObject") and frame.Visible then
+		return (frame.AbsolutePosition.X + frame.AbsoluteSize.X) / scaleNow
+	end
+	return 0
+end
 
 local function lay()
 	local touch = Kit.touch()
+	touchNow = touch
 	local high = if touch then 44 else SKIP_H
 	skipButton.Root.Size = UDim2.fromOffset(SKIP_W, high)
 	local inset = GuiService:GetGuiInset().Y / scaleNow
-	card.Position = UDim2.new(0.5, 0, 0, inset + BELOW)
+	-- (between the chat's window and the screen's right side, in the middle of what is left)
+	local whole = wideNow + SIDE * 2
+	local left = math.max(SIDE, leftNow + GAP)
+	local room = math.max(whole - SIDE - left, 200)
+	card.Position = UDim2.fromOffset(left + room / 2, inset + BELOW)
 	if said ~= "" then
-		words.set(said, SIZE, math.max(wideNow - SKIP_W - GAP, 120))
+		words.set(said, SIZE, math.max(room - SKIP_W - GAP, 120))
 	end
 end
 
@@ -110,8 +129,10 @@ function LessonTip.show(text: string?, skip: (() -> ())?)
 		build()
 	end
 	onSkip = skip
-	if text ~= said then
+	local edge = chatEdge()
+	if text ~= said or math.abs(edge - leftNow) > 1 or Kit.touch() ~= touchNow then
 		said = text
+		leftNow = edge
 		lay()
 		words.Root:SetAttribute("Words", (string.gsub(text, "%*", "")))
 	end

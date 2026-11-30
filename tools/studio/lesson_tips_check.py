@@ -175,7 +175,7 @@ local function ui()
 		for _, sg in gui:GetChildren() do
 			if sg:IsA("ScreenGui") and sg ~= tip and sg.Enabled then
 				for _, g in sg:GetDescendants() do
-					if g:IsA("GuiObject") and shown(g) and (g:IsA("TextLabel") and g.Text ~= "" or g:IsA("GuiButton") or (g:IsA("ImageLabel") and g.Image ~= "")) then
+					if g:IsA("GuiObject") and shown(g) and (g:IsA("TextLabel") and g.Text ~= "" and g.TextTransparency < 0.95 or g:IsA("GuiButton") or (g:IsA("ImageLabel") and g.Image ~= "")) then
 						local a, b = rect(g)
 						if a.X < hi.X and b.X > lo.X and a.Y < hi.Y and b.Y > lo.Y and g.AbsoluteSize.X > 2 then
 							table.insert(met, sg.Name .. "." .. g.Name)

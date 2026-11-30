@@ -391,7 +391,7 @@ local function tipWaits(name: string, docked: boolean, now: number, character: M
 	local own = PAGE[name]
 	if Shop.Page ~= nil and Shop.Page ~= own then
 		return true
-	elseif Shop.Page == nil and Anim.Windows > 0 then
+	elseif Shop.Page == nil and Anim.Windows > 0 and not (name == "Tank" and TankPanel.isOpen()) then
 		return true -- (a window that is no stall's: the Offline one, say)
 	end
 	if name ~= "Tank" and (TankPanel.isOpen() or now - panelAt < 0.25) then
