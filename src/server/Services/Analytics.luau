@@ -8,7 +8,8 @@
 --                                         sent once a Analytics.Every seconds and when they leave
 --   Custom events (Roblox keeps 100 names, 3 fields, 8,000 field combinations):
 --     "DeepestLand"  value the land number, field 1 the land ("03 Kelp"): a new personal deepest land
---     "Fail"         value the land number, field 1 the land, field 2 how ("Chomp", "Drown", "Miss")
+--     "Fail"         value the land number, field 1 the land, field 2 how (the fail kind, "Drown", "Miss");
+--                    Analytics.failHere finds the land from where the player is
 --     "ShopOpened"   at most once a ShopEvery seconds a player
 --     "Sold", "Bought"  once a player a server: read with CustomEventCountUser and IsNewUser for the share of new
 --                       players who sell, or buy, in their first session (the onboarding funnel is LessonService's)
@@ -16,7 +17,13 @@
 -- only counts in a published game); each call prints "[Analytics]" instead, so a play test shows the hooks fire.
 local AnalyticsService = game:GetService("AnalyticsService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Endless = require(ReplicatedStorage.Shared.Endless)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Zones = require(ReplicatedStorage.Shared.Zones)
 
 local Analytics = {}
 
@@ -31,12 +38,15 @@ local FIELDS = { "CustomField01", "CustomField02", "CustomField03" }
 local piles: { [Player]: { [string]: Pile } } = {}
 local shopAt: { [Player]: number } = {}
 local once: { [Player]: { [string]: true } } = {}
+local zoneJson: string? = nil -- the lands as last read from Net.Folder's "Zones" (FishService writes it)
+local zoneList: { Zones.Zone } = {}
 
 local function fields(list: { string? }): { [string]: string }?
 	local out: { [string]: string } = {}
 	local any = false
-	for i, value in list do
-		if value and value ~= "" and FIELDS[i] then
+	for i = 1, #FIELDS do
+		local value = list[i]
+		if value and value ~= "" then
 			out[(Enum.AnalyticsCustomFieldKeys :: any)[FIELDS[i]].Name] = value
 			any = true
 		end
@@ -46,6 +56,9 @@ end
 
 -- Calls the AnalyticsService method with the arguments, off this thread and guarded; in Studio prints instead.
 local function send(method: string, player: Player, ...: any)
+	if Config.Analytics.On == 0 then
+		return
+	end
 	if STUDIO then
 		local args = table.pack(...)
 		local words = {}
@@ -159,6 +172,30 @@ end
 
 function Analytics.fail(player: Player, index: number?, name: string?, how: string)
 	Analytics.event(player, "Fail", index or 0, if index then Analytics.land(index, name) else "00 Dock", how)
+end
+
+-- A fail where the player is now: their land found from where they are, as the HUD and BestService find it (an
+-- endless lap folded back onto the first). Guarded: a fail is never held up by its analytics.
+function Analytics.failHere(player: Player, how: string)
+	if Config.Analytics.On == 0 then
+		return
+	end
+	local ok, problem = pcall(function()
+		local json = Net.Folder:GetAttribute("Zones")
+		if type(json) == "string" and json ~= zoneJson then
+			zoneJson = json
+			zoneList = Zones.decode(json)
+		end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local zone = if root and root:IsA("BasePart")
+			then (Zones.locate(zoneList, (Endless.fold(root.Position))))
+			else nil
+		Analytics.fail(player, if zone then zone.Index else nil, if zone then zone.Name else nil, how)
+	end)
+	if not ok then
+		warn(`[Analytics] Fail wasn't sent: {problem}`)
+	end
 end
 
 function Analytics.shopOpened(player: Player, page: string?)

@@ -31,6 +31,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config) :: any
 local Net = require(ReplicatedStorage.Shared.Net)
 local Products = require(ReplicatedStorage.Shared.Products)
+local Analytics = require(script.Parent.Analytics)
 local AquariumService = require(script.Parent.AquariumService) :: any
 local OfflineService = require(script.Parent.OfflineService)
 local PackService = require(script.Parent.PackService)
@@ -123,6 +124,25 @@ local function givePack(player: Player, offer: Products.Offer): boolean
 	end
 	PackService.boost(player, pack.Boost)
 	return true
+end
+
+-- What a purchase gave, for the analytics (docs/design/analytics.md): its coins and Oxygen as IAP sources (a Robux
+-- upgrade gives a level and the triple its own coins, OfflineService), and the player's first purchase this server.
+-- Called pcall'd once the receipt is kept: the analytics never fail a grant
+local function logBought(player: Player, offer: Products.Offer, amount: number)
+	local coins, oxygen = 0, 0
+	if offer.Pack then
+		local pack = offer.Pack :: Products.Pack
+		coins, oxygen = pack.Coins or 0, pack.Oxygen or 0
+	elseif offer.Gives == "Coins" then
+		coins = amount
+	elseif offer.Gives == "Oxygen" then
+		oxygen = amount
+	end
+	Analytics.source(player, "Coins", coins, AquariumService.coinsOf(player), "IAP", offer.Key)
+	local max = Config.Oxygen.StartMax + (RideService.trainedOxygen(player) or 0)
+	Analytics.source(player, "Oxygen", oxygen, max, "IAP", offer.Key)
+	Analytics.first(player, "Bought", offer.Key)
 end
 
 -- The parts of the save an offer is kept in: all must be on
@@ -305,6 +325,7 @@ local function handle(
 			return NOT_YET
 		end
 		SaveService.gave(player, id)
+		pcall(logBought, player, offer, amount)
 		remote:FireClient(player, "Got", offer.Key, amount)
 	end
 	local asked = false
@@ -380,9 +401,28 @@ function PurchaseService.Init()
 	end
 end
 
+-- The Shop opened on a player's screen (ShopScreen), for the analytics. The page is the client's word: only a real
+-- section's title is kept, anything else is "Other"; Analytics keeps it to one a ShopEvery seconds a player
+local PAGES: { [string]: true } = {}
+for _, section in Products.Sections do
+	PAGES[section.Title] = true
+end
+
+local function shopOpened(player: Player, action: any, page: any)
+	if action ~= "ShopOpened" then
+		return
+	end
+	local named = if page == nil
+		then nil
+		elseif type(page) == "string" and #page <= 40 and PAGES[page] then page
+		else "Other"
+	Analytics.shopOpened(player, named)
+end
+
 function PurchaseService.Start()
 	remote.OnServerEvent:Connect(promptOnce)
 	remote.OnServerEvent:Connect(promptUpgrade)
+	remote.OnServerEvent:Connect(shopOpened)
 	Players.PlayerAdded:Connect(passes)
 	for _, player in Players:GetPlayers() do
 		task.spawn(passes, player)

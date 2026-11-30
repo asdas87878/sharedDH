@@ -3127,6 +3127,16 @@ Config.Boards = {
 }
 
 ----------------------------------------------------------------------------------------------------------------------
+-- Analytics: what the game tells Roblox's analytics (docs/design/analytics.md; the user, 2026-11-30)
+
+-- Server/Services/Analytics.luau: coins and Oxygen in and out, the deepest land, fails by land, shop opens, the first sale
+-- and purchase. Roblox only counts a published game; in Studio each send prints "[Analytics]". LessonService's onboarding
+-- funnel has its own dial (Lesson.Count).
+Config.Analytics = {
+	On = 1, -- 1: sends; 0: nothing is sent or printed
+}
+
+----------------------------------------------------------------------------------------------------------------------
 -- The first minutes: the lesson a new player is taken through once (docs/design/first-minutes.md)
 
 -- LessonService (the server keeps the step, the player's "Lesson" attribute) and LessonController (what it shows). The

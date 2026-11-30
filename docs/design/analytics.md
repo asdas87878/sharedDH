@@ -5,9 +5,10 @@ aswell". Checked against Roblox's own docs the same day (Open Cloud Analytics Qu
 
 **State (2026-11-30):** the viewer page exists ([Ride a Fish analytics](https://claude.ai/artifact/Y3Sgm7eBZnUcARQZPa3arx),
 private until the user shares it) and shows "no data yet" plus the public page's numbers. `tools/analytics/fetch.py` works
-without a key. **Waiting on Hugo for the key.** `src/server/Services/Analytics.luau` is written; the one-line hooks in other
-chats' files wait on those chats' yes, then a Studio check (prints only), then a publish. Nothing here is live until then,
-except the onboarding funnel, which LessonService already sends (`Config.Lesson.On` 1, `Lesson.Count` 1).
+without a key. **Waiting on Hugo for the key.** `src/server/Services/Analytics.luau` and its hooks are in (the game-code and
+UI chats said yes, 2026-11-30), behind `Config.Analytics.On` (1; 0 sends and prints nothing). Seen in Studio as prints only:
+Roblox counts nothing until a publish. Nothing here is live until then, except the onboarding funnel, which LessonService
+already sends (`Config.Lesson.On` 1, `Lesson.Count` 1).
 
 ## The way in (recommended): an Open Cloud key from the game's owner
 
@@ -68,9 +69,19 @@ currencies, 10 funnels, 100 custom event names, 3 fields with 8,000 combinations
 kept, 90 days kept from the last event, charts about 24 hours after the first events. Check after a publish: Creator
 Dashboard → the game → Analytics → View Events (and its Error Report).
 
-Who adds the hooks: the game-code chat's files (AquariumService, RideService, TrainService, AuraService, SubService,
-IndexService, OfflineService, BestService) and the UI chat's (PurchaseService, the Shop) get one line each, only after
-they say yes. The shop open needs one new client message ("ShopOpened" on the Purchase remote), throttled on the server.
+Where the hooks are (2026-11-30, each one line or a small block, every one through `Analytics`):
+- AquariumService: the sale (`Sell`, and `Sold` once), tank income (trickle), fuse, plot stage (`Plot<n>`).
+- TrainService: training Oxygen (trickle, after `RideService.train` took it), a trainer level (`Trainer<n>`).
+- AuraService (`Aura<n>`), SubService (`Sub<n>`): after the coins are spent.
+- IndexService: a claim's Oxygen and coins. OfflineService: the claim (`TimedReward`), a redeemed credit and the triple
+  (`IAP`).
+- RideService: `Analytics.failHere` for a drown with no fish, a fish's own fail (its kind) and a miss; never when the fail
+  is soft (sandbox, no-fail). The land comes from where the player is (`Zones.locate` on the folded position, from Net's
+  "Zones"), so an endless lap is never past the last land. BestService: a new deepest land.
+- PurchaseService (UI chat's): inside the receipt block after `SaveService.gave`, pcall'd, so a repeat receipt never counts
+  twice and analytics never fail a grant. A new handler takes Purchase "ShopOpened": the page only if it is a real section
+  title (40 characters at most), else "Other". ShopScreen (UI chat's): `open` sends it on a real open, with the page
+  `goTo` asked for.
 
 ## What can't be known until the game has players
 

@@ -70,6 +70,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local RideStyles = require(ReplicatedStorage.Shared.RideStyles)
 local Variants = require(ReplicatedStorage.Shared.Variants)
 local FishModel = require(script.Parent.Parent.Lib.FishModel)
+local Analytics = require(script.Parent.Analytics)
 local FishService = require(script.Parent.FishService)
 local PropService = require(script.Parent.PropService)
 
@@ -1063,6 +1064,7 @@ local function drown(r: Rider, forced: boolean?, kind: string?)
 			setState(r, "Free")
 			Net.Ride:FireClient(r.Player, "Dismounted", "Lost")
 		else
+			Analytics.failHere(r.Player, "Drown")
 			die(r, "Drowning", d.DrownTime - d.Throw, false)
 		end
 		return
@@ -1075,6 +1077,9 @@ local function drown(r: Rider, forced: boolean?, kind: string?)
 		then kind
 		else Config.failOf(w.Type, RideStyles.nameOf(w.Type.Id), w.Body.Z)
 	local outcome = f.Outcomes[name]
+	if not soft then
+		Analytics.failHere(r.Player, name)
+	end
 	local rag = f.Ragdoll
 	local ragdolls = rag.On ~= 0 and not soft
 	-- the end of it: off the fish into the drown, or (taken) at the dock; with no failing, left floating with a
@@ -1201,6 +1206,7 @@ local function miss(r: Rider)
 		Net.Ride:FireClient(r.Player, "Dismounted", "Lost")
 		return
 	end
+	Analytics.failHere(r.Player, "Miss")
 	die(r, "Drowning", Config.Death.MissTime, false, true)
 end
 

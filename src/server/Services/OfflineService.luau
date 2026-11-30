@@ -39,6 +39,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Products = require(ReplicatedStorage.Shared.Products)
+local Analytics = require(script.Parent.Analytics)
 local AquariumService = require(script.Parent.AquariumService)
 
 local OfflineService = {}
@@ -232,6 +233,7 @@ function OfflineService.triple(player: Player, times: number, productId: number)
 	if not AquariumService.give(player, coins) then
 		return false
 	end
+	Analytics.source(player, "Coins", coins, AquariumService.coinsOf(player), "IAP", "OfflineTriple")
 	away.Owed -= away.HeldOwed
 	away.Secs -= away.HeldSecs
 	letGo(away)
@@ -273,6 +275,11 @@ local function ask(player: Player, what: any)
 	if not AquariumService.give(player, paid) then
 		remote:FireClient(player, "Denied", "Tank")
 		return
+	end
+	if useCredit then
+		Analytics.source(player, "Coins", paid, AquariumService.coinsOf(player), "IAP", "OfflineRedeem")
+	else
+		Analytics.source(player, "Coins", paid, AquariumService.coinsOf(player), "TimedReward", "OfflineClaim")
 	end
 	away.Owed, away.Secs = 0, 0
 	if useCredit then

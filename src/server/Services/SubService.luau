@@ -48,6 +48,7 @@ local Ease = require(ReplicatedStorage.Shared.Ease)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SubAir = require(ReplicatedStorage.Shared.SubAir)
 local SubTrip = require(ReplicatedStorage.Shared.SubTrip)
+local Analytics = require(script.Parent.Analytics)
 local AquariumService = require(script.Parent.AquariumService)
 local FishService = require(script.Parent.FishService)
 local RideService = require(script.Parent.RideService)
@@ -178,6 +179,9 @@ local function buy(player: Player, sub: Sub, tier: any, checked: boolean?)
 	end
 	if c.Free ~= 1 and not AquariumService.spend(player, price) then
 		return deny(player, "Coins")
+	end
+	if c.Free ~= 1 then
+		Analytics.sink(player, "Coins", price, AquariumService.coinsOf(player), "Shop", `Sub{next}`)
 	end
 	sub.Tier = next
 	-- (the sub just bought is equipped and its furthest land picked: the reference's "Your boarding pass is ready!")

@@ -36,6 +36,7 @@ local Auras = require(ReplicatedStorage.Shared.Auras)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Saddles = require(ReplicatedStorage.Shared.Saddles)
+local Analytics = require(script.Parent.Analytics)
 local AquariumService = require(script.Parent.AquariumService)
 local RideService = require(script.Parent.RideService)
 
@@ -199,6 +200,9 @@ local function pay(player: Player, book: Book, kinds: { string }, lands: { numbe
 	else
 		coins = 0
 	end
+	local max = Config.Oxygen.StartMax + (RideService.trainedOxygen(player) or 0)
+	Analytics.source(player, "Oxygen", oxygen, max, "Gameplay", "Index")
+	Analytics.source(player, "Coins", coins, AquariumService.coinsOf(player), "Gameplay", "Index")
 	tell(player, book)
 	Net.Index:FireClient(player, "Paid", oxygen, coins, #kinds + #lands, saddles)
 end

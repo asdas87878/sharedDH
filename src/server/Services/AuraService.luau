@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Auras = require(ReplicatedStorage.Shared.Auras)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Analytics = require(script.Parent.Analytics)
 local AquariumService = require(script.Parent.AquariumService)
 local RideService = require(script.Parent.RideService)
 
@@ -85,6 +86,7 @@ local function buy(player: Player, tier: any)
 	if not AquariumService.spend(player, price) then
 		return deny(player, "Coins")
 	end
+	Analytics.sink(player, "Coins", price, AquariumService.coinsOf(player), "Shop", `Aura{tier}`)
 	asked[player] = now
 	wear(player, tier)
 	Net.Ride:FireClient(player, "AuraBought", tier)

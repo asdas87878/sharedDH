@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Zones = require(ReplicatedStorage.Shared.Zones)
+local Analytics = require(script.Parent.Analytics)
 
 local BestService = {}
 
@@ -45,6 +46,11 @@ local function check(player: Player)
 	local best = (player:GetAttribute("BestMetres") :: number?) or 0
 	local whole = math.floor(metres)
 	if whole > best then
+		-- (a new deepest land, for the analytics: BestLands is lands so far, so its whole part + 1 is the land)
+		local was = player:GetAttribute("BestLands") :: number?
+		if not was or zone.Index > math.floor(was) + 1 then
+			Analytics.deepest(player, zone.Index, zone.Name)
+		end
 		player:SetAttribute("BestMetres", whole)
 		player:SetAttribute("BestLands", math.floor(lands * 1000 + 0.5) / 1000)
 	end

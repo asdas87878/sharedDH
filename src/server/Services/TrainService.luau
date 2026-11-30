@@ -39,6 +39,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Analytics = require(script.Parent.Analytics)
 local AquariumService = require(script.Parent.AquariumService)
 local AuraService = require(script.Parent.AuraService)
 local PackService = require(script.Parent.PackService)
@@ -626,7 +627,12 @@ local function gain(player: Player, carry: number, dt: number, level: number): (
 		roll -= bonus.Chance
 	end
 	amount *= mult
-	return if RideService.train(player, amount) then amount else 0, left, mult
+	if not RideService.train(player, amount) then
+		return 0, left, mult
+	end
+	local max = Config.Oxygen.StartMax + (RideService.trainedOxygen(player) or 0)
+	Analytics.trickle(player, "Oxygen", amount, max, "Gameplay", "Training")
+	return amount, left, mult
 end
 
 -- The old way, on a map with no plots: standing on the one spot is training
@@ -939,6 +945,9 @@ function TrainService.Start()
 		if Config.Train.Free ~= 1 and not AquariumService.spend(player, price) then
 			remote:FireClient(player, "UpNo", "Coins")
 			return
+		end
+		if Config.Train.Free ~= 1 then
+			Analytics.sink(player, "Coins", price, AquariumService.coinsOf(player), "Shop", `Trainer{level + 1}`)
 		end
 		levelUp(player, level + 1)
 	end

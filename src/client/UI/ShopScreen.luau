@@ -1098,6 +1098,18 @@ local function build()
 	end)
 end
 
+-- The page the next open is at (ShopScreen.goTo), told to the server with it, for the analytics
+local openingAt: string? = nil
+
+-- Tells the server the Shop opened (Purchase "ShopOpened", the page or nil): the server checks the page and keeps it
+-- to one a while (docs/design/analytics.md)
+local function tellOpened(page: string?)
+	local purchase = Net.Folder:FindFirstChild("Purchase")
+	if purchase and purchase:IsA("RemoteEvent") then
+		purchase:FireServer("ShopOpened", page)
+	end
+end
+
 -- Open or close it. (Through Shop.go("Shop"), so another dock window closes.)
 function ShopScreen.open(on: boolean)
 	if not window then
@@ -1108,6 +1120,7 @@ function ShopScreen.open(on: boolean)
 	end
 	local w = window :: Shop.Window
 	if on and not w.isOpen() then
+		tellOpened(openingAt)
 		seeking += 1
 		refresh();
 		(w.Body:FindFirstChild("List") :: ScrollingFrame).CanvasPosition = Vector2.zero
@@ -1125,7 +1138,9 @@ ShopScreen.owned = owned
 -- Open the Shop at a section ("Cash"), or run down to it when it is open already; its pictures pop in turn
 function ShopScreen.goTo(title: string)
 	local was = window ~= nil and (window :: Shop.Window).isOpen()
+	openingAt = title
 	Shop.go("Shop")
+	openingAt = nil
 	local w = window
 	if not w or not tops[title] then
 		return

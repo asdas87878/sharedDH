@@ -80,6 +80,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local StandName = require(ReplicatedStorage.Shared.StandName)
 local Variants = require(ReplicatedStorage.Shared.Variants)
 local FishModel = require(script.Parent.Parent.Lib.FishModel)
+local Analytics = require(script.Parent.Analytics)
 local PackService = require(script.Parent.PackService)
 local RideService = require(script.Parent.RideService)
 
@@ -962,6 +963,8 @@ local function sell(tank: Tank, where: string, a: any, b: any): string?
 	local kind = Config.FishById[id]
 	local coins = if kind then Config.sellOf(kind, size, variant) else 0
 	tank.Coins += coins
+	Analytics.source(tank.Player, "Coins", coins, tank.Coins, "Gameplay", "Sell")
+	Analytics.first(tank.Player, "Sold", id)
 	changed(tank)
 	tellHands(tank)
 	refreshHeld(tank.Player) -- (put away at once if it was the held one)
@@ -1074,6 +1077,7 @@ function AquariumService.fuse(player: Player, picks: { string }): (Fused?, strin
 			end
 		end
 		tank.Coins -= price
+		Analytics.sink(player, "Coins", price, tank.Coins, "Shop", "Fuse")
 	end
 	-- (done: the rest is telling)
 	local h = held[player]
@@ -1144,6 +1148,7 @@ local function upgrade(tank: Tank): string?
 			return "Coins"
 		end
 		tank.Coins -= price
+		Analytics.sink(player, "Coins", price, tank.Coins, "Shop", `Plot{tank.Stage + 1}`)
 	end
 	stageUp(tank)
 	return nil
@@ -1806,7 +1811,9 @@ function AquariumService.Start()
 		local pay = now - paidAt >= Config.Aquarium.Every
 		for player, tank in tanks do
 			if pay and tank.Income > 0 then
-				tank.Coins += tank.Income * (now - paidAt) * PackService.cashMult()
+				local earned = tank.Income * (now - paidAt) * PackService.cashMult()
+				tank.Coins += earned
+				Analytics.trickle(player, "Coins", earned, tank.Coins, "Gameplay", "TankIncome")
 				player:SetAttribute("Coins", math.floor(tank.Coins))
 			end
 			tellHands(tank)
