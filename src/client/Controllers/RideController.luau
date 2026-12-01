@@ -155,8 +155,14 @@ local ceiling = 0 -- the highest the camera may be now (it comes down to the sur
 ----------------------------------------------------------------------------------------------------------------------
 -- Steering: the move keys, A and D, and the way we go on a fish, in the hop and floating
 
+-- (Studio only: keys a scripted check holds, RideController.testKeys; nil: the real ones)
+local testKeys: Vector3? = nil
+
 -- The move stick or keys: X is right, Z is back (W is -Z)
 function RideController.moveVector(): Vector3
+	if testKeys then
+		return Vector3.new(testKeys.X, 0, 0)
+	end
 	if UserInputService:GetFocusedTextBox() then
 		return Vector3.zero
 	end
@@ -176,6 +182,36 @@ function RideController.moveVector(): Vector3
 		end
 	end
 	return Vector3.zero
+end
+
+-- W and S, or the stick forward and back: 1 is W, -1 is S (only the hop's view uses it: Jump.AirFov*)
+function RideController.moveAhead(): number
+	if testKeys then
+		return -testKeys.Z
+	end
+	if UserInputService:GetFocusedTextBox() then
+		return 0
+	end
+	if UserInputService.KeyboardEnabled then
+		local z = (if UserInputService:IsKeyDown(Enum.KeyCode.W) then 1 else 0)
+			- (if UserInputService:IsKeyDown(Enum.KeyCode.S) then 1 else 0)
+		if z ~= 0 or UserInputService:GetLastInputType() == Enum.UserInputType.Keyboard then
+			return z
+		end
+	end
+	local lastInput = UserInputService:GetLastInputType()
+	if controls and (lastInput == Enum.UserInputType.Touch or string.match(lastInput.Name, "^Gamepad")) then
+		local ok, v = pcall(controls.GetMoveVector, controls)
+		if ok and typeof(v) == "Vector3" then
+			return math.clamp(-v.Z, -1, 1)
+		end
+	end
+	return 0
+end
+
+-- For a scripted check in Studio: hold these keys (x: D is 1, A is -1; ahead: W is 1, S is -1); nil lets go
+function RideController.testKeys(x: number?, ahead: number?)
+	testKeys = if RunService:IsStudio() and x then Vector3.new(x, 0, -(ahead or 0)) else nil
 end
 
 -- A and D, this frame: the turn to add to the way we are going (radians), the same on a fish, in the swim and
@@ -1169,8 +1205,9 @@ local function cameraStep(dt: number)
 	local fovGoal = c.Fov + c.SpeedFov * speedT
 	fovEased, fovSpeed = Spring.number(fovEased, fovGoal, fovSpeed, c.FovTime, dt)
 	-- the punch goes on top at once (the pull-in's zoom in, the landing's snap out), and runs down by itself
-	-- (and the long shot's widening and narrowing: State.FovLong, LongHookController's)
-	camera.FieldOfView = math.clamp(fovEased + State.FovPunch + State.FovLong, 30, 120)
+	-- (and the long shot's widening and narrowing: State.FovLong, LongHookController's; and the keys' in the glide:
+	-- State.FovAir, JumpController's)
+	camera.FieldOfView = math.clamp(fovEased + State.FovPunch + State.FovLong + State.FovAir, 30, 120)
 	local run = math.abs(j.LandFov) / math.max(j.LandFovTime, 0.01) * dt
 	State.FovPunch = if State.FovPunch > 0 then math.max(0, State.FovPunch - run) else math.min(0, State.FovPunch + run)
 end

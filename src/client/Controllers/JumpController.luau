@@ -55,6 +55,7 @@ local FeelLog = require(script.Parent.Parent.Lib.FeelLog)
 local Fx = require(script.Parent.Parent.Lib.Fx)
 local Lock = require(script.Parent.Parent.Lib.Lock)
 local Shake = require(script.Parent.Parent.Lib.Shake)
+local Spring = require(script.Parent.Parent.Lib.Spring)
 local State = require(script.Parent.Parent.Lib.State)
 local WallRide = require(script.Parent.Parent.Lib.WallRide)
 local RideController = require(script.Parent.RideController)
@@ -155,6 +156,8 @@ local ringArc, ringThick = 0, 0 -- the size the dashes were last given
 local glow: Highlight
 local slowLook: ColorCorrectionEffect -- the slow-mo look's colours (under the camera: on our screen only)
 local slowNow = 0 -- how much of the slow-mo look is on, 0 to 1 (eased)
+local sideKey = 0 -- A or D in the glide, -1 to 1, eased (Jump.AirSide)
+local fovAir, fovAirSpeed = 0, 0 -- the keys' share of the view in the glide, degrees, on its spring (Jump.AirFov*)
 -- the fish we landed on keeps its outline for a moment (Jump.LandOutline): a highlight of its own, with no fill, so the
 -- lock's glow is free at once for the next fish
 local landGlow: Highlight
@@ -733,6 +736,7 @@ local function hop(dt: number)
 	fadeDots()
 	local _, root = State.character()
 	if not flying then
+		sideKey = 0
 		-- still on a fish, or floating: the lock shows already (fainter), so we see what we could reach before leaving
 		local mode = State.Mode
 		if root and Config.Lock.Preview > 0 and (mode == "Riding" or mode == "Free") then
@@ -879,7 +883,10 @@ local function hop(dt: number)
 					-- (Jump.LandScale: the picture shrinks to this share of its size in one frame, from the view as it
 					-- is, the reference's 0.80; the long shot's own narrowing is let go at the touch too)
 					local before = workspace.CurrentCamera.FieldOfView
-					local base = before - State.FovPunch - State.FovLong
+					-- (what is left of the keys' share, Jump.AirFov*, goes into the snap: from the view as it is)
+					local base = before - State.FovPunch - State.FovLong - State.FovAir
+					fovAir, fovAirSpeed = 0, 0
+					State.FovAir = 0
 					local scale = math.clamp(j.LandScale ^ (1 + long.LandFov * far), 0.3, 1)
 					local after = 2 * math.deg(math.atan(math.tan(math.rad(before) / 2) / scale))
 					State.FovPunch = math.max(after - base, 0)
@@ -940,6 +947,10 @@ local function hop(dt: number)
 	-- window keeps running at wall-clock speed.
 	local was = position
 	local ownFlat = 0 -- the hop's own speed across the water this frame, hover or not: the hook's reach goes by it
+	-- (A or D carry us sideways in the glide, Jump.AirSide: to the camera's right, as the camera looks now)
+	sideKey = Ease.lerp(sideKey, RideController.moveVector().X, Ease.alpha(j.AirSideEase, dt))
+	local camYaw = State.CamYaw
+	local camRight = Vector3.new(math.cos(camYaw), 0, -math.sin(camYaw))
 	local steps = math.max(1, math.ceil(dt / 0.05))
 	local h = dt / steps
 	for i = 1, steps do
@@ -991,8 +1002,14 @@ local function hop(dt: number)
 		else
 			hoverVel = nil
 		end
+		local pushed = Vector3.zero
 		if hover > 0 and hoverVel then
 			velocity = velocity:Lerp(hoverVel, hover)
+			-- and A or D carry us sideways on top of it, by as much as the hover holds us (Jump.AirSide)
+			if j.AirSide > 0 and math.abs(sideKey) > 0.001 then
+				pushed = camRight * (sideKey * j.AirSide * hover)
+				velocity += pushed
+			end
 		end
 		local height = heightAt(t) + resumeHeight
 		if plungeDepth > 0 then
@@ -1005,7 +1022,8 @@ local function hop(dt: number)
 		position = Course.clearMove(position, want, j.FloorClearance)
 		if i == steps then
 			-- the speed we really have across the water (a wall takes some; the fall adds none): the hook's reach
-			flatSpeed = ((position - from) * Vector3.new(1, 0, 1)).Magnitude / math.max(h, 1e-6)
+			-- (not the keys' drift, Jump.AirSide: the server's reach goes by the hop's own curve, and never grows by it)
+			flatSpeed = ((position - from) * Vector3.new(1, 0, 1) - pushed * h).Magnitude / math.max(h, 1e-6)
 			faced = Ease.lerpAngle(faced, Ease.lerpAngle(yaw, yawOf(way), wall.Slide), Ease.alpha(12, dt))
 		end
 	end
@@ -1193,8 +1211,28 @@ local function slowMo(dt: number)
 	end
 end
 
+-- The view by the keys in the glide (Jump.AirFov*): W wider, S narrower, A or D a little wider, on a spring; back to
+-- nothing at the pull-in and off the hop
+local function airFov(dt: number)
+	local j = Config.Jump
+	local goal = 0
+	if flying and not reeling and not asked then
+		local ahead = RideController.moveAhead()
+		goal = math.abs(RideController.moveVector().X) * j.AirFovSide
+			+ (if ahead > 0 then ahead * j.AirFovAhead else ahead * j.AirFovBack)
+		goal = math.clamp(goal, -j.AirFovMost, j.AirFovMost)
+	end
+	if goal == 0 and math.abs(fovAir) < 0.01 and math.abs(fovAirSpeed) < 0.05 then
+		fovAir, fovAirSpeed = 0, 0
+	else
+		fovAir, fovAirSpeed = Spring.number(fovAir, goal, fovAirSpeed, math.max(j.AirFovTime, 0.05), dt)
+	end
+	State.FovAir = fovAir
+end
+
 local function step(dt: number)
 	hop(dt)
+	airFov(dt)
 	-- a hop pressed a moment early (Jump.Buffer), made the moment we may: once we are on the fish and the wait is over
 	if queuedAt and not flying then
 		if State.Mode ~= "Riding" then

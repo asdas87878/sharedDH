@@ -1960,6 +1960,14 @@ Config.Jump = {
 	HoverCloseMost = 45, -- and never closing faster than this, studs a second over the fish's pace (no lunge)
 	HoverCloseTime = 0.3, -- the least time left it plans by, seconds (so the last moments don't rush)
 	HoverSide = 0, -- the share of it sideways: 0 closes only along our heading (the reference's gap is along its track), the pull-in takes the rest. (Fully sideways in the first test: beside two fish the lock swung between them and 3 of 28 hooks waited for the glide's end)
+	-- Free in the glide (the user, 2026-12-01: "the player doesnt lock onto a fish as strong, they should have more
+	-- freedom in the air"). With the hover the glide keeps the locked fish's pace and track, so A and D turned the body
+	-- and stepped the lock but hardly moved us. Now A and D (or the stick) also carry us to the camera's left or right,
+	-- on top of the hover, by as much as the hover holds us (none in the pop, with no fish locked, or in the dive's own
+	-- hop: those steer as they always did). No key, no change. The lock still goes by the camera's look from where we
+	-- are, and the server checks the hook's reach from where we are, so a drift can't be refused for itself.
+	AirSide = 35, -- studs a second A or D at full press carries us sideways in the glide (0: off, as before)
+	AirSideEase = 5, -- how quickly it comes in and goes when the key is pressed and let go (higher is snappier)
 	GrabFullSpeed = 190, -- (only where the leaving speed isn't known) (120 until 2026-11-17: less bunching: every fish is 1.6 times faster now, so the hop's reach was nearly always at its longest; this puts it back to what it was for a fish of its kind); the speed across the water, studs a second, that gives the whole GrabRange (180 while the hop left at twice the fish's speed)
 	AckTime = 1, -- seconds to wait for the server's word on a landing before going back to the hop
 	RefusedTime = 0.6, -- a fish the server refused, or that was lost, can't be locked again for this long
@@ -2004,6 +2012,15 @@ Config.Jump = {
 	SlowIn = 0.2, -- seconds it takes to come in as you leave
 	SlowOut = 0.35, -- and to go once the speed has gone, or at the pull-in (the pull-in has its own zoom)
 	SlowFov = 6, -- the view held this much wider (on top of the speed's own widening, Camera.SpeedFov)
+	-- The view by the keys in the glide (the user, 2026-12-01: "the camera should have a cinematic esque fov changes with
+	-- directional keys in the air, not too strong, low-medium strength"): W (the stick forward) widens it, S narrows it,
+	-- A or D widen it a little, easing in and out on a spring. Its own share of the view (State.FovAir), so the slow-mo's
+	-- widening, the pull-in's zoom and the landing's snap are as they were; it goes at the pull-in. W and S move nothing.
+	AirFovAhead = 4, -- degrees wider with W at full press (0: none)
+	AirFovBack = 3, -- degrees narrower with S
+	AirFovSide = 2, -- degrees wider with A or D
+	AirFovMost = 5, -- never more than this either way, degrees (W with A or D: 6, held to 5)
+	AirFovTime = 0.3, -- seconds it takes to come in or go (a spring)
 	SlowSaturation = -0.22, -- the colours (0: as they are; -1: grey)
 	SlowContrast = 0.08,
 	SlowTint = rgb(225, 240, 255), -- a faint cold tint (white: none)

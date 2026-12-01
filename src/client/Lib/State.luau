@@ -57,6 +57,7 @@ local State = {
 	ReelFar = 0,
 	CamLong = 0,
 	FovLong = 0,
+	FovAir = 0, -- the view this many degrees wider (narrower below 0) by the keys in the glide (JumpController, Jump.AirFov*)
 	CamHoldUntil = 0,
 	Touched = Instance.new("BindableEvent"), -- fired at our own pull-in's touch: the gap, how long (0 to 1), the speed
 	JumpReadyAt = 0,

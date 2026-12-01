@@ -345,6 +345,49 @@ local function verb(v, a)
 		return s
 	elseif v == "one" then
 		return tostring(Actions.jump())
+	elseif v == "keys" then
+		-- hold keys for the hop's checks (Studio only): "x,ahead" (D 1 A -1, W 1 S -1), "off" lets go
+		local RC = require(Client.Controllers.RideController)
+		local x, z = string.match(a, "^(%-?[%d%.]+),(%-?[%d%.]+)$")
+		RC.testKeys(tonumber(x), tonumber(z))
+		return "keys " .. a
+	elseif v == "airlog" then
+		-- one hop measured (Jump.AirSide, Jump.AirFov*): from the leap to the touch and a moment on, in workspace LCAir
+		local secs = tonumber(a) or 4
+		task.spawn(function()
+			local t0 = os.clock()
+			local _, root = State.character()
+			local last, lastT, modes = root and root.Position, nil, { State.Mode }
+			local side, sideRel, glide, peak, low, atTouch, fovTop, after = 0, 0, 0, 0, 0, nil, 0, nil
+			local touchAt
+			while os.clock() - t0 < secs do
+				RunService.RenderStepped:Wait()
+				_, root = State.character()
+				if not root then break end
+				if modes[#modes] ~= State.Mode then table.insert(modes, State.Mode) end
+				local target = State.JumpTarget
+				local tp = target and target.PrimaryPart and target.PrimaryPart.Position
+				if State.Mode == "Jumping" and not State.Reeling and last then
+					local y = State.CamYaw
+					local right = Vector3.new(math.cos(y), 0, -math.sin(y))
+					local d = (root.Position - last):Dot(right)
+					side += d
+					if tp and lastT then sideRel += d - (tp - lastT):Dot(right) end
+					glide += 1
+					fovTop = math.max(fovTop, workspace.CurrentCamera.FieldOfView)
+				end
+				peak, low = math.max(peak, State.FovAir), math.min(low, State.FovAir)
+				if State.Reeling and not touchAt then atTouch = State.FovAir end
+				if not State.Reeling and atTouch and not touchAt and State.Mode ~= "Jumping" then touchAt = os.clock() end
+				if touchAt and not after and os.clock() - touchAt > 0.5 then after = State.FovAir end
+				last, lastT = root.Position, tp
+			end
+			workspace:SetAttribute("LCAir", string.format(
+				"modes %s | glide frames %d side %.1f vs lock %.1f | fovAir peak %.2f low %.2f at pull %s after %s | fov top %.1f",
+				table.concat(modes, ">"), glide, side, sideRel, peak, low, tostring(atTouch and math.floor(atTouch * 100) / 100),
+				tostring(after and math.floor(after * 100) / 100), fovTop))
+		end)
+		return "logging " .. secs
 	elseif v == "where" then
 		local _, root = State.character()
 		return string.format("%s to %s %.0f", tostring(root.Position), a,
