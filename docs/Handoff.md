@@ -3,6 +3,39 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-01 · The hook: free in the air, and the view by the keys (not published)
+
+Code on main, not live yet: publish to get it in the game. The user: "the player doesnt lock onto a fish as strong, they
+should have more freedom in the air, and the camera should have a cinematic esque fov changes with directional keys in
+the air, not too strong, low-medium strength". Checked by script in Studio; **not played by hand**, and a feel change
+needs that.
+
+**Why it felt locked:** in the glide the hop takes the locked fish's pace and track (`Jump.Hover` 1, with the closing,
+`HoverClose`), so A and D turned the body and stepped the lock but hardly moved the rider.
+
+**What changed:**
+- **Free in the air:** A and D (or the phone's stick) now carry the rider to the camera's left or right on top of the
+  hover, up to 35 studs a second, easing in and out. Only as much as the hover holds you, so the pop, a glide with no fish
+  locked and the dive's own hop steer as before. **No key, no change.** The lock's rules and the hands-off grabs are as
+  they were; A and D still step the lock too. The server checks the hook's reach from where you are, so a drift can't be
+  refused for itself, and the client's reach doesn't grow from it.
+- **The view by the keys in the glide:** W widens it 4 degrees, S narrows it 3, A or D widen it 2, never more than 5 in
+  all, on a 0.3 s spring. Its own share of the view (`State.FovAir`), so slow-mo, the pull-in's zoom and the landing's
+  snap are as they were; what is left at the touch goes into the snap. W and S move nothing. Phones get it from the stick.
+
+**Dials (`Config.Jump`):** `AirSide` (0: off), `AirSideEase`; `AirFovAhead`, `AirFovBack`, `AirFovSide` (0: none),
+`AirFovMost`, `AirFovTime`. If even hands-off hops should be less glued to the fish, `Hover` is the knob (untouched).
+
+**Files:** `JumpController` (the drift in the glide's steps, `airFov` beside the slow-mo, the touch), `RideController`
+(`moveAhead`, the view's sum, `testKeys` for Studio checks only), `Lib/State` (`FovAir`), `Config`.
+`tools/studio/lesson_check.py`: `do keys x,ahead|off`, `do airlog`, `do airhop x,ahead|off` (hold keys, hop at once,
+measure the glide: sideways travel, the view's share, in workspace `LCAir` on the client).
+
+**Checked (Studio, land 1, about 15 fps):** 6 hops, all landed, no errors or warnings. D held: 80 studs to the right in the
+glide (53 with `AirSide` 0, where the rider only followed the lock it stepped to). The view's share: W +4, S -3, W with D
+held to 5, none with no key, 0 half a second after every landing. **Not checked:** by hand, on a phone, deeper lands'
+faster fish, two players.
+
 ## 2026-12-01 · The deposit card (not published)
 
 Code on main, not live yet: publish to get it in the game. The funnel's weakest step, the first deposit (61%):

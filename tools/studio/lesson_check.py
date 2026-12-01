@@ -351,9 +351,18 @@ local function verb(v, a)
 		local x, z = string.match(a, "^(%-?[%d%.]+),(%-?[%d%.]+)$")
 		RC.testKeys(tonumber(x), tonumber(z))
 		return "keys " .. a
-	elseif v == "airlog" then
-		-- one hop measured (Jump.AirSide, Jump.AirFov*): from the leap to the touch and a moment on, in workspace LCAir
-		local secs = tonumber(a) or 4
+	elseif v == "airlog" or v == "airhop" then
+		-- one hop measured (Jump.AirSide, Jump.AirFov*): from the leap to the touch and a moment on, in workspace LCAir.
+		-- "airhop x,ahead" (or "off") holds those keys, hops at once and lets go at the end (the meter on a fish is short)
+		local secs = tonumber(a) or 4.5
+		local RC = require(Client.Controllers.RideController)
+		local jumped = nil
+		if v == "airhop" then
+			secs = 4.5
+			local x, z = string.match(a, "^(%-?[%d%.]+),(%-?[%d%.]+)$")
+			RC.testKeys(tonumber(x), tonumber(z))
+			workspace:SetAttribute("LCAir", "running")
+		end
 		task.spawn(function()
 			local t0 = os.clock()
 			local _, root = State.character()
@@ -382,12 +391,16 @@ local function verb(v, a)
 				if touchAt and not after and os.clock() - touchAt > 0.5 then after = State.FovAir end
 				last, lastT = root.Position, tp
 			end
+			if v == "airhop" then RC.testKeys(nil) end
 			workspace:SetAttribute("LCAir", string.format(
-				"modes %s | glide frames %d side %.1f vs lock %.1f | fovAir peak %.2f low %.2f at pull %s after %s | fov top %.1f",
-				table.concat(modes, ">"), glide, side, sideRel, peak, low, tostring(atTouch and math.floor(atTouch * 100) / 100),
+				"jumped %s | modes %s | glide frames %d side %.1f vs lock %.1f | fovAir peak %.2f low %.2f at pull %s after %s | fov top %.1f",
+				tostring(jumped), table.concat(modes, ">"), glide, side, sideRel, peak, low, tostring(atTouch and math.floor(atTouch * 100) / 100),
 				tostring(after and math.floor(after * 100) / 100), fovTop))
 		end)
-		return "logging " .. secs
+		if v == "airhop" then
+			jumped = Actions.jump()
+		end
+		return "logging " .. secs .. " jumped " .. tostring(jumped)
 	elseif v == "where" then
 		local _, root = State.character()
 		return string.format("%s to %s %.0f", tostring(root.Position), a,
