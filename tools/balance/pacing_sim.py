@@ -19,7 +19,7 @@ rebuilt here because its script was not kept; this one reproduces its live numbe
     that sub's land) as soon as it has the coins.
   - OPEN seconds of lesson and handling are added before anything.
   - A land is reached when the player holds its representative need AND has caught two fish native to it.
-  - Free means no Index claims, no offline pay, no Robux. A pack is bought at the start: its Oxygen, coins and fish at
+  - Free means no Index claims (--index: every first catch and land set claimed at once), no offline pay, no Robux. A pack is bought at the start: its Oxygen, coins and fish at
     once, and its server boost (Config.Boost: x2 seahorse Oxygen and x2 tank cash) for its seconds.
 24 seeded runs a profile; the tables show medians.
 
@@ -139,7 +139,7 @@ class World:
         return M.need_of(self.cfg, f, size, colour) * self.per * self.cfg["VariantIncome"].get(colour, 1)
 
 
-def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, until_land=None, trace=None):
+def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, until_land=None, trace=None, index=False):
     """One run. Returns reached {land: t}, buys [(t, what, price)], and the state at a few marks."""
     cfg, ex = W.cfg, W.ex
     rng = random.Random(seed)
@@ -158,6 +158,10 @@ def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, un
         boost_until = t + p["Boost"]
     bo, bc = ex["Boost"].get("Oxygen", 2), ex["Boost"].get("Cash", 2)
     native = [0] * W.lands
+    ix = cfg["Index"]
+    caught, sets = set(), set()
+    home_set = {z: {f["Id"] for f in cfg["Fish"] if f["Home"] == z + 1 and f["Reach"] >= 0 and f["Tier"] != "Secret"}
+                for z in range(W.lands)}
     reached, buys = {0: t}, []
     dive = 0.0
     end = hours * 3600
@@ -190,6 +194,15 @@ def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, un
             while len(tank) > slots:
                 coins += max(1, math.floor(tank.pop(0) * W.sell + 0.5))
             home = f["Home"] - 1
+            if index and f["Id"] not in caught:  # an Index claim, at once (the dock's claim; IndexService)
+                caught.add(f["Id"])
+                need = M.need_of(cfg, f)
+                mx += max(ix.get("FirstLeast", 100), ix.get("FirstOxygen", 0.2) * need)
+                coins += W.income(f) * ix.get("FirstCoinSeconds", 100)
+                if home not in sets and home_set[home] <= caught:
+                    sets.add(home)
+                    mx += ix.get("SetOxygen", 5) * W.goal[home]
+                    coins += W.goal[home] * W.per * ix.get("SetCoinSeconds", 2500)
             if mx >= W.goal[home]:
                 native[home] += 1
                 if native[home] >= 2 and home not in reached:
@@ -254,9 +267,9 @@ def gaps(buys, start, stop):
     return [b - a for a, b in zip(ts, ts[1:])]
 
 
-def run_profile(W, name, hours, pack=None, seeds=SEEDS, travel=TRAVEL):
+def run_profile(W, name, hours, pack=None, seeds=SEEDS, travel=TRAVEL, index=False):
     train, catch = PROFILES[name]
-    runs = [play(W, train, catch, seed, hours, pack=pack, travel=travel) for seed in range(1, seeds + 1)]
+    runs = [play(W, train, catch, seed, hours, pack=pack, travel=travel, index=index) for seed in range(1, seeds + 1)]
     lands = [median_or_none([r[z] for r, _ in runs if z in r], seeds) for z in range(W.lands)]
     buy_t = {}
     for _, buys in runs:
@@ -285,15 +298,17 @@ def main():
     ap.add_argument("--travel", type=float, default=TRAVEL)
     ap.add_argument("--json")
     ap.add_argument("--packs", default="Starter,Devourer")
+    ap.add_argument("--index", action="store_true", help="also claim every Index reward at once (Config.Index)")
     a = ap.parse_args()
     cfg, ex = load(a.rev)
     W = World(cfg, ex)
     out = {"rev": a.rev or "working tree", "goal": W.goal, "names": W.names, "profiles": {}, "packs": {}}
     for name in PROFILES:
-        out["profiles"][name] = run_profile(W, name, a.hours, travel=a.travel)
+        out["profiles"][name] = run_profile(W, name, a.hours, travel=a.travel, index=a.index)
     for pk in [p for p in a.packs.split(",") if p]:
-        out["packs"][pk] = run_profile(W, "typical", a.hours, pack=pk, travel=a.travel)
-    print(f"Config: {out['rev']}   (median of {SEEDS} runs; OPEN {OPEN / 60:g} min; travel {a.travel:g})")
+        out["packs"][pk] = run_profile(W, "typical", a.hours, pack=pk, travel=a.travel, index=a.index)
+    print(f"Config: {out['rev']}   (median of {SEEDS} runs; OPEN {OPEN / 60:g} min; travel {a.travel:g}"
+          f"{'; Index claimed' if a.index else '; no Index'})")
     print(f"{'Land':<20}{'Needs':>15}" + "".join(f"{n:>11}" for n in out["profiles"]) +
           "".join(f"{p:>11}" for p in out["packs"]))
     for z in range(W.lands):
