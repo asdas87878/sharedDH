@@ -3624,6 +3624,7 @@ Config.Spawn = {
 	StreamRadius = 700, -- fish further than this from every player are parked (out of Workspace, not simulated)
 	ParkSlack = 100, -- and one in the water is parked only this much further out, so a fish at the edge is not sent again and again (2026-12-01, the lag hunt: 0 as before)
 	WakeMost = 10, -- at most this many parked fish come back into the water each top-up, the rest the next (0: no limit, as before); each one is sent whole to every player
+	WakeNear = 0.5, -- but a parked fish within this share of StreamRadius of a player always wakes (2026-12-01)
 	AppearClear = 160, -- a new fish is put this far from every player when its slice of the lane has such a place
 	-- No fish out of nothing (2026-11-16; measured: 56 new fish within 500 studs of a rider in 58 seconds, the nearest
 	-- 76 studs away). The whole sea swims on now, in sight or not, so a stretch near a player is filled by the fish

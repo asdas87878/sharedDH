@@ -1372,7 +1372,16 @@ local function topUp(limit: number, anywhere: boolean?)
 				-- (the nearest player along the stream first: working out where it is in the water costs more)
 				if not alongClear(w.S, w.S, sp.StreamRadius * 1.5) then
 					local at = streamPoint(w)
-					if nearAPlayer(at, sp.StreamRadius) and (sp.WakeMost <= 0 or wokeNow < sp.WakeMost) then
+					-- (Spawn.WakeMost holds back only the far ring: one near a player always wakes, so a sub's arrival or a
+					-- fast dive never finds an empty sea)
+					if
+						nearAPlayer(at, sp.StreamRadius)
+						and (
+							sp.WakeMost <= 0
+							or wokeNow < sp.WakeMost
+							or nearAPlayer(at, sp.StreamRadius * sp.WakeNear)
+						)
+					then
 						wokeNow += 1
 						wokenCount += 1
 						wake(w, at)
