@@ -178,7 +178,9 @@ local function ui()
 					if g:IsA("GuiObject") and shown(g) and (g:IsA("TextLabel") and g.Text ~= "" and g.TextTransparency < 0.95 or g:IsA("GuiButton") or (g:IsA("ImageLabel") and g.Image ~= "")) then
 						local a, b = rect(g)
 						if a.X < hi.X and b.X > lo.X and a.Y < hi.Y and b.Y > lo.Y and g.AbsoluteSize.X > 2 then
-							table.insert(met, sg.Name .. "." .. g.Name)
+							-- (what it is and where: the parent, the words, the box)
+							local words = g:IsA("TextLabel") and string.sub(g.Text, 1, 16) or ""
+							table.insert(met, string.format("%s.%s.%s %q %d,%d-%d,%d", sg.Name, g.Parent.Name, g.Name, words, a.X, a.Y, b.X, b.Y))
 						end
 					end
 				end

@@ -124,6 +124,8 @@ RS:GetAttributeChangedSignal("E3Cmd"):Connect(function()
 			return "home"
 		elseif verb == "sub" then
 			local t = SS:WaitForChild("SubTest")
+			-- (subs are priced since 2026-11-24: the money first)
+			t:Invoke("give", player.UserId, 1e13)
 			t:Invoke("buy", player.UserId)
 			t:Invoke("equip", player.UserId, 1)
 			return t:Invoke("pick", player.UserId, tonumber(arg) or 2, "")
@@ -357,15 +359,22 @@ def check():
         note("    " + s)
         return s
 
+    def grab(fid):
+        # hold this kind by its place in the hands (the server's Hold, as the bar's press sends it)
+        hands = (field(cmd("state"), "hands") or "[]").strip("[]").split(",")
+        i = next((n + 1 for n, h in enumerate(hands) if h.split("/")[0] == fid), 0)
+        do(f"raw|Hold|{i}|{fid}")
+
     note("clear: " + cmd("clear"))
     note("stand: " + cmd("stand|180", 1.2))
     s = st()
     note("ui: " + do("ui"))
     hotbar("empty")
     u = do("ui")
-    expect("empty equipped slot shows the hint, Q cap, no cross", 'HOLD A FISH, THEN Q' in u and "q=true" in u and "cross=false" in u, u)
+    # (with no fish in the hands the hint is blank, Slots.drawRide since 2026-11-24)
+    expect("empty equipped slot, no fish: no hint, Q cap, no cross", 'hint=""' in u and "q=true" in u and "cross=false" in u, u)
     expect("equipped slot is left of every numbered slot", "eqLeftOfAll=true" in u, u)
-    expect("keys 1-9 labelled", "keys=123456789" in u, u)
+    expect("no key numbers on the slots (the bar since 2026-11-25)", field(u, "keys") == "", u)
 
     hands = [["Clownfish", "Normal", ""], ["Clownfish", "Normal", ""], ["ReefShark", "Colossal", "Gold"], ["Pufferfish", "Big", "Silver"]]
     note("setup: " + cmd("setup|" + json.dumps(hands), 1.2))
@@ -381,7 +390,7 @@ def check():
     expect("key 4 holds the fourth (Pufferfish)", field(s, "held") == "Pufferfish" and field(s, "heldIdx") == "4", s)
     do("key|Eight")
     s = st()
-    expect("key 8 (an empty slot) puts it away", field(s, "held") == "nil", s)
+    expect("key 8 (past the bar's 7 slots) changes nothing", field(s, "held") == "Pufferfish", s)
     do("key|KeypadThree")
     s = st()
     expect("keypad 3 holds the third (Reef Shark)", field(s, "held") == "ReefShark", s)
@@ -455,7 +464,7 @@ def check():
     expect("RideEquip ignores what the client says (nothing held: nothing)", field(s2, "eq") == "nil/nil/nil", s2)
 
     # mount toggle, unequip, trainer, reset
-    do("key|One")  # the Reef Shark (now first)
+    grab("ReefShark")  # (the bar shows the best fish in its own order, not the hands': by the hands' index)
     do("key|Q")
     s = st()
     expect("re-equip the Reef Shark", field(s, "eq") == "ReefShark/Colossal/Gold" and field(s, "mounted") == "true", s)
@@ -495,9 +504,9 @@ def check():
     # the ride lasts long enough to be read)
     setw(TestMaxOxygen=1000000)
     note("stand: " + cmd("stand|180", 1.2))
-    do("key|One")  # Reef Shark
+    grab("ReefShark")
     do("key|Q")
-    do("key|Two")  # Pufferfish held, Reef Shark equipped
+    grab("Pufferfish")  # Pufferfish held, Reef Shark equipped
     s = st()
     count_before = field(s, "hands")
     note("dive: " + cmd("dive", 3))
@@ -511,16 +520,17 @@ def check():
 
     # no equipment: a dive in with only a held fish rides nothing (Free)
     do("raw|RideUnequip")
-    do("key|One")
+    grab("ReefShark")
     note("dive (held only): " + cmd("dive", 3))
     s = st()
-    expect("a merely held fish no longer supplies a dive-in ride", field(s, "ridden") == "none" and field(s, "state") == "Free", s)
+    # (the dive-in leap may grab a wild fish in reach, Config.Dive.Leap: never the held one)
+    expect("a merely held fish no longer supplies a dive-in ride", field(s, "ridden") != "ReefShark/Colossal/Gold" and field(s, "state") in ("Free", "Riding"), s)
     note("home: " + cmd("home", 2))
 
     # the sub to land 2 with the equipped fish
     note("stand: " + cmd("stand|180", 1.2))
-    do("key|Eight")  # (nothing held)
-    do("key|One")
+    do("raw|Hold|0")  # (nothing held)
+    grab("ReefShark")
     do("key|Q")
     s = st()
     expect("equipped again for the sub", field(s, "eq") == "ReefShark/Colossal/Gold", s)
