@@ -248,7 +248,7 @@ end
 -- turn the view and we come round to it; turn the view to our side and hold the key that points down our line, and we
 -- hold the line with our side in view (the reference's side-on recording, 30 seconds of it); tap a key and we veer,
 -- let go and we come back to the look.
-local function steerPlain(now: number, dt: number): number
+local function steerPlain(now: number, dt: number, keyAngle: number?): number
 	local r = Config.Ride
 	local riding = State.Mode == "Riding"
 	keyNow = Ease.lerp(keyNow, RideController.moveVector().X, Ease.alpha(r.TurnEase, dt))
@@ -256,7 +256,7 @@ local function steerPlain(now: number, dt: number): number
 		-- (a held key is the player steering: the view is not brought back behind us meanwhile)
 		lookedAt = os.clock()
 	end
-	local wanted = camYaw - keyNow * math.rad(r.KeyAngle)
+	local wanted = camYaw - keyNow * math.rad(keyAngle or r.KeyAngle)
 	local gap = math.atan2(math.sin(wanted - now), math.cos(wanted - now))
 	local most = math.rad(if riding then r.LookRate else r.SteerRate) * dt
 	local by = math.clamp(gap * Ease.alpha(if riding then r.LookEase else r.SteerEase, dt), -most, most)
@@ -268,10 +268,11 @@ local function steerPlain(now: number, dt: number): number
 	return now + by
 end
 
-function RideController.steer(now: number, dt: number): number
+-- (`keyAngle`: how far off the camera's look A and D point, degrees, in place of Ride.KeyAngle: the hop's, Jump.AirKeyAngle)
+function RideController.steer(now: number, dt: number, keyAngle: number?): number
 	local r = Config.Ride
 	if r.CameraSteer >= 2 then
-		return steerPlain(now, dt)
+		return steerPlain(now, dt, keyAngle)
 	end
 	turnNow = Ease.lerp(turnNow, -RideController.moveVector().X * math.rad(r.YawRate), Ease.alpha(r.TurnEase, dt))
 	local key = turnNow * dt
@@ -1146,6 +1147,11 @@ local function cameraStep(dt: number)
 		end
 	end
 	local arm = -armRotation.LookVector * distance + Vector3.new(0, lift, 0)
+	-- (and swung out to the side by A or D in the glide: State.CamAirSide, JumpController's; before the walls are looked
+	-- for, so it never swings into one)
+	if State.CamAirSide ~= 0 and not State.SideCam then
+		arm += Vector3.new(math.cos(shownYaw), 0, -math.sin(shownYaw)) * State.CamAirSide
+	end
 
 	-- keep the camera out of the floor and walls: it comes in at once (never inside one), and eases back out
 	-- (not out of the map's props: a fish breaks them and swims through, and a camera that came in at once for the
@@ -1186,11 +1192,12 @@ local function cameraStep(dt: number)
 	end
 	-- and the shakes: every one running, added together (Lib/Shake)
 	local shake = Shake.update(dt)
-	-- (and the roll into a turn: State.CamRoll, and the fish's steps: State.CamStep, WildController's)
+	-- (and the roll into a turn: State.CamRoll, and the fish's steps: State.CamStep, WildController's; and the bank with
+	-- A or D in the glide: State.CamAirRoll, JumpController's)
 	local view = CFrame.lookAt(position, position + rotation.LookVector)
 		* CFrame.new(0, kickAt, 0)
 		* shake
-		* CFrame.Angles(0, 0, State.CamRoll)
+		* CFrame.Angles(0, 0, State.CamRoll + State.CamAirRoll)
 		* State.CamStep
 	if submerged and view.Position.Y > ceiling then
 		-- whatever is left (the jolt, the shake, the side view, a camera that had nowhere lower to go): held under

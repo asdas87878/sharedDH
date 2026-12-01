@@ -369,6 +369,8 @@ local function verb(v, a)
 			local last, lastT, modes = root and root.Position, nil, { State.Mode }
 			local side, sideRel, glide, peak, low, atTouch, fovTop, after = 0, 0, 0, 0, 0, nil, 0, nil
 			local touchAt
+			local turnTop, rollTop, swingTop, rollAfter, swingAfter = 0, 0, 0, nil, nil
+			local jumpAt, follow, followN = nil, 0, 0
 			while os.clock() - t0 < secs do
 				RunService.RenderStepped:Wait()
 				_, root = State.character()
@@ -376,6 +378,20 @@ local function verb(v, a)
 				if modes[#modes] ~= State.Mode then table.insert(modes, State.Mode) end
 				local target = State.JumpTarget
 				local tp = target and target.PrimaryPart and target.PrimaryPart.Position
+				if State.Mode == "Jumping" and not jumpAt then jumpAt = os.clock() end
+				if State.Mode == "Jumping" and not State.Reeling then
+					-- the body's heading off the camera's look, the camera's bank and swing, and late in the glide our
+					-- pace against the locked fish's, across the water
+					local off = State.Heading - State.CamYaw
+					turnTop = math.max(turnTop, math.abs(math.deg(math.atan2(math.sin(off), math.cos(off)))))
+					if math.abs(State.CamAirRoll) > math.abs(rollTop) then rollTop = State.CamAirRoll end
+					if math.abs(State.CamAirSide) > math.abs(swingTop) then swingTop = State.CamAirSide end
+					if jumpAt and os.clock() - jumpAt > 1 and target and target.PrimaryPart then
+						local mine = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+						local its = target.PrimaryPart.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+						if its.Magnitude > 1 then follow += (mine - its).Magnitude / its.Magnitude; followN += 1 end
+					end
+				end
 				if State.Mode == "Jumping" and not State.Reeling and last then
 					local y = State.CamYaw
 					local right = Vector3.new(math.cos(y), 0, -math.sin(y))
@@ -388,14 +404,20 @@ local function verb(v, a)
 				peak, low = math.max(peak, State.FovAir), math.min(low, State.FovAir)
 				if State.Reeling and not touchAt then atTouch = State.FovAir end
 				if not State.Reeling and atTouch and not touchAt and State.Mode ~= "Jumping" then touchAt = os.clock() end
-				if touchAt and not after and os.clock() - touchAt > 0.5 then after = State.FovAir end
+				if touchAt and not after and os.clock() - touchAt > 0.5 then
+					after, rollAfter, swingAfter = State.FovAir, State.CamAirRoll, State.CamAirSide
+				end
 				last, lastT = root.Position, tp
 			end
 			if v == "airhop" then RC.testKeys(nil) end
 			workspace:SetAttribute("LCAir", string.format(
 				"jumped %s | modes %s | glide frames %d side %.1f vs lock %.1f | fovAir peak %.2f low %.2f at pull %s after %s | fov top %.1f",
 				tostring(jumped), table.concat(modes, ">"), glide, side, sideRel, peak, low, tostring(atTouch and math.floor(atTouch * 100) / 100),
-				tostring(after and math.floor(after * 100) / 100), fovTop))
+				tostring(after and math.floor(after * 100) / 100), fovTop)
+				.. string.format(" | turn top %.0f | roll top %.1f after %s | swing top %.1f after %s | off fish pace %s",
+					turnTop, math.deg(rollTop), tostring(rollAfter and math.floor(math.deg(rollAfter) * 100) / 100), swingTop,
+					tostring(swingAfter and math.floor(swingAfter * 100) / 100),
+					if followN > 0 then string.format("%.2f (%d)", follow / followN, followN) else "-"))
 		end)
 		if v == "airhop" then
 			jumped = Actions.jump()

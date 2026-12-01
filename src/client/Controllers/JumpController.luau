@@ -158,6 +158,8 @@ local slowLook: ColorCorrectionEffect -- the slow-mo look's colours (under the c
 local slowNow = 0 -- how much of the slow-mo look is on, 0 to 1 (eased)
 local sideKey = 0 -- A or D in the glide, -1 to 1, eased (Jump.AirSide)
 local fovAir, fovAirSpeed = 0, 0 -- the keys' share of the view in the glide, degrees, on its spring (Jump.AirFov*)
+local camRoll, camRollSpeed = 0, 0 -- and the camera's bank, radians (Jump.AirCamRoll)
+local camSide, camSideSpeed = 0, 0 -- and its swing, studs (Jump.AirCamSwing)
 -- the fish we landed on keeps its outline for a moment (Jump.LandOutline): a highlight of its own, with no fill, so the
 -- lock's glow is free at once for the next fish
 local landGlow: Highlight
@@ -956,7 +958,8 @@ local function hop(dt: number)
 	for i = 1, steps do
 		local t = math.max(0, clock - dt + i * h)
 		local before = yaw
-		yaw = RideController.steer(yaw, h)
+		-- (A and D point Jump.AirKeyAngle off the camera's look in the hop, not a fish's 90; the dive's hop as ever)
+		yaw = RideController.steer(yaw, h, if diving or flung then nil else j.AirKeyAngle)
 		local from = position
 		-- the wall ride (Config.Wall, Lib/WallRide): steered at a wall or the lane's edge we are turned along it from
 		-- Wall.Look seconds ahead, keeping our speed but for a share by how square on; dead straight in, we slow
@@ -1002,14 +1005,16 @@ local function hop(dt: number)
 		else
 			hoverVel = nil
 		end
-		local pushed = Vector3.zero
 		if hover > 0 and hoverVel then
 			velocity = velocity:Lerp(hoverVel, hover)
-			-- and A or D carry us sideways on top of it, by as much as the hover holds us (Jump.AirSide)
-			if j.AirSide > 0 and math.abs(sideKey) > 0.001 then
-				pushed = camRight * (sideKey * j.AirSide * hover)
-				velocity += pushed
-			end
+		end
+		-- and A or D carry us sideways on top of it (Jump.AirSide), coming in with the glide as the hover does, fish
+		-- locked or not (not in the dive's own hop or the fling)
+		local pushed = Vector3.zero
+		if j.AirSide > 0 and math.abs(sideKey) > 0.001 and not diving and not flung then
+			local glide = Ease.smoothstep(j.HoverFrom, j.HoverFrom + math.max(j.HoverEase, 0.01), t)
+			pushed = camRight * (sideKey * j.AirSide * glide)
+			velocity += pushed
 		end
 		local height = heightAt(t) + resumeHeight
 		if plungeDepth > 0 then
@@ -1211,23 +1216,35 @@ local function slowMo(dt: number)
 	end
 end
 
--- The view by the keys in the glide (Jump.AirFov*): W wider, S narrower, A or D a little wider, on a spring; back to
--- nothing at the pull-in and off the hop
+-- One of the keys' shares on its spring, settled to exactly nothing once it is there
+local function sprung(now: number, speed: number, goal: number, time: number, dt: number): (number, number)
+	if goal == 0 and math.abs(now) < 0.005 and math.abs(speed) < 0.05 then
+		return 0, 0
+	end
+	return Spring.number(now, goal, speed, math.max(time, 0.05), dt)
+end
+
+-- The camera by the keys in the glide: the view's width (Jump.AirFov*: W wider, S narrower, A or D a little wider), and
+-- with A or D its bank and its swing out the other way (Jump.AirCamRoll, AirCamSwing), each on a spring; back to nothing
+-- at the pull-in and off the hop
 local function airFov(dt: number)
 	local j = Config.Jump
-	local goal = 0
+	local goal, rollGoal, sideGoal = 0, 0, 0
 	if flying and not reeling and not asked then
 		local ahead = RideController.moveAhead()
-		goal = math.abs(RideController.moveVector().X) * j.AirFovSide
-			+ (if ahead > 0 then ahead * j.AirFovAhead else ahead * j.AirFovBack)
+		local x = RideController.moveVector().X
+		goal = math.abs(x) * j.AirFovSide + (if ahead > 0 then ahead * j.AirFovAhead else ahead * j.AirFovBack)
 		goal = math.clamp(goal, -j.AirFovMost, j.AirFovMost)
+		-- (D banks right as the body does into a right turn: a negative roll; and swings the camera left)
+		rollGoal = -x * math.rad(j.AirCamRoll)
+		sideGoal = -x * j.AirCamSwing
 	end
-	if goal == 0 and math.abs(fovAir) < 0.01 and math.abs(fovAirSpeed) < 0.05 then
-		fovAir, fovAirSpeed = 0, 0
-	else
-		fovAir, fovAirSpeed = Spring.number(fovAir, goal, fovAirSpeed, math.max(j.AirFovTime, 0.05), dt)
-	end
+	fovAir, fovAirSpeed = sprung(fovAir, fovAirSpeed, goal, j.AirFovTime, dt)
+	camRoll, camRollSpeed = sprung(camRoll, camRollSpeed, rollGoal, j.AirCamTime, dt)
+	camSide, camSideSpeed = sprung(camSide, camSideSpeed, sideGoal, j.AirCamTime, dt)
 	State.FovAir = fovAir
+	State.CamAirRoll = camRoll
+	State.CamAirSide = camSide
 end
 
 local function step(dt: number)

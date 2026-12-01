@@ -1944,7 +1944,10 @@ Config.Jump = {
 	-- pop, the glide eases from its own speed to the locked fish's, so it keeps its place before us. With no fish locked,
 	-- or only the fish just left, the glide keeps its own speed. Not on the dive's or the fling's own hop. The hook's reach still goes by the hop's
 	-- own speed, as the server counts it.
-	Hover = 1, -- how much of the locked fish's pace the glide takes (0: off, the glide's own speed as before)
+	-- (1 until 2026-12-01, feel reviews 1 and 3. The user, after playing the drift below: "the player still gets locked
+	-- onto fish and follows their speed way too much". The known cost: fish slide back under us again, and the pull-in
+	-- has further to go.)
+	Hover = 0.35, -- how much of the locked fish's pace the glide takes (0: off, the glide's own speed as before)
 	HoverFrom = 0.4, -- seconds after the press it starts (the pop is seen at full speed first),
 	HoverEase = 0.45, -- and takes this long to come in fully,
 	HoverFollow = 4, -- how quickly it follows the pace of a new fish when the lock moves (higher is quicker)
@@ -1963,11 +1966,14 @@ Config.Jump = {
 	-- Free in the glide (the user, 2026-12-01: "the player doesnt lock onto a fish as strong, they should have more
 	-- freedom in the air"). With the hover the glide keeps the locked fish's pace and track, so A and D turned the body
 	-- and stepped the lock but hardly moved us. Now A and D (or the stick) also carry us to the camera's left or right,
-	-- on top of the hover, by as much as the hover holds us (none in the pop, with no fish locked, or in the dive's own
-	-- hop: those steer as they always did). No key, no change. The lock still goes by the camera's look from where we
-	-- are, and the server checks the hook's reach from where we are, so a drift can't be refused for itself.
+	-- coming in with the glide as the hover does (Hover From and Ease), fish locked or not (not in the dive's own hop or
+	-- the fling: those steer as they always did). No key, no change. The lock still goes by the camera's look from where
+	-- we are, and the server checks the hook's reach from where we are, so a drift can't be refused for itself.
 	AirSide = 35, -- studs a second A or D at full press carries us sideways in the glide (0: off, as before)
 	AirSideEase = 5, -- how quickly it comes in and goes when the key is pressed and let go (higher is snappier)
+	-- And A and D turn us less in the hop (the user, after playing it: "the player character turns too much"): on a fish
+	-- they point Ride.KeyAngle (90) off the camera's look, so in the air the body swung side-on. Not in the dive's hop.
+	AirKeyAngle = 25, -- degrees off the camera's look A and D point in the hop (Ride.KeyAngle's 90 until 2026-12-01)
 	GrabFullSpeed = 190, -- (only where the leaving speed isn't known) (120 until 2026-11-17: less bunching: every fish is 1.6 times faster now, so the hop's reach was nearly always at its longest; this puts it back to what it was for a fish of its kind); the speed across the water, studs a second, that gives the whole GrabRange (180 while the hop left at twice the fish's speed)
 	AckTime = 1, -- seconds to wait for the server's word on a landing before going back to the hop
 	RefusedTime = 0.6, -- a fish the server refused, or that was lost, can't be locked again for this long
@@ -2021,6 +2027,13 @@ Config.Jump = {
 	AirFovSide = 2, -- degrees wider with A or D
 	AirFovMost = 5, -- never more than this either way, degrees (W with A or D: 6, held to 5)
 	AirFovTime = 0.3, -- seconds it takes to come in or go (a spring)
+	-- And the camera moves with A and D in the glide (the user, after playing it: "not enough cinematic camera movement
+	-- on the player side"): it banks into the drift and swings out the other way, so we slide across the picture and it
+	-- catches up when we let go. It never turns the look (the lock goes by it). Its own shares (State.CamAirRoll,
+	-- CamAirSide), on the same spring and gating as the view's width.
+	AirCamRoll = 6, -- degrees the camera banks with A or D at full press (0: none)
+	AirCamSwing = 5, -- studs it swings out the other way (0: none)
+	AirCamTime = 0.4, -- seconds both take to come in or go (a spring)
 	SlowSaturation = -0.22, -- the colours (0: as they are; -1: grey)
 	SlowContrast = 0.08,
 	SlowTint = rgb(225, 240, 255), -- a faint cold tint (white: none)
