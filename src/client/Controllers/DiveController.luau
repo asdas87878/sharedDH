@@ -84,13 +84,17 @@ local ownParams = RaycastParams.new()
 ownParams.FilterType = Enum.RaycastFilterType.Exclude
 ownParams.RespectCanCollide = true
 ownParams.IgnoreWater = true
+local ownFor: Instance? = nil -- the character the filter was last set for (set again only when it changes)
 local function ownRays(): RaycastParams
-	local skip: { Instance } = { camera }
 	local character = State.Player.Character
-	if character then
-		table.insert(skip, character)
+	if character ~= ownFor then
+		ownFor = character
+		local skip: { Instance } = { camera }
+		if character then
+			table.insert(skip, character)
+		end
+		ownParams.FilterDescendantsInstances = skip
 	end
-	ownParams.FilterDescendantsInstances = skip
 	return ownParams
 end
 

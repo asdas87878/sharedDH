@@ -66,13 +66,21 @@ function PhoneController.Start()
 		spare(effect)
 	end
 	Lighting.ChildAdded:Connect(spare)
-	-- the wild fish's streaks (Phone.Wakes)
-	if Config.Phone.Wakes == 0 then
+	-- the wild fish's streaks (Phone.Wakes) and a variant's sparkles (Phone.Sparkles)
+	if Config.Phone.Wakes == 0 or Config.Phone.Sparkles < 1 then
 		task.spawn(function()
 			local fish = workspace:WaitForChild("Fish")
 			local function quiet(thing: Instance)
-				if thing:IsA("Trail") and thing.Name == "Wake" then
+				if thing:IsA("Trail") and thing.Name == "Wake" and Config.Phone.Wakes == 0 then
 					thing.Enabled = false
+				elseif
+					thing:IsA("ParticleEmitter")
+					and thing.Name == "VariantSparkle"
+					and Config.Phone.Sparkles < 1
+					and not thing:GetAttribute("PhoneRate")
+				then
+					thing:SetAttribute("PhoneRate", true)
+					thing.Rate *= Config.Phone.Sparkles
 				end
 			end
 			for _, thing in fish:GetDescendants() do

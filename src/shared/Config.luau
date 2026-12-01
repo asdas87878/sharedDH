@@ -984,6 +984,10 @@ Config.Phone = {
 	Effects = 0, -- 1: the glow, the sun's rays and the blur stay on
 	Outline = 4, -- black copies that make a fish picture's outline (a PC: 8; each is the fish drawn again)
 	HopLook = 1, -- 1: dragging the thumb that pressed HOP turns the camera too
+	AnimFar = 260, -- a wild fish is moved (its joints) only within this many studs of the camera (a PC: 450)
+	AnimNear = 90, -- and every second frame past this, every third past twice this (a PC: 150)
+	TankSee = 160, -- a tank's fish swim (their joints) only within this many studs (a PC: Aquarium.SeeFrom)
+	Sparkles = 0.5, -- a Gold, Silver or Rainbow fish's sparkles come at this share of their rate (1: as on a PC)
 	Wakes = 0, -- 1: the wild fish's white streaks (Config.Wake) stay on; 0: off on a phone (2026-12-01, the lag hunt: one camera-facing trail a fish)
 }
 

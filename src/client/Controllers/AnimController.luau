@@ -59,6 +59,10 @@ local RideStyles = require(game:GetService("ReplicatedStorage").Shared.RideStyle
 local State = require(script.Parent.Parent.Lib.State)
 local JumpController = require(script.Parent.JumpController)
 local RideController = require(script.Parent.RideController)
+local PhoneController = require(script.Parent.PhoneController)
+
+-- On a phone (Config.Phone.On): fish are moved only nearer (Phone.AnimFar) and the far steps begin sooner (Phone.AnimNear)
+local phone = Config.Phone.On ~= 0 and PhoneController.isPhone()
 
 local AnimController = {}
 
@@ -379,7 +383,11 @@ end
 -- behind the camera (with its own length of grace); and a far one only every second frame (past 150 studs) or third
 -- (past 300), which its own clock makes up for. The fish we ride is always moved.
 local function due(model: Model, j: FishJoints?, offset: Vector3, away: number, look: Vector3): boolean
-	if away >= 450 then
+	local far, near = 450, 150
+	if phone then
+		far, near = Config.Phone.AnimFar, Config.Phone.AnimNear
+	end
+	if away >= far then
 		return false
 	end
 	if model == State.Fish or (j and j.land and j.land.rider == State.Player.UserId) then
@@ -389,7 +397,7 @@ local function due(model: Model, j: FishJoints?, offset: Vector3, away: number, 
 		return false
 	end
 	if j then
-		local every = if away > 300 then 3 elseif away > 150 then 2 else 1
+		local every = if away > near * 2 then 3 elseif away > near then 2 else 1
 		j.turn = (j.turn + 1) % every
 		return j.turn == 0
 	end

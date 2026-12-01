@@ -39,6 +39,7 @@ local State = require(script.Parent.Parent.Lib.State)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local TankPanel = require(script.Parent.Parent.UI.TankPanel)
 local RideController = require(script.Parent.RideController)
+local PhoneController = require(script.Parent.PhoneController)
 
 local TankRideController = {}
 
@@ -180,6 +181,10 @@ local function animate()
 	local a = Config.Animation
 	local eye = camera.CFrame.Position
 	local far = Config.Aquarium.SeeFrom
+	if Config.Phone.On ~= 0 and PhoneController.isPhone() then
+		far = math.min(far, Config.Phone.TankSee) -- (a phone moves only the tanks near it)
+	end
+	local look = camera.CFrame.LookVector
 	local now = os.clock()
 	local ridden = if riding then riding.Fish else nil
 	for model in tracked do
@@ -191,7 +196,12 @@ local function animate()
 			retryAt[model] = nil
 			continue
 		end
-		if not root or (root.Position - eye).Magnitude > far then
+		if not root then
+			continue
+		end
+		-- (too far, or behind the camera with a fish's length of grace: not moved; the fish we ride always is)
+		local offset = root.Position - eye
+		if model ~= ridden and (offset.Magnitude > far or offset:Dot(look) < -20) then
 			continue
 		end
 		local s = swims[model]

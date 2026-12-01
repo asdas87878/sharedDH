@@ -241,6 +241,11 @@ local function underTrainer(hit: Instance): boolean
 	return hit:FindFirstAncestor("TrainerRide") ~= nil or hit:FindFirstAncestor("TrainerSpring") ~= nil
 end
 
+-- The players' bodies and the ray's filter, built again only a few times a second (not each frame: the lag hunt,
+-- 2026-12-01)
+local roots: { { Root: BasePart, Humanoid: Humanoid } } = {}
+local rootsAt = -math.huge
+
 local function watchAll()
 	local g = Config.GroundFx
 	local camera = workspace.CurrentCamera
@@ -248,28 +253,34 @@ local function watchAll()
 		return
 	end
 	local eye = camera.CFrame.Position
-	local skip: { Instance } = { camera }
-	local fish = workspace:FindFirstChild("Fish")
-	if fish then
-		table.insert(skip, fish)
-	end
-	local roots: { { Root: BasePart, Humanoid: Humanoid } } = {}
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		if character then
-			table.insert(skip, character)
-			local root = character:FindFirstChild("HumanoidRootPart")
-			local humanoid = character:FindFirstChildOfClass("Humanoid")
-			if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
-				table.insert(roots, { Root = root, Humanoid = humanoid })
+	if os.clock() - rootsAt >= 0.25 then
+		rootsAt = os.clock()
+		local skip: { Instance } = { camera }
+		local fish = workspace:FindFirstChild("Fish")
+		if fish then
+			table.insert(skip, fish)
+		end
+		table.clear(roots)
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			if character then
+				table.insert(skip, character)
+				local root = character:FindFirstChild("HumanoidRootPart")
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				if root and root:IsA("BasePart") and humanoid then
+					table.insert(roots, { Root = root, Humanoid = humanoid })
+				end
 			end
 		end
+		params.FilterDescendantsInstances = skip
 	end
-	params.FilterDescendantsInstances = skip
 	local surface = Config.Depth.SurfaceY
 	local now = os.clock()
 	for _, it in roots do
 		local root = it.Root
+		if it.Humanoid.Health <= 0 or not root.Parent then
+			continue
+		end
 		local at = root.Position
 		if (at - eye).Magnitude > g.Range then
 			watches[root] = nil
