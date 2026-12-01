@@ -122,6 +122,7 @@ type Rider = {
 	HomeCF: CFrame?, -- where toDock put it
 	Rode: boolean, -- we have sat on a fish since we last left the dock (the dive-in, Config.Dive: until then no send-back to the dock and no drowning for a miss)
 	DiveHop: boolean, -- this hop is one from floating before the first ride of the dive: forgiven if it lands on nothing
+	RefusedAt: number, -- os.clock() a granted grab or its landing was last refused or given up (Jump.RefuseForgive)
 	CrashCheckAt: number, -- os.clock() of the next look for something in the fish's way
 	CrashReadyAt: number, -- and before this a crash or a smashed prop costs nothing
 	Nosed: boolean, -- the fish's nose is up against something solid (so it is counted once)
@@ -1210,6 +1211,13 @@ local function miss(r: Rider)
 	-- ride of the dive, costs nothing when it lands on nothing)
 	local forgiven = r.DiveHop and Config.Dive.ForgiveMiss > 0
 	r.DiveHop = false
+	-- (a miss just after a refused landing (the server saw a laggy rider short of a fast fish) or a grab the rider's
+	-- machine gave up on: the hop's own window was often spent by then, so it was a drown while sitting on the fish.
+	-- Left floating instead: the lag hunt, 2026-12-01)
+	local refused = Config.Jump.RefuseForgive > 0 and os.clock() - r.RefusedAt < Config.Jump.RefuseForgive
+	if refused then
+		forgiven = true
+	end
 	if noFail(r) or forgiven then
 		-- the sandbox: left floating, to jump again
 		setState(r, "Free")
@@ -1311,6 +1319,7 @@ local function landing(r: Rider, target: any)
 		if r.Grab then
 			FishService.unreserve(r.Grab, r.Player)
 			r.Grab = nil
+			r.RefusedAt = os.clock()
 		end
 		return deny(r, "Grab", "Target", target)
 	end
@@ -1346,6 +1355,7 @@ local function landing(r: Rider, target: any)
 					if not mount(r, w, true) then
 						FishService.unreserve(w, r.Player)
 						r.Grab = nil
+						r.RefusedAt = os.clock()
 						deny(r, "Grab", "Target", target)
 					end
 					return
@@ -1358,6 +1368,7 @@ local function landing(r: Rider, target: any)
 			-- THE FISH" while sitting on the fish, which a slow connection on a fast fish could reach)
 			FishService.unreserve(w, r.Player)
 			r.Grab = nil
+			r.RefusedAt = os.clock()
 			deny(r, "Grab", "Range", target)
 		end)
 		return
@@ -1365,6 +1376,7 @@ local function landing(r: Rider, target: any)
 	if not mount(r, w, true) then
 		FishService.unreserve(w, r.Player)
 		r.Grab = nil
+		r.RefusedAt = os.clock()
 		deny(r, "Grab", "Target", target)
 	end
 end
@@ -2034,6 +2046,7 @@ local function onPlayer(player: Player)
 		SurfacedAt = nil,
 		Rode = false,
 		DiveHop = false,
+		RefusedAt = -math.huge,
 		CrashCheckAt = 0,
 		CrashReadyAt = 0,
 		Nosed = false,
@@ -2207,6 +2220,12 @@ function equipAsk(r: Rider, action: string)
 		end
 		return
 	end
+	-- (in the deposit lesson their catch is for the tank: made the ride fish, it left the tank nothing to take, and
+	-- the lesson nothing to point at. Config.Lesson.HoldCatch; the lag hunt, 2026-12-01)
+	if Config.Lesson.HoldCatch ~= 0 and r.Player:GetAttribute("Lesson") == "Deposit" then
+		deny(r, "Equip", "Lesson")
+		return
+	end
 	local held = if RideService.HeldOf then RideService.HeldOf(r.Player) else nil
 	if held then
 		if not table.find(r.Carried, held) then
@@ -2267,6 +2286,7 @@ function RideService.Init()
 			if r.State == "Jumping" and r.Grab then
 				FishService.unreserve(r.Grab, r.Player)
 				r.Grab = nil
+				r.RefusedAt = os.clock()
 			end
 		elseif action == "SandboxSit" then
 			-- the sandbox's reset: the player's machine has put the character on the saddle of the fish we kept
@@ -2722,7 +2742,11 @@ function RideService.Start()
 	end
 	RunService.Heartbeat:Connect(function(dt)
 		for _, r in riders do
-			tick(r, dt)
+			-- (one rider's error never stops the others' ticks: the lag hunt, 2026-12-01)
+			local ok, problem = pcall(tick, r, dt)
+			if not ok then
+				warn("[RideService] a rider's tick failed: " .. tostring(problem))
+			end
 		end
 	end)
 end

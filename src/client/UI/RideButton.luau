@@ -113,7 +113,10 @@ function RideButton.wanted(touch: boolean): string?
 	end
 	if player:GetAttribute("LandMounted") == true then
 		return "HOP OFF"
-	elseif player:GetAttribute("HeldFish") ~= nil or type(player:GetAttribute("EquippedFish")) == "string" then
+	elseif
+		(player:GetAttribute("HeldFish") ~= nil or type(player:GetAttribute("EquippedFish")) == "string")
+		and not (Config.Lesson.HoldCatch ~= 0 and player:GetAttribute("Lesson") == "Deposit")
+	then
 		return "RIDE FISH"
 	end
 	return nil

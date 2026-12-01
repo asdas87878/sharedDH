@@ -598,18 +598,25 @@ function LessonService.Start()
 		task.wait(0.5)
 		local now = os.clock()
 		for player, r in records do
-			-- (coins, catches and prices change all the time: what can be done now is looked at again)
-			offer(player, r)
-			if r.HoldEnd > 0 then
-				if not holding(player) then
-					setHold(player, r, 0)
-				elseif
-					(r.State == "Free" or r.State == "Jumping")
-					and now - r.PutAt >= Config.Lesson.PutEvery
-					and r.Put < Config.Lesson.PutMost
-				then
-					ensureFish(player, r)
+			-- (each in a pcall: one error here once ended this loop for the server's life, and with it every
+			-- first-fish hold's letting go and every lesson tip)
+			local ok, problem = pcall(function()
+				-- (coins, catches and prices change all the time: what can be done now is looked at again)
+				offer(player, r)
+				if r.HoldEnd > 0 then
+					if not holding(player) then
+						setHold(player, r, 0)
+					elseif
+						(r.State == "Free" or r.State == "Jumping")
+						and now - r.PutAt >= Config.Lesson.PutEvery
+						and r.Put < Config.Lesson.PutMost
+					then
+						ensureFish(player, r)
+					end
 				end
+			end)
+			if not ok then
+				warn("[Lesson] " .. tostring(problem))
 			end
 		end
 	end

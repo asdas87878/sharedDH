@@ -1966,6 +1966,7 @@ Config.Jump = {
 	-- The second hook (Hugo, 2026-11-12: "sometimes when you jump onto a fish you are instantly hooked onto ANOTHER
 	-- fish"; the cause and the measurements are in docs/design/riding-feel.md, "The second hook").
 	RehookGuard = 0.45, -- after a pull-in that was refused or lost, the hands-off pull-in (AutoGrab) waits this long before it may take another fish; a press still grabs at once
+	RefuseForgive = 1.5, -- a miss this soon after a refused landing or a given-up grab leaves the rider floating, not drowned (0: drowned, as before 2026-12-01)
 	LandWait = 0.5, -- the server gives a landing this long to be seen arriving at the fish before it refuses it (it sees the rider a moment late, most of all after a fast pull-in)
 	HopGuard = 0.25, -- Space pressed again DURING a pull-in starts a run of presses that can't hop you off the fish you land on; the run ends at the first gap this long between presses. A hop made on purpose (no press in the pull-in) is untouched. 0: off
 	MashMost = 1.5, -- and such a run never holds the hop back longer than this after the landing
@@ -3175,6 +3176,7 @@ Config.Lesson = {
 	-- the goal after the first deposit
 	Goal = "Lionfish", -- ride the seahorse until this fish could be held (or until they get off it), then dive again: over
 	GoalLand = 2, -- the first of this land's own fish made theirs after that is counted
+	HoldCatch = 1, -- 1: in the deposit lesson no fish can be made the ride fish (RIDE FISH hidden, Q refused): it is for the tank (2026-12-01)
 	Count = 1, -- 1: each step reached is counted with Roblox's onboarding funnel (in Studio: printed)
 }
 

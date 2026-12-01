@@ -797,7 +797,15 @@ local function step(player: Player, sub: Sub, trip: SubTrip.Trip)
 		local flat = Vector3.new(way.X, 0, way.Z)
 		local right = if flat.Magnitude > 0.1 then flat.Unit:Cross(Vector3.yAxis) else Vector3.xAxis
 		local at = SubTrip.at(trip, d) - way * 40 + right * c.FishSide
-		local w = if ride then FishService.spawnFor(ride.Id, ride.Variant, ride.Size, at, way, player) else nil
+		local w = nil
+		if ride then
+			local ok, made = pcall(FishService.spawnFor, ride.Id, ride.Variant, ride.Size, at, way, player)
+			if ok then
+				w = made
+			else
+				warn("[SubService] the trip's fish could not be made: " .. tostring(made))
+			end
+		end
 		if w then
 			sub.Held = w
 			Net.Ride:FireClient(player, "SubFish", w.Model)
@@ -988,7 +996,11 @@ function SubService.Start()
 		for player, sub in subs do
 			local trip = sub.Trip
 			if trip then
-				step(player, sub, trip)
+				-- (one player's error never stops the others' trips)
+				local ok, problem = pcall(step, player, sub, trip)
+				if not ok then
+					warn("[SubService] a trip step failed: " .. tostring(problem))
+				end
 			end
 		end
 	end)
