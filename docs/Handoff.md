@@ -18,8 +18,7 @@ Code on main, not live yet: publish to get it in the game. The funnel's weakest 
 - **When it doesn't show:** with a full tank (the fish would only be stored) or with no plot.
 - **First catch bonus:** a new player's first deposit pays +$100 (the first aura's price), once an account.
   - A gold sticker on the card says so. The coins fly to the coin counter, and a green note reads "FIRST CATCH BONUS!
-    +$100", with no direction: the lesson points at the seahorse next. Whether it should point at the Auras stall
-    instead is the user's call.
+    +$100", with no direction: the lesson points at the seahorse next, the user's choice ("Seahorse (as now)").
   - It is kept in the save as LessonService's `Bonus`. It is also set at join for anyone with tank fish or a finished
     lesson, so existing players never get it.
 

@@ -5,6 +5,7 @@ written down.
 
 | Date | Decision | Detail |
 |---|---|---|
+| 2026-12-01 | **The deposit card is in (`Config.Deposit`), and after the first deposit the next step is the seahorse.** The card was the user's pick from the funnel proposals. "Seahorse (as now)": the user, so the first-catch bonus note gives the amount only and the lesson points at the seahorse (not the Auras stall). | [Handoff](Handoff.md), [funnel](design/funnel-2026-12-01.md) |
 | 2026-11-30 | **Ride a Fish gets an analytics viewer, and Claude reads the game's analytics.** "make a ride a fish game analytics viewer, how can i hook you up to game analytics for ride a fish aswell": the user. Way: Roblox's Open Cloud Analytics API with a read-only key from the game's owner (Hugo's account), the game's events through AnalyticsService. | [analytics](design/analytics.md) |
 | 2026-11-29 | **The pack lineup, in this order: Great White 49, Xiphactinus 79, Kraken 149, Devourer 199 Robux**, the concept's rewards, bonus fish Normal and plain, the Great White's product and rewards unchanged, the new ones hidden until set up: Hugo (NULLROOM integrate-pa). | [starter packs](design/starter-packs.md) |
 | 2026-11-25 | Hugo chose version A for the 3D auras (“use A for auras”). | [A and the riding comparison](design/auras.md) |
