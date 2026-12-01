@@ -415,6 +415,7 @@ def check():
     note("prices " + json.dumps(p))
     cmd("zero")
     cmd("coins", str(p["Aura"] - 40))  # (the tank earns a few coins a second meanwhile)
+    time.sleep(1.2)  # (LessonService looks again every 0.5 s: a tip offered at the sale's coins is taken back then)
     s = cmd("state")
     expect("Aura not offered a coin short", s.get("LessonTip") != "Aura", str(s.get("LessonTip")))
     cmd("coins", "40")
