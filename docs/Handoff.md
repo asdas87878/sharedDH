@@ -3,6 +3,32 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-01 · Lag and money-bug fixes (not published)
+
+Code on main, not live yet: publish to get it in the game.
+
+**Lag** (from a full search of the server and client loops):
+- `FishService`: a parked fish only goes once it is `Spawn.ParkSlack` (100) studs past the wake radius, so fish no longer
+  wake and park over and over at the edge (each wake re-sends the whole model). At most `Spawn.WakeMost` (10) fish wake
+  per top-up.
+- Fish swim updates replicate less: `Pace.SendEvery` 0.5 -> 1 s, `Pace.SendTurn` 0.017 -> 0.035.
+- Phones: `Phone.Wakes = 0` turns off the Wake trail on wild fish.
+
+**Money bugs:**
+- Robux upgrade receipt: only the level it was bought for goes up. A late or repeated receipt pays that level's cash
+  price instead of giving a free extra level (`PurchaseService.giveUpgrade`).
+- Game passes: `PromptGamePassPurchaseFinished` is checked with `UserOwnsGamePassAsync` before the pass is given.
+- Once-packs: a held prompt with no end time is no longer restored on rejoin, where it blocked that pack for good. A
+  late receipt is still given.
+- Offline Claim x3: a hold whose time ran out no longer blocks Redeem. A late receipt for it becomes a credit.
+
+Checked: StyLua, selene (0 errors), a Studio play on this PC with no errors from our scripts. Studio warns of an
+infinite wait on `Shared:WaitForChild("Pose")`. Nothing in `src/` or any branch asks for Pose, so the call is in
+something in the place itself.
+
+Still open from the lag search: every fish is steered every frame on the server; giveWay is O(n^2); the client
+animates every joint; Endless stretch models are never released; tags move every frame; `Lock.pick` scans at 20 Hz.
+
 ## 2026-12-01 · v27 published and verified live
 
 Published the existing Ride a Fish start place `94178868733665` in universe `10778557502` at 10:18:34 UTC.

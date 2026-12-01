@@ -167,7 +167,9 @@ function PackService.restore(player: Player, kept: any): boolean
 				and pending.Opened == true
 				and type(pending.Token) == "string"
 				and (pending.Id == nil or type(pending.Id) == "number")
-				and (pending.Ends == nil or (type(pending.Ends) == "number" and pending.Ends > os.time()))
+				-- (a hold with no end is not brought back: it would block that pack for good after a rejoin)
+				and type(pending.Ends) == "number"
+				and pending.Ends > os.time()
 				and PackService.reserve(player, key, pending.Token, pending.Id, pending.Ends)
 			then
 				PackService.promptOpened(player, key, pending.Token)

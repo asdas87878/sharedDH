@@ -254,6 +254,11 @@ local function ask(player: Player, what: any)
 		return
 	end
 	away.AskedAt = now
+	if what == "Redeem" and away.HoldId and now >= away.HeldUntil then
+		-- a Claim x3 hold whose time ran out (its prompt left open, or a rejoin) no longer blocks a credit: a receipt
+		-- that still comes for it finds no hold and becomes a credit (OfflineService.triple)
+		letGo(away)
+	end
 	if what == "Triple" then
 		hold(player, away, now)
 		return

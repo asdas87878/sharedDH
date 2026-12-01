@@ -984,6 +984,7 @@ Config.Phone = {
 	Effects = 0, -- 1: the glow, the sun's rays and the blur stay on
 	Outline = 4, -- black copies that make a fish picture's outline (a PC: 8; each is the fish drawn again)
 	HopLook = 1, -- 1: dragging the thumb that pressed HOP turns the camera too
+	Wakes = 0, -- 1: the wild fish's white streaks (Config.Wake) stay on; 0: off on a phone (2026-12-01, the lag hunt: one camera-facing trail a fish)
 }
 
 -- The boost a pack starts for the whole server (PackService; docs/design/starter-packs.md)
@@ -2384,6 +2385,8 @@ Config.Pace = {
 	LandBlend = 240, -- the pace changes from one land's to the next over this many studs, half each side of the border
 	Own = 0, -- each fish is this much faster or slower than its kind, either way (0.06 until 2026-11-16: any difference inside a layer bunches it)
 	Ease = 2.6, -- how fast a fish's share of its speed changes, a second (a burst comes on in about a third of a second)
+	SendEvery = 1, -- and sent again after this long whatever, seconds (0.5 until 2026-12-01, the lag hunt)
+	SendTurn = 0.035, -- or when its way has turned this much (0.017, about a degree, until 2026-12-01; 0.035 is two)
 	Send = 1.5, -- a wild fish's speed is sent to the clients again when it has changed this much, studs a second (0.5 before: bursts and lurches would send far more often)
 	CruiseSurge = 0.1, -- a fish of the herd swims this much faster and slower than the herd's pace, either way, in a slow beat of its own: it never gains or loses ground, so the layer does not bunch, but no two fish go at quite one speed (0: every fish of the herd at exactly one pace, as from the morning of 2026-11-16, which the user found looked wrong)
 	CruiseBeat = 5, -- seconds a surge and its easing take, about (each fish's own is 0.7 to 1.3 of it)
@@ -3619,6 +3622,8 @@ Config.Spawn = {
 	-- (the same day, the user: some fish to the sides. 400. A rider in the middle still has every fish inside the hook.)
 	BandMax = 400,
 	StreamRadius = 700, -- fish further than this from every player are parked (out of Workspace, not simulated)
+	ParkSlack = 100, -- and one in the water is parked only this much further out, so a fish at the edge is not sent again and again (2026-12-01, the lag hunt: 0 as before)
+	WakeMost = 10, -- at most this many parked fish come back into the water each top-up, the rest the next (0: no limit, as before); each one is sent whole to every player
 	AppearClear = 160, -- a new fish is put this far from every player when its slice of the lane has such a place
 	-- No fish out of nothing (2026-11-16; measured: 56 new fish within 500 studs of a rider in 58 seconds, the nearest
 	-- 76 studs away). The whole sea swims on now, in sight or not, so a stretch near a player is filled by the fish

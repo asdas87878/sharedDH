@@ -82,7 +82,8 @@ local function giveUpgrade(kind: string, player: Player, level: number, productI
 	if now == nil or row == nil or AquariumService.stageOf(player) == nil then
 		return false
 	end
-	local given = if now < #u.Rows()
+	-- only the level it was bought for goes up: a late or repeated receipt (already that level) pays its cash price
+	local given = if now < #u.Rows() and level == now + 1
 		then u.Up(player) ~= nil
 		else AquariumService.give(player, row.CoinFallback or row.Price) == true
 	if given then
@@ -433,8 +434,12 @@ function PurchaseService.Start()
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, id: number, bought: boolean)
 		local offer = Products.byId(id, "Pass")
 		if bought and offer and offer.Gives then
-			PackService.pass(player, offer.Gives)
-			remote:FireClient(player, "Got", offer.Key, 0)
+			-- the client can fire this event: ask Roblox whether the pass is really owned before giving it
+			local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, id)
+			if ok and owns and player.Parent then
+				PackService.pass(player, offer.Gives)
+				remote:FireClient(player, "Got", offer.Key, 0)
+			end
 		end
 	end)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number, id: number, bought: boolean)

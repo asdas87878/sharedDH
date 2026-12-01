@@ -66,6 +66,21 @@ function PhoneController.Start()
 		spare(effect)
 	end
 	Lighting.ChildAdded:Connect(spare)
+	-- the wild fish's streaks (Phone.Wakes)
+	if Config.Phone.Wakes == 0 then
+		task.spawn(function()
+			local fish = workspace:WaitForChild("Fish")
+			local function quiet(thing: Instance)
+				if thing:IsA("Trail") and thing.Name == "Wake" then
+					thing.Enabled = false
+				end
+			end
+			for _, thing in fish:GetDescendants() do
+				quiet(thing)
+			end
+			fish.DescendantAdded:Connect(quiet)
+		end)
+	end
 end
 
 return PhoneController

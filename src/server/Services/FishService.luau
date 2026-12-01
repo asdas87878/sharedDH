@@ -1311,6 +1311,7 @@ local function topUp(limit: number, anywhere: boolean?)
 		end
 	end
 	local per, total = count()
+	local wokeNow = 0 -- fish woken this top-up (Spawn.WakeMost)
 	-- the fish of earlier lands in each slice (Spawn.StrayMost: too many of those out of sight go, below)
 	local strays: { [number]: number } = {}
 	if sp.StrayMost < 1 then
@@ -1371,12 +1372,13 @@ local function topUp(limit: number, anywhere: boolean?)
 				-- (the nearest player along the stream first: working out where it is in the water costs more)
 				if not alongClear(w.S, w.S, sp.StreamRadius * 1.5) then
 					local at = streamPoint(w)
-					if nearAPlayer(at, sp.StreamRadius) then
+					if nearAPlayer(at, sp.StreamRadius) and (sp.WakeMost <= 0 or wokeNow < sp.WakeMost) then
+						wokeNow += 1
 						wokenCount += 1
 						wake(w, at)
 					end
 				end
-			elseif not nearAPlayer(w.Root.Position, sp.StreamRadius) then
+			elseif not nearAPlayer(w.Root.Position, sp.StreamRadius + sp.ParkSlack) then
 				park(w, true)
 			end
 		end
@@ -1806,9 +1808,9 @@ local function steer(w: Wild, dt: number)
 	-- (both replicate to every client: written when the way has turned about a degree or the speed has changed half a
 	-- stud a second, and twice a second whatever, in case a rider's machine left them at something else)
 	if
-		now - w.SentAt > 0.5
+		now - w.SentAt > Config.Pace.SendEvery
 		or math.abs(speed - w.SentSpeed) > Config.Pace.Send
-		or (w.Dir - w.SentDir).Magnitude > 0.017
+		or (w.Dir - w.SentDir).Magnitude > Config.Pace.SendTurn
 	then
 		w.SentAt = now
 		w.SentDir = w.Dir
