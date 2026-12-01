@@ -19,7 +19,7 @@ too much". Checked by script in Studio; **not played by hand**.
   the drift and swings 5 studs out to the other side, on a 0.4 s spring, back to level at the touch
   (`Jump.AirCamRoll`, `AirCamSwing`, `AirCamTime`; `State.CamAirRoll`, `CamAirSide`). The FOV from round 1 is as it was.
 
-**Dials:** the five above are in the sandbox's panel (N) with `Hover`. Back to round 1: `Hover` 1, `AirKeyAngle` 90,
+**Dials:** `Hover`, `AirKeyAngle`, `AirCamRoll` and `AirCamSwing` are in the sandbox's panel (N). Back to round 1: `Hover` 1, `AirKeyAngle` 90,
 `AirCamRoll` and `AirCamSwing` 0.
 
 **Checked (Studio, land 1, about 15 fps, three Plays, one hop per run; hops whose dive missed its fish left out):**
