@@ -40,6 +40,10 @@ local LogService = game:GetService("LogService")
 local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
 local RideService = require(Services:WaitForChild("RideService"))
 local AquariumService = require(Services:WaitForChild("AquariumService"))
+-- (what training is multiplied by: the aura, the server's boost and the Double Oxygen pass, which Hugo's test account
+-- owns; TrainService's gain)
+local AuraService = require(Services:WaitForChild("AuraService"))
+local PackService = require(Services:WaitForChild("PackService"))
 local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local RideStyles = require(RS:WaitForChild("Shared"):WaitForChild("RideStyles"))
 local report = Instance.new("RemoteEvent")
@@ -136,7 +140,9 @@ local function answer(player, what, arg)
 			rider = ride and ride:GetAttribute("Rider"),
 			welded = body ~= nil and body:FindFirstChild("TrainerWeld") ~= nil,
 			coins = AquariumService.coinsOf(player),
-			each = row.Oxygen,
+			each = math.floor(row.Oxygen * AuraService.multOf(player) * PackService.oxygenMult(player) + 0.5),
+			base = row.Oxygen,
+			every = Config.Train.Every or 1, -- (the Oxygen comes in beats of this part of a second)
 			nextPrice = Config.Train.Levels[math.min(level + 1, #Config.Train.Levels)].Price,
 			free = Config.Train.Free,
 			root = root and v3(root.Position),
@@ -294,6 +300,10 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 '''
+
+
+# the random x2 and x4 beats (Config.Train.Bonus, 14% more on average) can lift five seconds' gain past one a second
+BONUS = 1.4
 
 
 def run(args, timeout=180):
@@ -511,7 +521,7 @@ def check(baseline, nomodels):
     took = time.time() - t0
     gained, each = (b["max"] or 0) - (a["max"] or 0), a["each"]
     ticks = gained / each if each else 0
-    expect(f"seated: +{each} Oxygen once a second", b.get("training") and gained % each == 0 and took - 1.6 <= ticks <= took + 0.6,
+    expect(f"seated: +{each} Oxygen once a second", b.get("training") and gained % (each * (a.get("every") or 1)) == 0 and took - 1.6 <= ticks <= (took + 0.6) * BONUS,
            f"{a['max']} to {b['max']} in {took:.1f} s: {ticks:g} ticks of {each}")
     do("off")
     s = until(lambda s: not s.get("onRide"), 5)
@@ -561,7 +571,7 @@ def check(baseline, nomodels):
         took = time.time() - t0
         gained, each = (b["max"] or 0) - (a["max"] or 0), a["each"]
         ticks = gained / each if each else 0
-        expect(f"level 12 seats and gives +{each} once a second", s.get("onRide") and a["level"] == 12 and gained % each == 0 and took - 1.6 <= ticks <= took + 0.6,
+        expect(f"level 12 seats and gives +{each} once a second", s.get("onRide") and a["level"] == 12 and gained % (each * (a.get("every") or 1)) == 0 and took - 1.6 <= ticks <= (took + 0.6) * BONUS,
                f"{a['max']} to {b['max']} in {took:.1f} s: {ticks:g} ticks")
         do("off")
         until(lambda s: not s.get("onRide"), 5)

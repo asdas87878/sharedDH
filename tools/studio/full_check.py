@@ -48,6 +48,10 @@ local LogService = game:GetService("LogService")
 local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):WaitForChild("Services")
 local RideService = require(Services:WaitForChild("RideService"))
 local AquariumService = require(Services:WaitForChild("AquariumService"))
+-- (what training is multiplied by: the aura, the server's boost and the Double Oxygen pass, which Hugo's test account
+-- owns; TrainService's gain)
+local AuraService = require(Services:WaitForChild("AuraService"))
+local PackService = require(Services:WaitForChild("PackService"))
 local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local RideStyles = require(RS:WaitForChild("Shared"):WaitForChild("RideStyles"))
 local report = Instance.new("RemoteEvent")
@@ -98,7 +102,8 @@ local function answer(player, what, arg)
 			training = player:GetAttribute("Training"),
 			onRide = player:GetAttribute("TrainerRide"),
 			welded = body ~= nil and body:FindFirstChild("TrainerWeld") ~= nil,
-			each = row.Oxygen,
+			each = math.floor(row.Oxygen * AuraService.multOf(player) * PackService.oxygenMult(player) + 0.5),
+			every = Config.Train.Every or 1, -- (the Oxygen comes in beats of this part of a second)
 			phase = player:GetAttribute("SubPhase"),
 			equip = player:GetAttribute("SubEquip"),
 			dest = player:GetAttribute("SubDest"),
@@ -447,6 +452,10 @@ return tostring(UserInputService.MouseBehavior) .. " " .. tostring(workspace.Cur
 '''
 
 
+# the random x2 and x4 beats (Config.Train.Bonus, 14% more on average) can lift five seconds' gain past one a second
+BONUS = 1.4
+
+
 def run(args, timeout=180):
     r = subprocess.run(["node", RUN, *args], capture_output=True, text=True, timeout=timeout)
     return (r.stdout + r.stderr).strip()
@@ -704,7 +713,7 @@ def checks():
     each = a["each"]
     gained = (b["max"] or 0) - (a["max"] or 0)
     ticks = gained / each if each else 0
-    expect(f"seahorse: seated, +{each} Oxygen once a second", bool(b.get("training")) and gained > 0 and gained % each == 0 and took - 1.6 <= ticks <= took + 0.6,
+    expect(f"seahorse: seated, +{each} Oxygen once a second", bool(b.get("training")) and gained > 0 and gained % (each * (a.get("every") or 1)) == 0 and took - 1.6 <= ticks <= (took + 0.6) * BONUS,
            f"{a['max']} to {b['max']} in {took:.1f} s: {ticks:g} ticks")
     do("off")
     s = until(lambda s: not s.get("onRide"), 6)
