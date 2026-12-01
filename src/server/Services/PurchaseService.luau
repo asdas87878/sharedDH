@@ -433,13 +433,11 @@ function PurchaseService.Start()
 	end
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, id: number, bought: boolean)
 		local offer = Products.byId(id, "Pass")
+		-- (granted on the signal, as Roblox's own guide does: an ownership re-check here can read a cached "no" from the
+		-- join's check and leave a real buyer without the pass until they rejoin. 2026-12-01)
 		if bought and offer and offer.Gives then
-			-- the client can fire this event: ask Roblox whether the pass is really owned before giving it
-			local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, id)
-			if ok and owns and player.Parent then
-				PackService.pass(player, offer.Gives)
-				remote:FireClient(player, "Got", offer.Key, 0)
-			end
+			PackService.pass(player, offer.Gives)
+			remote:FireClient(player, "Got", offer.Key, 0)
 		end
 	end)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number, id: number, bought: boolean)
