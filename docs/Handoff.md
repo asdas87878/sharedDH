@@ -5,11 +5,14 @@ here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
 ## 2026-12-01 · Bug, lag and phone hunt (not published)
 
-Code on main, not live yet: publish to get it in the game. Every change has a Config dial; 0 puts the old way back.
+Code on main, not live yet: publish to get it in the game. The behaviour changes have the Config dials named below
+(0 puts the old way back). The pcalls, the phone test, the touch rooms and the filter rebuilds have none.
 
 **Ride (no more kicks for nothing):**
 - A miss within `Jump.RefuseForgive` (1.5 s) of a refused landing or a given-up grab floats the rider (state Free) instead
   of drowning them (`RideService.miss`, `RefusedAt`).
+  Only after a server-reserved grab or landing failed: a plain miss with no fish hooked still drowns. Not triggered in a
+  Play.
 - Each rider's tick, each sub trip step and the lesson loop run in a `pcall`: one bad tick warns instead of stopping
   everyone's loop.
 - Checked in Studio: a body dropped into the water from the dock goes Dock -> Jumping -> Free/Riding by itself.
