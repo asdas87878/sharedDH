@@ -18,7 +18,8 @@ Code on main, not live yet: publish to get it in the game. The funnel's weakest 
 - **When it doesn't show:** with a full tank (the fish would only be stored) or with no plot.
 - **First catch bonus:** a new player's first deposit pays +$100 (the first aura's price), once an account.
   - A gold sticker on the card says so. The coins fly to the coin counter, and a green note reads "FIRST CATCH BONUS!
-    Spend it at the Auras stall".
+    +$100", with no direction: the lesson points at the seahorse next. Whether it should point at the Auras stall
+    instead is the user's call.
   - It is kept in the save as LessonService's `Bonus`. It is also set at join for anyone with tank fish or a finished
     lesson, so existing players never get it.
 
@@ -36,15 +37,19 @@ Code on main, not live yet: publish to get it in the game. The funnel's weakest 
 - `tools/studio/lesson_check.py`: `do card [open|shut|press]`, `do cfg S.K=v`, `cmd cfg S.K=v`, `cmd bonus`.
 
 **Checked in Studio by script** (not played by hand, not on a real phone):
-- It opens once after a dive with fish in hand.
+- It opens once after a dive with fish in hand, both after `cmd home` and after the game took the player home
+  itself. That it opens after the end-of-dive screen is read from code, not measured.
 - The total matches the income rise: 5 fish gave +10.05/s on the card and on the server.
-- +100 is paid in one jump, and not again on the second deposit. The save flag is set; the real save can't run in
-  Studio.
+- +100 is paid in one jump, and not again on the second deposit. The flag is set in LessonService's dump, which the
+  save keeps whole (`SaveParts`, part "Lesson"); the real save can't run in Studio.
 - `Card` 0: no card. `Anywhere` 0: refused 174 studs away, works at the tank.
 - A full tank: tiles say STORED and the card says STORE n. It doesn't open by itself.
 - Phone layout (844x390, `PanelPhone`): the button is 54 px high, the window fits, every label fits.
 - Both flights land on their labels.
 - No errors.
+
+**Not verified:** a real tap on PUT IN TANK (the script calls `DepositCard.press()`), the payoff watched in motion,
+the real save, a real phone, hand play. It shows after every dive with fish that would earn (`CardMost` 0).
 
 **Studio lesson:** `AbsolutePosition` is counted from under the top bar in every ScreenGui. To place something there in
 an `IgnoreGuiInset` screen, subtract that screen's own `AbsolutePosition`, which is (0, -58) in Studio.
