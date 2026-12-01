@@ -3,6 +3,24 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-01 · v27 published and verified live
+
+Published the existing Ride a Fish start place `94178868733665` in universe `10778557502` at 10:18:34 UTC.
+Studio confirmed v27 and repeated that version on a second publish at 10:19:22 UTC. The deployed source matches
+`1f1b909d` (the same `src/` tree as `09ddeb97`). The update includes recovery after death, clipping fixes, skippable
+dock lessons and wider pen click/tap targets.
+
+The update was applied to the signed-in cloud place opened at edit version 26. Readback found 246 game modules
+and scripts, including all 83 creature modules checked by data equivalence, plus the two existing map scripts.
+No temporary QA scripts were present. All 4,689 MeshParts matched the pre-sync map fingerprint.
+
+A public desktop client joined after the publish and showed the new Sell Fish lesson with its guidance and Skip action.
+The aura shop loaded its item icons. Clicking the owned aquarium fence opened the inventory. The avatar respawned
+on the dock and walked normally. The client logged an avatar wrap-deformer warning, while the avatar rendered and
+moved in the smoke test. The [live evidence](attachments/2026-12-01-v27-live.jpg) complements the
+[Studio and offline QA](playtests/2026-12-01-playtest.md). The live smoke used one desktop client. Phone coverage
+comes from earlier Studio tests. No real purchase was made during verification.
+
 ## 2026-12-01, release QA done, NOT published yet: Studio is signed out (NULLROOM release, Kip)
 **Not published. Live is still v22 (`35898a49`).** The code to publish is main's `src/` as of `d3808ddc`: a360efc3 (Toma's
 playtest, [note](playtests/2026-12-01-playtest.md)) plus one fix of mine, `UI/LessonTip`. The lesson card now sits under the
