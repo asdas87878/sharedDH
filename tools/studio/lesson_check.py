@@ -77,6 +77,10 @@ local Client = player:WaitForChild("PlayerScripts"):WaitForChild("Client")
 local Actions = require(Client:WaitForChild("Lib"):WaitForChild("Actions"))
 local State = require(Client.Lib:WaitForChild("State"))
 local gui = player:WaitForChild("PlayerGui")
+local soundsAdded = {} -- (do sounds: the sounds made since "watch", by name)
+game:GetService("SoundService").ChildAdded:Connect(function(c)
+	if c:IsA("Sound") then soundsAdded[c.Name] = (soundsAdded[c.Name] or 0) + 1 end
+end)
 local started = os.clock()
 local log, last = {}, ""
 local walking, dir = false, nil
@@ -481,6 +485,33 @@ local function verb(v, a)
 	elseif v == "shop" then
 		require(Client:WaitForChild("UI"):WaitForChild("Shop")).go(if a == "on" then "Shop" else nil)
 		return "shop " .. a
+	elseif v == "sounds" then
+		-- the sound's variation (2026-12-01): "watch" counts the sounds made from now; "read" says how many of each and
+		-- the speed each was last heard at; "clicks" presses eight times; "catch <fish id>" plays a tame's chime
+		local SC = require(Client:WaitForChild("Controllers"):WaitForChild("SoundController"))
+		if a == "watch" then
+			table.clear(soundsAdded)
+			return "watching"
+		elseif a == "clicks" then
+			local out = {}
+			for _ = 1, 8 do
+				SC.play("Click")
+				table.insert(out, string.format("%.3f", SC.lastHeard().Click or 0))
+				task.wait(0.15)
+			end
+			return "clicks " .. table.concat(out, " ")
+		elseif string.sub(a, 1, 5) == "catch" then
+			table.clear(soundsAdded)
+			State.Tamed:Fire(string.sub(a, 7), "Normal", "")
+			task.wait(0.6)
+		end
+		local out = {}
+		for name, n in soundsAdded do table.insert(out, name .. "=" .. n) end
+		table.sort(out)
+		local heard = {}
+		for name, by in SC.lastHeard() do table.insert(heard, string.format("%s %.3f", name, by)) end
+		table.sort(heard)
+		return "made " .. table.concat(out, " ") .. " | heard " .. table.concat(heard, ", ")
 	elseif v == "cfg" then
 		local section, key, value = string.match(a, "^(%w+)%.(%w+)=(.+)$")
 		require(RS.Shared.Config)[section][key] = tonumber(value)

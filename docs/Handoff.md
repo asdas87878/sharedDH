@@ -3,6 +3,47 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-01 · Aim for fish behind and under you; the sounds vary (not published)
+
+Code on main, not live yet. Checked by script in Studio (land 1, hands off, one hop per catch); **not played by hand,
+and nobody has heard the sounds.**
+
+**The aim rule** (the user: "if you arent aimed at a fish in front of you and youre running out of time, it should be
+easier to drown. you shouldnt just hook onto a fish behind you or directly below you unless your more aimed at it,
+slightly more difficult for normal situations but much less forgiving for fish behind or under you"). `Lock.AimBehind`
+1 (0 = as before), `UnderAngle` 55, `UnderAim` 35, `UnderBody` 0.5, `AimPress` 1:
+- the last chance no longer takes fish all round (the dive's own hop still does);
+- the fish you just left is taken back only in front of the view or beside it, and a fish under you only while the
+  camera aims at it; a press is held to the same;
+- a locked fish that slides round behind you keeps the lock only while it is under you or aimed at, and the lock's
+  0.6 s leeway (`Linger`) no longer holds one that has gone behind you unaimed.
+- **Fixed on the way:** the first build's check on the fish you just left used an if-expression, which keeps only
+  lineScore's first value: the place was always "in front", so that part of the rule did nothing. Every count made
+  before the fix (including "14 of 14 still land") measured the rule without it and is void.
+
+**Checked (hops that started on a fish; counts are small):**
+- After the fix, at `UnderAim` 20: at rest 6 of 13 landed (the rest drowned: the resting hop camera has the fish you
+  just left 21 to 34 degrees off its aim, right on the edge); with the view turned 90 degrees aside, 4 of 6 landed and
+  none were hooks behind you (before: 4 of 9 hooks were 120 to 170 degrees behind).
+- At `UnderAim` 35 (shipped): hands off at rest 12 of 12 landed (reels 1.67 to 2.05 s); with the view turned aside 5 of 6 landed, one drowned, none taken behind. At 20, rest landed only 6 of 13 (the resting view has the fish you left 21 to 34 degrees off), hence 35.
+
+**The sounds** (the user: "we need a satisfyting sound for catching a fish, and there needs to be variations. The sound
+design for clicking stuff also needs variations", then "make variations via code"): all made in code from the sounds
+the game already had, nothing new loaded (`SoundController`, `Config.Sounds`):
+- the hook's touch on a fish (read as "catching"): a low thump, the splash and a two-note bubble, each moved a little
+  every time; the bubble rises a note for each fish more in the dive (up to 6). `HookOn` 0 brings back the old splash
+  and the long hook's thud;
+- every moment's speed and loudness move a little (`Jitter` 0.04, `JitterVolume` 0.12); the chimes only in whole notes;
+- clicks: one of four notes a press, never the same twice running, all above the low warnings on the same bubble;
+- the tame chime: a softer second note from three; a great catch climbs the other two.
+- Sounds checked by script in Play, **not heard by anyone**: each landing made one thump, one splash and two bloops; two landings differed (thump speed 0.53 and 0.49, second bloop 1.60 and 1.43); eight clicks went 1.01 1.27 1.13 1.51 1.28 1.00 1.50 1.14, never the same note twice running; a catch made two notes, the second a different note each time (1.26, 1.50, 1.59); no script errors in the console.
+
+**Dials:** all in the sandbox panel (N). **Test tools:** `work/divefish.luau` no longer dives onto a fish in a tank;
+`lesson_check.py do sounds watch|read|clicks|catch <id>`.
+
+**Open:** the user saw "the bug ... that makes you swim" during the checks: unidentified (the test's dive misses a
+fish about a third of the time, tank fish or not; whether that is the user's bug is not known).
+
 ## 2026-12-01 · The hook, round 2: less turn, less follow, the camera moves (not published)
 
 Code on main, not live yet. The user, after playing round 1 (below): "the player character turns too much, not enough

@@ -233,14 +233,19 @@ local function aimedAt(model: Model): boolean
 	return off - math.deg(math.atan2(length / 2 * l.UnderBody, dist)) <= l.UnderAim
 end
 
+-- How steeply a fish's middle is below us, in degrees (0 level with us, 90 straight down)
+local function belowBy(model: Model, from: Vector3): number
+	local at = (model.PrimaryPart :: BasePart).Position
+	local flat = Vector3.new(at.X - from.X, 0, at.Z - from.Z).Magnitude
+	return math.deg(math.atan2(from.Y - at.Y, flat))
+end
+
 -- Whether a fish is under us (Lock.UnderAngle: its middle steeply below us) and the camera doesn't aim at it
 local function underUnaimed(model: Model, from: Vector3): boolean
 	if not aimEye then
 		return false
 	end
-	local at = (model.PrimaryPart :: BasePart).Position
-	local flat = Vector3.new(at.X - from.X, 0, at.Z - from.Z).Magnitude
-	return math.deg(math.atan2(from.Y - at.Y, flat)) > Config.Lock.UnderAngle and not aimedAt(model)
+	return belowBy(model, from) > Config.Lock.UnderAngle and not aimedAt(model)
 end
 
 -- A fish's place against the line (Lock.Pick 2), in studs, lower being better, with how far round from the line it
@@ -285,8 +290,10 @@ local function lineScore(
 		elseif most <= l.FrontAside then 1
 		else 2
 	-- (the locked fish sliding back past us, as we fly over it, keeps the lock as one beside us: only a new lock may
-	-- never be behind. Dropping it there lost a hop in a test; any fish in front still takes the lock from it)
-	if keep and place == 2 then
+	-- never be behind. Dropping it there lost a hop in a test; any fish in front still takes the lock from it.
+	-- Lock.AimBehind, 2026-12-01: only while it is under us, the fly-over, or the camera aims at it. With the view
+	-- turned aside, a fish locked beside it slid round behind, 150 to 170 degrees, and the throw took it: 4 of 9 hooks)
+	if keep and place == 2 and (not aimEye or belowBy(model, from) > l.UnderAngle or aimedAt(model)) then
 		place = 1
 	end
 	-- (under us and not aimed at: as one behind, never newly taken, Lock.AimBehind. Not the locked fish: the
@@ -418,10 +425,12 @@ function Lock.pick(
 	-- (Lock.AimBehind: only where any other fish could be taken, in front or beside us, and under us only aimed at)
 	if not best and back and left and left ~= skip and l.LeftBack > 0 and left.Parent and takable(left) then
 		local at = (left.PrimaryPart :: BasePart).Position
-		local _, _, leftPlace =
-			if byLine and l.AimBehind > 0 then lineScore(left, from, dir, range, reachAhead, false, false) else nil,
-			0,
-			0
+		-- (not an if-expression: one keeps only lineScore's first value, and the place was always 0, in front)
+		local leftPlace = 0
+		if byLine and l.AimBehind > 0 then
+			local _s, _round, place = lineScore(left, from, dir, range, reachAhead, false, false)
+			leftPlace = place
+		end
 		if leftPlace < 2 and Config.fishGap(left, from) <= reachFor(left) and inSight(from, at) then
 			best = left
 		end
@@ -456,6 +465,13 @@ function Lock.pick(
 	-- boundaries you keep locked onto it for a small window of time"). The locked fish that has just left the reach
 	-- or the aim keeps the lock for Linger seconds, while it is free and within LingerReach of the reach.
 	lingering = false
+	-- (Lock.AimBehind: no leeway for a locked fish still in reach that has gone round behind us unaimed, only for one
+	-- that left the reach or the sight)
+	local goneBehind = false
+	if byLine and aimEye and current and not currentScore and current.PrimaryPart then
+		local lineS, _, place = lineScore(current, from, dir, range, reachAhead, true, false)
+		goneBehind = lineS ~= nil and place >= 2
+	end
 	if current and currentScore then
 		heldFish, heldAt = current, now
 	elseif
@@ -465,6 +481,7 @@ function Lock.pick(
 		and current ~= skip
 		and takable(current)
 		and Config.fishGap(current, from) <= reachFor(current) * l.LingerReach
+		and not goneBehind
 	then
 		lingering = true
 		challenger = nil
