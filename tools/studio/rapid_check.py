@@ -38,6 +38,16 @@ local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local out = Instance.new("StringValue")
 out.Name = "ZZRapidOut"
 out.Parent = SS
+-- what the server told the client (Net.Ride), forwarded back by the client: the reasons a burst's asks were refused
+local told = {}
+local back = Instance.new("RemoteEvent")
+back.Name = "ZZRapidTold"
+back.Parent = RS
+back.OnServerEvent:Connect(function(_p, line)
+	if type(line) == "string" then
+		table.insert(told, line)
+	end
+end)
 local function player()
 	return Players:GetPlayers()[1]
 end
@@ -64,11 +74,10 @@ local function station(name)
 end
 local function read(p)
 	local tank = Aquarium.tankOf(p) or {}
-	local keys = {}
+	local keys, on = {}, {}
 	for _, f in tank do
-		if not f.On then
-			table.insert(keys, f.Key) -- (only the unequipped: an equipped fish is not for sale or fusing)
-		end
+		-- (keys: only the unequipped, as an equipped fish is not for sale or fusing; on: the equipped)
+		table.insert(if f.On then on else keys, f.Key)
 	end
 	local tips = Lesson.dump(p)
 	return {
@@ -80,6 +89,8 @@ local function read(p)
 		stage = Aquarium.stageOf(p),
 		tank = #tank,
 		keys = keys,
+		on = on,
+		told = table.clone(told),
 		hands = Ride.handsCount(p),
 		state = Ride.stateOf(p),
 		tip = p:GetAttribute("LessonTip"),
@@ -102,6 +113,9 @@ RS:GetAttributeChangedSignal("RapidCmd"):Connect(function()
 	end
 	local ok, res = pcall(function(): any
 		if what == "read" then
+			return read(p)
+		elseif what == "clear" then
+			table.clear(told)
 			return read(p)
 		elseif what == "coins" then
 			local want = tonumber(arg) or 0
@@ -149,6 +163,25 @@ local RS = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local Net = require(RS:WaitForChild("Shared"):WaitForChild("Net"))
 local player = Players.LocalPlayer
+local back = RS:WaitForChild("ZZRapidTold")
+local KEEP = { TankDenied = true, FuseDenied = true, Fused = true, Sold = true, AuraBought = true, SubBought = true,
+	PlotNo = true, Denied = true }
+Net.Ride.OnClientEvent:Connect(function(name, a)
+	if KEEP[name] then
+		back:FireServer(tostring(name) .. ":" .. (if type(a) == "table" then "table" else tostring(a)))
+	end
+end)
+player:GetAttributeChangedSignal("ZZUnequip"):Connect(function()
+	local raw = player:GetAttribute("ZZUnequip")
+	if type(raw) ~= "string" or raw == "" then
+		return
+	end
+	for _, key in HttpService:JSONDecode(raw).keys do
+		Net.Action:FireServer("Tank", "Unequip", key)
+		task.wait(0.2) -- (the tank's asks: ten a second at most)
+	end
+	player:SetAttribute("ZZUnequipDone", raw)
+end)
 player:GetAttributeChangedSignal("ZZBurst"):Connect(function()
 	local raw = player:GetAttribute("ZZBurst")
 	if type(raw) ~= "string" or raw == "" then
@@ -190,6 +223,8 @@ for _, at in {{ sss, sps }} do
 	if old then old:Destroy() end
 end
 game:GetService("ReplicatedStorage"):SetAttribute("RapidCmd", nil)
+-- (the lessons don't run in the place's movement sandbox unless LessonTest is on before Play: LessonService.testing)
+workspace:SetAttribute("LessonTest", if {"true" if remove else "false"} then nil else true)
 if {"true" if remove else "false"} then
 	return "removed"
 end
@@ -225,6 +260,14 @@ def burst(remote, args, n=6, settle=1.5):
                f"return p:GetAttribute('ZZBurstDone') == {lua(raw)}"])
     time.sleep(settle)
     return "true" in out
+
+
+def unequip(keys):
+    raw = json.dumps({"keys": keys, "t": time.time()})
+    run(["--ctx", "server", "--code",
+         f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('ZZUnequip', {lua(raw)}) local t = os.clock() "
+         f"repeat task.wait(0.1) until p:GetAttribute('ZZUnequipDone') == {lua(raw)} or os.clock() - t > 30 return 'ok'"])
+    time.sleep(0.5)
 
 
 def playing():
@@ -271,6 +314,31 @@ def checks():
         time.sleep(1)
     expect("boot: on the dock with a plot", s.get("state") == "Dock" and s.get("stage") is not None, json.dumps(s))
     time.sleep(3)
+
+    # a lesson's SKIP: six asks for the tip shown
+    # (first, on the fresh profile: the opening lesson marked done, and coins for every purchase lesson, so that when
+    # the shown one is skipped the next is offered at once, and the burst's other five name a tip no longer shown)
+    cmd("lessonOn")
+    cmd("coins", str(10 ** 9))
+    cmd("go", "Pad")
+    tip = None
+    end = time.time() + 20
+    while time.time() < end:
+        r = cmd("read")
+        tip = r.get("tip")
+        if tip:
+            break
+        time.sleep(0.5)
+    if tip:
+        before = cmd("read")
+        burst("Action", ["LessonSkip", tip], settle=2.5)
+        after = cmd("read")
+        changed = {k: v for k, v in (after.get("tips") or {}).items() if (before.get("tips") or {}).get(k) != v}
+        expect("lesson: six LessonSkip of the shown tip in a frame skip only that one",
+               list(changed.keys()) == [tip] and changed[tip] == "Skip",
+               f"tip {tip}, changed {changed}, now {after.get('tip')}")
+    else:
+        say("skip  lesson: no tip was offered in 20 s   " + json.dumps(cmd("read")))
 
     # the aura: tier 1, six asks, coins for three tiers
     prices = config("C.Aura.Prices") or []
@@ -328,17 +396,23 @@ def checks():
            after["train"] == before["train"] + 1,
            f"level {before['train']}->{after['train']}, paid {before['coins'] - after['coins']}")
 
-    # a sale from the tank: six asks for one key
+    # a sale from the tank: six asks for one unequipped key (a fish given to the tank is equipped while there is room,
+    # and an equipped fish is not for sale: Unequip it first, as a player would)
     got = cmd("fish", "Clownfish,4")
     cmd("go", "Pad")
     time.sleep(0.6)
     before = cmd("read")
+    if not before["keys"] and before["on"]:
+        unequip(before["on"][-2:])
+    before = cmd("clear")
     key = before["keys"][-1] if before["keys"] else ""
     burst("Action", ["Sell", "Tank", key])
     after = cmd("read")
     expect("sale: six Sell of one tank fish in a frame sell it once",
-           key != "" and after["tank"] == before["tank"] - 1 and key not in after["keys"] and after["coins"] > before["coins"],
-           f"tank {before['tank']}->{after['tank']}, coins +{after['coins'] - before['coins']}, fish given {got.get('ok')}")
+           key != "" and after["tank"] == before["tank"] - 1 and key not in after["keys"] + after["on"]
+           and after["told"].count("Sold:Clownfish") == 1,
+           f"key {key!r}, tank {before['tank']}->{after['tank']}, coins +{after['coins'] - before['coins']:.0f}, "
+           f"told {after['told']}, fish given {got.get('ok')}")
 
     # PUT ALL IN: three in the hands, six asks
     got = cmd("hands", "Clownfish,3")
@@ -351,40 +425,23 @@ def checks():
            after["hands"] == 0 and after["tank"] == before["tank"] + before["hands"],
            f"hands {before['hands']}->{after['hands']}, tank {before['tank']}->{after['tank']} (given {got.get('got')})")
 
-    # a fuse: three Clownfish picked, six asks
+    # a fuse: three unequipped Clownfish picked, six asks
     cmd("coins", str(10 ** 12))
     cmd("fish", "Clownfish,3")
+    cmd("go", "Pad")
+    time.sleep(0.6)
+    r = cmd("read")
+    if len(r["keys"]) < 3:
+        unequip(r["on"][-(3 - len(r["keys"])):])
     cmd("go", "Fuse")
     time.sleep(0.6)
-    before = cmd("read")
+    before = cmd("clear")
     picks = ["T" + k for k in before["keys"][-3:]]
     burst("Action", ["Fuse", picks])
     after = cmd("read")
-    expect("fuse: six Fuse of the same three in a frame fuse once (tank -2)",
-           after["tank"] == before["tank"] - 2,
-           f"tank {before['tank']}->{after['tank']}, paid {before['coins'] - after['coins']}")
-
-    # a lesson's SKIP: six asks for the tip shown
-    cmd("lessonOn")
-    cmd("go", "Pad")
-    tip = None
-    end = time.time() + 15
-    while time.time() < end:
-        r = cmd("read")
-        tip = r.get("tip")
-        if tip:
-            break
-        time.sleep(0.5)
-    if tip:
-        before = cmd("read")
-        burst("Action", ["LessonSkip", tip])
-        after = cmd("read")
-        changed = {k: v for k, v in (after.get("tips") or {}).items() if (before.get("tips") or {}).get(k) != v}
-        expect("lesson: six LessonSkip of the shown tip in a frame skip only that one",
-               list(changed.keys()) == [tip] and changed[tip] == "Skip",
-               f"tip {tip}, changed {changed}, now {after.get('tip')}")
-    else:
-        say("skip  lesson: no tip was offered in 15 s   " + json.dumps(cmd("read")))
+    expect("fuse: six Fuse of the same three in a frame fuse once (tank -2, paid once)",
+           len(picks) == 3 and after["tank"] == before["tank"] - 2 and after["told"].count("Fused:table") == 1,
+           f"picks {picks}, tank {before['tank']}->{after['tank']}, paid {before['coins'] - after['coins']:.0f}, told {after['told']}")
 
     say(f"{len(fails)} failed" if fails else "all passed")
     (OUT / "run.log").write_text("\n".join(lines) + "\n")
