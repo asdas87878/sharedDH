@@ -54,7 +54,7 @@ local UPGRADES = {
 		Up = function(player: Player): number?
 			return TrainService.paidUp(player)
 		end,
-		Rows = function(): { { Price: number } }
+		Rows = function(): { { Price: number, CoinFallback: number? } }
 			return Config.Train.Levels
 		end,
 	},
@@ -65,14 +65,15 @@ local UPGRADES = {
 		Up = function(player: Player): number?
 			return AquariumService.paidStage(player)
 		end,
-		Rows = function(): { { Price: number } }
+		Rows = function(): { { Price: number, CoinFallback: number? } }
 			return Config.PlotUpgrades.Stages
 		end,
 	},
 }
 
 -- A Robux upgrade's receipt: everything it needs is looked at first, then one level up, or at the top the cash price
--- of the level it was bought for (`level`, the offer's Amount) into the wallet. Never yields
+-- of the level it was bought for (`level`, the offer's Amount) into the wallet. Use the product's original
+-- fallback for an existing product whose coin-shop price changed. Never yields.
 local function giveUpgrade(kind: string, player: Player, level: number, productId: number): boolean
 	local u = (UPGRADES :: any)[kind]
 	local now = u.Now(player)
@@ -81,7 +82,9 @@ local function giveUpgrade(kind: string, player: Player, level: number, productI
 	if now == nil or row == nil or AquariumService.stageOf(player) == nil then
 		return false
 	end
-	local given = if now < #u.Rows() then u.Up(player) ~= nil else AquariumService.give(player, row.Price) == true
+	local given = if now < #u.Rows()
+		then u.Up(player) ~= nil
+		else AquariumService.give(player, row.CoinFallback or row.Price) == true
 	if given then
 		PackService.upgradeDone(player, kind, productId)
 	end

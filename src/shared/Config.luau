@@ -800,23 +800,23 @@ Config.Train = {
 	-- The trainer's 12 levels (Hugo, 2026-11-19, task sh1: the seahorse draft m1, built; docs/design/trainer.md).
 	-- Each plot's seahorse shows its owner's level (the player's TrainerLevel, 1 to 12, the server's), and riding it
 	-- gives that level's Oxygen a second in place of Rate. Name: the level's seahorse (the model's NAMES).
-	-- The economy draft 2's numbers (the user, 2026-11-23: "Yes, as drafted"; docs/design/progression.md): the
-	-- reference's machine x 8, then x 2.5 a level; its prices, coin for dollar. Fixed whole numbers only (Hugo's rule: no
+	-- The progression tuning raises Oxygen gains and adjusts late coin prices. CoinFallback preserves the
+	-- existing Robux product's coin payout when a receipt arrives at the cap. Fixed whole numbers only (no
 	-- share of max, no decimals): the Oxygen of a whole second seated (given in beats: Every). Price is in coins.
 	Levels = {
-		{ Name = "Toy", Oxygen = 16, Price = 0 },
-		{ Name = "Painted", Oxygen = 40, Price = 15000 },
-		{ Name = "Saddled", Oxygen = 120, Price = 250000 },
-		{ Name = "Racer", Oxygen = 290, Price = 4000000 },
-		{ Name = "Iron", Oxygen = 760, Price = 80000000 },
-		{ Name = "Spiked", Oxygen = 1900, Price = 2500000000 },
-		{ Name = "Knight", Oxygen = 4800, Price = 75000000000 },
-		{ Name = "Royal", Oxygen = 12000, Price = 3000000000000 },
-		{ Name = "Golden", Oxygen = 30000, Price = 60000000000000 },
-		{ Name = "Abyssal", Oxygen = 75000, Price = 1200000000000000 },
-		{ Name = "Starfire", Oxygen = 190000, Price = 25000000000000000 },
-		{ Name = "Prismatic", Oxygen = 470000, Price = 500000000000000000 },
-	} :: { { Name: string, Oxygen: number, Price: number } },
+		{ Name = "Toy", Oxygen = 24, Price = 0 },
+		{ Name = "Painted", Oxygen = 100, Price = 15000 },
+		{ Name = "Saddled", Oxygen = 650, Price = 250000 },
+		{ Name = "Racer", Oxygen = 5200, Price = 4000000 },
+		{ Name = "Iron", Oxygen = 38000, Price = 80000000 },
+		{ Name = "Spiked", Oxygen = 380000, Price = 1600000000, CoinFallback = 2500000000 },
+		{ Name = "Knight", Oxygen = 1100000, Price = 18000000000, CoinFallback = 75000000000 },
+		{ Name = "Royal", Oxygen = 1650000, Price = 130000000000, CoinFallback = 3000000000000 },
+		{ Name = "Golden", Oxygen = 2400000, Price = 650000000000, CoinFallback = 60000000000000 },
+		{ Name = "Abyssal", Oxygen = 3500000, Price = 2400000000000, CoinFallback = 1200000000000000 },
+		{ Name = "Starfire", Oxygen = 5300000, Price = 8500000000000, CoinFallback = 25000000000000000 },
+		{ Name = "Prismatic", Oxygen = 8000000, Price = 26000000000000, CoinFallback = 500000000000000000 },
+	} :: { { Name: string, Oxygen: number, Price: number, CoinFallback: number? } },
 	Free = 0, -- 1: every level costs nothing (it was 1 from 2026-11-18, Hugo: "let upgrades be free for now"; 0 since 2026-11-23, the user: "Yes, charge")
 	UpgradeNear = 14, -- studs from the coil's axis (flat) inside which the owner can upgrade (a click on the sign)
 	SignNear = 12, -- or studs from the upgrade sign's board (flat): standing in front of it to click it (task e2)
@@ -913,7 +913,7 @@ Config.Aquarium = {
 	AutoEquip = 1, -- 1: a fish put in takes a free earning place by itself; 0: it is always stored until equipped by hand
 	-- What a fish sells for: this many seconds of what it would earn (Config.sellOf), at least 1 coin. PROPOSED (b1):
 	-- a Normal plain Clownfish 120 coins, a Normal plain Kraken 67,500.
-	SellSeconds = 60,
+	SellSeconds = 120,
 	-- What a fish earns: coins a second for each Oxygen that fish needs (Config.requiredOf: its kind, rarity, size and
 	-- colour, never its land), with nothing more for size on top (task e1, the plan's option C default; the colour's own
 	-- 1.5 / 3 / 10 went then, and 1.2 / 2 / 6 came in 2026-11-24: Config.VariantIncome). A Normal plain
@@ -950,8 +950,8 @@ Config.PlotUpgrades = {
 		{ Price = 30000000 }, -- 2: 11
 		{ Price = 1000000000 }, -- 3: 13
 		{ Price = 30000000000 }, -- 4: 15
-		{ Price = 1000000000000 }, -- 5: 17
-	} :: { { Price: number } },
+		{ Price = 300000000000, CoinFallback = 1000000000000 }, -- 5: 17
+	} :: { { Price: number, CoinFallback: number? } },
 	Free = 0, -- 1: every stage costs nothing (for trying it; the price is still shown)
 	-- The stage's price in Robux, shown on the sign beside the cash price exactly as the seahorse's sign shows its
 	-- own (Train.Robux). Index = the stage bought; 0 or missing = no Robux block on the sign. Each stage is its own
@@ -3776,13 +3776,21 @@ Config.Dive = {
 -- at the Auras stall, AuraService. The multiplier is on what the seahorse gives (TrainService), nothing else.
 Config.Aura = {
 	On = 1, -- 0: no aura can be bought (the stall says SOON); those worn stay
-	-- Coins, tier 1 to 12: 100 (the user, 2026-11-23: the first one), then 20 times the one before (18.8 to 20.8 where
-	-- it is rounded), the step of the seahorse's own last levels. Tiers 4 to 10 are each saved for over 10 to 15% of
-	-- the time played so far (tier 11: 30%), as a seahorse level (10 to 21%) and a sub (8 to 12%) of its stage are
-	-- (docs/design/progression.md, "The aura prices"; tools/balance/rad_economy.py --prices).
-	-- Claude's reading of the user's "consistent across different parts like the seahorses", 2026-11-24: the tuning
-	-- chat's to change
-	Prices = { 100, 2e3, 40e3, 800e3, 15e6, 300e6, 6e9, 120e9, 2.5e12, 50e12, 1e15, 20e15 } :: { number },
+	-- Early prices keep the original ladder. Tiers 7–12 use the approved progression tuning.
+	Prices = {
+		100,
+		2000,
+		40000,
+		800000,
+		15000000,
+		300000000,
+		4000000000,
+		25000000000,
+		150000000000,
+		700000000000,
+		2800000000000,
+		9000000000000,
+	} :: { number },
 	Near = 30, -- the stall sells within this many studs of its ring (Dock.Stations.Auras), as the sub's stand
 	BuyAgain = 0.5, -- one ask at a time: a second press within this many seconds is the same click, seconds
 	Look = 2, -- 2: round the body in 3D (Shared/AuraVolume); 1: the flame (draft 4); 0: draft 2's particles. Read live
@@ -3963,7 +3971,7 @@ Config.Sub = {
 	On = 1, -- 0: no sub; stepping off the dock is always the dive-in
 	-- tier 1 (to land 2) .. tier 9 (to land 10). The user, 2026-11-24: "Price subs with the tuning chat, they should be
 	-- fairly pricey": the tuning chat's, 23 to 41 min of income each for tiers 1 to 6 (docs/design/progression.md)
-	Prices = { 75e3, 500e3, 5e6, 50e6, 500e6, 5e9, 75e9, 1e12, 15e12 } :: { number },
+	Prices = { 75000, 500000, 5000000, 50000000, 500000000, 5000000000, 40000000000, 230000000000, 820000000000 } :: { number },
 	Free = 0, -- 1: every sub costs nothing (Hugo, 2026-11-18: "let upgrades be free for now", until 2026-11-24)
 	Near = 30, -- the stand's shop works within this many studs of its ring (Dock.Stations.Sub), studs
 	-- (task f2, Hugo 2026-11-20: "make animation and travelling slightly faster, make travelling faster the further

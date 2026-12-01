@@ -193,14 +193,19 @@ class CatalogTest(unittest.TestCase):
         packs = [(offer.key, offer.price, offer.id) for offer in offers if offer.gives == "Pack"]
         self.assertEqual(packs, [
             ("Starter", 49, 3736313285),
-            ("Xiphactinus", 79, 0),
-            ("Kraken", 149, 0),
-            ("Devourer", 199, 0),
+            ("Xiphactinus", 79, 3737614150),
+            ("Kraken", 149, 3737614156),
+            ("Devourer", 299, 3737614169),
         ])
 
     def test_only_packs(self):
         """--only packs stages and activates the three new packs and never writes the live Great White or another offer."""
         source = setup.PRODUCTS.read_text(encoding="utf-8")
+        everything, _ = setup.load_offers(source)
+        pack_rows = setup.scoped(everything, "packs")
+        for offer in sorted(pack_rows, key=lambda row: row.id_span[0], reverse=True):
+            start, end = offer.id_span
+            source = source[:start] + "0" + source[end:]
         everything, _ = setup.load_offers(source)
         offers = setup.scoped(everything, "packs")
         self.assertEqual([offer.key for offer in offers], ["Xiphactinus", "Kraken", "Devourer"])

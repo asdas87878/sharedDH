@@ -186,10 +186,11 @@ do
 	local top = s.receipt(p, 212, "edges-2")
 	roblox.pass(2)
 	ok(
-		"a receipt at the top pays the level's cash price instead",
+		"a receipt at the top pays the original Robux cash fallback",
 		top.Decision == "Granted"
 			and level(s, p) == #Config.Train.Levels
-			and s.coins(p) == before + Config.Train.Levels[12].Price
+			and s.coins(p) == before + 500000000000000000
+			and Config.Train.Levels[12].Price == 26000000000000
 	)
 	s.levels[p] = 3
 	s.onSale = false
@@ -263,8 +264,12 @@ do
 	local top = s.receipt(p, 305, "tank-3")
 	roblox.pass(2)
 	ok(
-		"stage 2 given; at the top a receipt pays the stage's cash price",
-		second and top.Decision == "Granted" and s.coins(p) == before + stages[5].Price and s.tanks[p].Stage == #stages
+		"stage 2 given; a capped receipt uses the original Robux cash fallback",
+		second
+			and top.Decision == "Granted"
+			and s.coins(p) == before + 1000000000000
+			and stages[5].Price == 300000000000
+			and s.tanks[p].Stage == #stages
 	)
 	ok("the tank had no server faults", #roblox.faults == 0, roblox.faults[1])
 	s.stop()

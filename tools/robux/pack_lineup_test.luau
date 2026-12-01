@@ -1,4 +1,4 @@
--- The pack lineup (Hugo, 2026-11-29: Great White 49, Xiphactinus 79, Kraken 149, Devourer 199 Robux): each pack is its
+-- The pack lineup (Hugo, 2026-11-29: Great White 49, Xiphactinus 79, Kraken 149, Devourer 299 Robux): each pack is its
 -- own once-per-player offer through the same receipt flow as the Great White, and every fish it gives is kept.
 -- Run against a Rojo-built place with Lune (the offline server harness simulates Roblox, the store and time):
 --   rojo build default.project.json -o $TMPDIR/place.rbxl
@@ -63,9 +63,9 @@ do
 		table.insert(prices, offer.Price)
 	end
 	ok(
-		"the Shop's packs are Great White 49, Xiphactinus 79, Kraken 149, Devourer 199, each sold once",
+		"the Shop's packs are Great White 49, Xiphactinus 79, Kraken 149, Devourer 299, each sold once",
 		table.concat(keys, ",") == "Starter,Xiphactinus,Kraken,Devourer"
-			and table.concat(prices, ",") == "49,79,149,199"
+			and table.concat(prices, ",") == "49,79,149,299"
 			and packs[1].Once
 			and packs[2].Once
 			and packs[3].Once

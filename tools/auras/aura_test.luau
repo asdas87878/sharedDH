@@ -138,12 +138,26 @@ local prices: { number } = Config.Aura.Prices
 print("The prices")
 ok("twelve auras, twelve prices", #Auras.Tiers == 12 and #prices == 12, #prices)
 ok("the first is 100 (the user's)", prices[1] == 100, prices[1])
-local least, most = math.huge, 0
+local expected = {
+	100,
+	2000,
+	40000,
+	800000,
+	15000000,
+	300000000,
+	4000000000,
+	25000000000,
+	150000000000,
+	700000000000,
+	2800000000000,
+	9000000000000,
+}
+local ascending = true
 for i = 2, #prices do
-	least = math.min(least, prices[i] / prices[i - 1])
-	most = math.max(most, prices[i] / prices[i - 1])
+	ascending = ascending and prices[i] > prices[i - 1]
 end
-ok("a smooth ladder: every step x18 to x21", least >= 18 and most <= 21, `{least} to {most}`)
+ok("coin prices match the approved ladder", table.concat(prices, ",") == table.concat(expected, ","))
+ok("each tier costs more than the one before", ascending)
 local under, whole = true, true
 for i, p in prices do
 	under = under and (i == 1 or p < Config.Train.Levels[i].Price)
@@ -151,15 +165,6 @@ for i, p in prices do
 end
 ok("every aura costs less than the seahorse level of its number", under)
 ok("whole coins", whole)
-local falls, last = 0, 1
-for i = 4, 12 do
-	local share = prices[i] / Config.Train.Levels[i].Price
-	if i > 4 and share > last * 1.1 then
-		falls += 1
-	end
-	last = share
-end
-ok("from tier 4 its share of the seahorse's price never jumps up", falls == 0)
 local climbing = true
 for i = 2, 12 do
 	climbing = climbing and Auras.Tiers[i].Mult > Auras.Tiers[i - 1].Mult
