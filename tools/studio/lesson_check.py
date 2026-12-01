@@ -371,6 +371,7 @@ local function verb(v, a)
 			local touchAt
 			local turnTop, rollTop, swingTop, rollAfter, swingAfter = 0, 0, 0, nil, nil
 			local jumpAt, follow, followN = nil, 0, 0
+			local mineSum, itsSum, lastTarget = 0, 0, nil
 			while os.clock() - t0 < secs do
 				local dt = RunService.RenderStepped:Wait()
 				_, root = State.character()
@@ -387,10 +388,14 @@ local function verb(v, a)
 					if math.abs(State.CamAirRoll) > math.abs(rollTop) then rollTop = State.CamAirRoll end
 					if math.abs(State.CamAirSide) > math.abs(swingTop) then swingTop = State.CamAirSide end
 					-- (from the moves each frame: the hop sets the body's place, so its physics velocity says nothing)
-					if jumpAt and os.clock() - jumpAt > 1 and tp and lastT and last and dt > 0 then
+					-- (and not across a frame the lock changed fish: its jump in place is no pace)
+					if jumpAt and os.clock() - jumpAt > 1 and tp and lastT and last and dt > 0 and target == lastTarget then
 						local mine = (root.Position - last) * Vector3.new(1, 0, 1) / dt
 						local its = (tp - lastT) * Vector3.new(1, 0, 1) / dt
-						if its.Magnitude > 1 then follow += (mine - its).Magnitude / its.Magnitude; followN += 1 end
+						if its.Magnitude > 1 then
+							follow += (mine - its).Magnitude / its.Magnitude; followN += 1
+							mineSum += mine.Magnitude; itsSum += its.Magnitude
+						end
 					end
 				end
 				if State.Mode == "Jumping" and not State.Reeling and last then
@@ -398,7 +403,7 @@ local function verb(v, a)
 					local right = Vector3.new(math.cos(y), 0, -math.sin(y))
 					local d = (root.Position - last):Dot(right)
 					side += d
-					if tp and lastT then sideRel += d - (tp - lastT):Dot(right) end
+					if tp and lastT and target == lastTarget then sideRel += d - (tp - lastT):Dot(right) end
 					glide += 1
 					fovTop = math.max(fovTop, workspace.CurrentCamera.FieldOfView)
 				end
@@ -408,7 +413,7 @@ local function verb(v, a)
 				if touchAt and not after and os.clock() - touchAt > 0.5 then
 					after, rollAfter, swingAfter = State.FovAir, State.CamAirRoll, State.CamAirSide
 				end
-				last, lastT = root.Position, tp
+				last, lastT, lastTarget = root.Position, tp, target
 			end
 			if v == "airhop" then RC.testKeys(nil) end
 			workspace:SetAttribute("LCAir", string.format(
@@ -418,7 +423,7 @@ local function verb(v, a)
 				.. string.format(" | turn top %.0f | roll top %.1f after %s | swing top %.1f after %s | off fish pace %s",
 					turnTop, math.deg(rollTop), tostring(rollAfter and math.floor(math.deg(rollAfter) * 100) / 100), swingTop,
 					tostring(swingAfter and math.floor(swingAfter * 100) / 100),
-					if followN > 0 then string.format("%.2f (%d)", follow / followN, followN) else "-"))
+					if followN > 0 then string.format("%.2f (%d) my pace %.0f its %.0f", follow / followN, followN, mineSum / followN, itsSum / followN) else "-"))
 		end)
 		if v == "airhop" then
 			jumped = Actions.jump()

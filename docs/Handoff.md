@@ -22,12 +22,16 @@ too much". Checked by script in Studio; **not played by hand**.
 **Dials:** `Hover`, `AirKeyAngle`, `AirCamRoll` and `AirCamSwing` are in the sandbox's panel (N). Back to round 1: `Hover` 1, `AirKeyAngle` 90,
 `AirCamRoll` and `AirCamSwing` 0.
 
-**Checked (Studio, land 1, about 15 fps, three Plays, one hop per run; hops whose dive missed its fish left out):**
+**Checked (Studio, land 1, about 15 fps, four Plays, one hop per run; hops whose dive missed its fish left out):**
 - Hands off, every hop landed: 14 of 14 at `Hover` 0.35, 10 of 10 at 1.
-- The follow: how far the rider drifts sideways from the locked fish in the glide, median about 8 studs at 0.35
-  against about 2 at 1 (single hops swing widely: 0 to 78). A pace-against-the-fish number was tried and doesn't
-  separate the two (the closing speed swamps it); it is still in the airlog.
-- A and D held: 5 of 5 landed; the body's turn off the camera tops at 25 degrees (round 1: about 90); the bank -6 with D,
+- The follow, by the dial's ends (late in the glide, hands off, the rider's pace across the water against the locked
+  fish's, frames where the lock changed fish left out): at `Hover` 1 the rider keeps the fish's pace (20 against 18,
+  1 against 2, 2 against 2, once 4 against 16); at 0 it falls well behind (5 against 11, 3 against 16, 16 against 35).
+  0.35 sits between; it was not measured on its own. (A first count, "sideways off the fish, about 8 studs against 2",
+  in commit e068f51 was wrong: the median was about 4, and the big values were the lock changing fish, not drift.)
+- **Every hands-off glide lasts about 1.7 s:** that is the hook throwing you at `SlingBy` (1.7 s, the reference's
+  airtime), whatever the gap. If it still feels locked, that is the next lever.
+- A and D held: 5 of 5 landed; the body's turn off the camera tops at 25 degrees (round 1's dial was 90; not measured then); the bank -6 with D,
   +6 with A; the swing 5 studs; both back to 0 (0.1 stud) half a second after the touch; sideways travel 22 to 84 studs,
   as in round 1.
 - **Not checked:** by hand (the feel is the point), on a phone, deeper lands' faster fish, two players.
