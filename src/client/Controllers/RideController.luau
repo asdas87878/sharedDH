@@ -157,6 +157,8 @@ local ceiling = 0 -- the highest the camera may be now (it comes down to the sur
 
 -- (Studio only: keys a scripted check holds, RideController.testKeys; nil: the real ones)
 local testKeys: Vector3? = nil
+-- (and a look it holds: the camera's yaw and pitch, radians, RideController.testLook; nil: the player's)
+local testLook: Vector2? = nil
 
 -- The move stick or keys: X is right, Z is back (W is -Z)
 function RideController.moveVector(): Vector3
@@ -210,6 +212,13 @@ function RideController.moveAhead(): number
 end
 
 -- For a scripted check in Studio: hold these keys (x: D is 1, A is -1; ahead: W is 1, S is -1); nil lets go
+-- (Studio only: hold the view this many degrees round from where it looks now, at this pitch; nil lets go)
+function RideController.testLook(yawOff: number?, pitchDeg: number?)
+	testLook = if RunService:IsStudio() and yawOff
+		then Vector2.new(camYaw + math.rad(yawOff), math.rad(pitchDeg or Config.Jump.CameraPitch))
+		else nil
+end
+
 function RideController.testKeys(x: number?, ahead: number?)
 	testKeys = if RunService:IsStudio() and x then Vector3.new(x, 0, -(ahead or 0)) else nil
 end
@@ -1015,6 +1024,10 @@ local function cameraStep(dt: number)
 		-- the hop tilted the view down and we never touched it: back up to the riding view as soon as we are down
 		local rest = if mode == "Riding" then pitch * 0.5 + math.rad(c.RestPitch) else math.rad(c.RestPitch)
 		camPitch = Ease.lerp(camPitch, rest, Ease.alpha(c.AirPitchFollow, dt))
+	end
+	if testLook then
+		camYaw, camPitch = testLook.X, testLook.Y
+		lookedAt = os.clock()
 	end
 	camPitch = math.clamp(camPitch, math.rad(c.PitchMin), math.rad(c.PitchMax))
 	State.CamYaw = camYaw

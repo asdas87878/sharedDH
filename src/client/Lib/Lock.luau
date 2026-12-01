@@ -76,6 +76,9 @@ local chosen: Model? = nil
 -- studs: no fish in reach scores either)
 local OUT_OF_FRONT = 1e3
 local LEFT_LAST = 1e4
+-- the camera's place and look at this look, for the aim a fish under us needs (Lock.AimBehind; nil: none is needed)
+local aimEye: Vector3? = nil
+local aimLook: Vector3? = nil
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -211,6 +214,35 @@ local function reachToward(
 	return reach + (ahead - reach) * (1 - u * u * (3 - 2 * u))
 end
 
+-- Whether the camera aims at a fish: its look passes within Lock.UnderAim degrees of the fish's middle, less what half
+-- its length (UnderBody of it) covers at its distance. true while no aim is needed (Lock.AimBehind, AimPress off).
+local function aimedAt(model: Model): boolean
+	local eye, look = aimEye, aimLook
+	if not eye or not look or look.Magnitude < 0.01 then
+		return true
+	end
+	local l = Config.Lock
+	local to = (model.PrimaryPart :: BasePart).Position - eye
+	local dist = to.Magnitude
+	if dist < 1 then
+		return true
+	end
+	local kind = Config.FishById[model:GetAttribute("FishType") :: string]
+	local length = if kind then Config.bodyOf(model, kind).Z else l.FallbackRadius * 2
+	local off = math.deg(math.acos(math.clamp(look.Unit:Dot(to / dist), -1, 1)))
+	return off - math.deg(math.atan2(length / 2 * l.UnderBody, dist)) <= l.UnderAim
+end
+
+-- Whether a fish is under us (Lock.UnderAngle: its middle steeply below us) and the camera doesn't aim at it
+local function underUnaimed(model: Model, from: Vector3): boolean
+	if not aimEye then
+		return false
+	end
+	local at = (model.PrimaryPart :: BasePart).Position
+	local flat = Vector3.new(at.X - from.X, 0, at.Z - from.Z).Magnitude
+	return math.deg(math.atan2(from.Y - at.Y, flat)) > Config.Lock.UnderAngle and not aimedAt(model)
+end
+
 -- A fish's place against the line (Lock.Pick 2), in studs, lower being better, with how far round from the line it
 -- will be (degrees, + to the right) and where it is: 0 in front of us, 1 beside us, 2 behind; nil when it is out of
 -- reach. `dir`: the camera's look, flat. Where it and we will be LineLead seconds on, by both our speeds: off to the
@@ -256,6 +288,11 @@ local function lineScore(
 	-- never be behind. Dropping it there lost a hop in a test; any fish in front still takes the lock from it)
 	if keep and place == 2 then
 		place = 1
+	end
+	-- (under us and not aimed at: as one behind, never newly taken, Lock.AimBehind. Not the locked fish: the
+	-- hands-off landing flies us over the fish we locked in front, and throws as it comes under us)
+	if not keep and not wide and place < 2 and underUnaimed(model, from) then
+		place = 2
 	end
 	return s, round, place
 end
@@ -305,6 +342,7 @@ function Lock.pick(
 	pickedAt = nowAt
 	refreshSight()
 	local l = Config.Lock
+	aimEye, aimLook = if l.AimBehind > 0 then eye else nil, if l.AimBehind > 0 then aim else nil
 	local range = reach or Config.Jump.GrabRange
 	-- (the line, Lock.Pick 2: the camera's look, flat)
 	local byLine = l.Pick >= 2 and aimYaw ~= nil
@@ -377,9 +415,14 @@ function Lock.pick(
 	-- the previous fish"). With no other fish to lock, the one we left takes the lock, wherever it is round us, if
 	-- it is in reach and in sight (`back`: the hop is past its first moment). It is never scored, so any other fish
 	-- that can be locked takes the lock from it at once, with none of the lock's stickiness.
+	-- (Lock.AimBehind: only where any other fish could be taken, in front or beside us, and under us only aimed at)
 	if not best and back and left and left ~= skip and l.LeftBack > 0 and left.Parent and takable(left) then
 		local at = (left.PrimaryPart :: BasePart).Position
-		if Config.fishGap(left, from) <= reachFor(left) and inSight(from, at) then
+		local _, _, leftPlace =
+			if byLine and l.AimBehind > 0 then lineScore(left, from, dir, range, reachAhead, false, false) else nil,
+			0,
+			0
+		if leftPlace < 2 and Config.fishGap(left, from) <= reachFor(left) and inSight(from, at) then
 			best = left
 		end
 	end
@@ -469,19 +512,32 @@ end
 -- after every other; nil with none. The lock's own hold is left as it was. `ahead`: the reach straight in front of us.
 -- A fish whose body is within Lock.PressNear of us counts as beside us wherever its middle is: a long fish right under
 -- us, its middle already behind, could not be hooked at all (the user, 2026-11-25).
-function Lock.any(from: Vector3, aimYaw: number, range: number, left: Model?, skip: Model?, ahead: number?): Model?
+-- With Lock.AimPress, `eye` and `look` the camera's: a fish under us is taken only aimed at, and PressNear lifts a fish
+-- behind us only aimed at too.
+function Lock.any(
+	from: Vector3,
+	aimYaw: number,
+	range: number,
+	left: Model?,
+	skip: Model?,
+	ahead: number?,
+	eye: Vector3?,
+	look: Vector3?
+): Model?
 	local folder = workspace:FindFirstChild("Fish")
 	if not folder then
 		return nil
 	end
 	refreshSight()
+	local strict = Config.Lock.AimPress > 0 and eye ~= nil and look ~= nil
+	aimEye, aimLook = if strict then eye else nil, if strict then look else nil
 	local dir = Vector3.new(-math.sin(aimYaw), 0, -math.cos(aimYaw))
 	local best: Model? = nil
 	local bestScore = math.huge
 	for _, model in folder:GetChildren() do
 		if model:IsA("Model") and model ~= skip and takable(model) then
 			local lineS, _, place = lineScore(model, from, dir, range, math.max(ahead or range, range), false, false)
-			if lineS and place >= 2 and Config.fishGap(model, from) <= Config.Lock.PressNear then
+			if lineS and place >= 2 and Config.fishGap(model, from) <= Config.Lock.PressNear and aimedAt(model) then
 				place = 1
 			end
 			if lineS and place < 2 then

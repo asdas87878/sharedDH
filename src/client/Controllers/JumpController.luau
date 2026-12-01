@@ -318,7 +318,17 @@ local function pick(from: Vector3)
 	-- (the last chance, Lock.LastChance: the glide over, any fish in reach ahead will do; the one nearest the
 	-- aim still wins, and a fish already locked keeps the lock as it always does)
 	local j = Config.Jump
-	local wide = flying and (diving or (Config.Lock.LastChance > 0 and clock >= j.LaunchTime + j.FloatTime + leapTime))
+	-- (Lock.AimBehind: not since 2026-12-01, the user: "you shouldnt just hook onto a fish behind you or directly below
+	-- you unless your more aimed at it"; the glide's rules hold to the end. The dive's own hop still takes any fish)
+	local wide = flying
+		and (
+			diving
+			or (
+				Config.Lock.LastChance > 0
+				and Config.Lock.AimBehind <= 0
+				and clock >= j.LaunchTime + j.FloatTime + leapTime
+			)
+		)
 	local back = flying and clock >= Config.Lock.LeftBackAfter
 	local looking = flying and os.clock() - viewTurnedAt < Config.Lock.SteerKeep
 	local best = Lock.pick(
@@ -452,7 +462,8 @@ local function inReachNow(root: BasePart, now: number): boolean
 		return false
 	end
 	local skip = if now < refusedUntil then refused else nil
-	local any = Lock.any(root.Position, State.CamYaw, reach, left, skip, reachAhead)
+	local view = workspace.CurrentCamera.CFrame
+	local any = Lock.any(root.Position, State.CamYaw, reach, left, skip, reachAhead, view.Position, view.LookVector)
 	if not any or not saddleOf(any) then
 		return false
 	end

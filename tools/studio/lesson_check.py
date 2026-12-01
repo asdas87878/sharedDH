@@ -357,9 +357,13 @@ local function verb(v, a)
 		local secs = tonumber(a) or 4.5
 		local RC = require(Client.Controllers.RideController)
 		local jumped = nil
+		local lookYaw, lookPitch = nil, nil
 		if v == "airhop" then
 			secs = 4.5
-			local x, z = string.match(a, "^(%-?[%d%.]+),(%-?[%d%.]+)$")
+			-- ("keys;yaw,pitch": and once in the hop the view held that many degrees round from where it looks, at that pitch)
+			local keysArg, lookArg = string.match(a, "^([^;]*);?(.*)$")
+			lookYaw, lookPitch = string.match(lookArg or "", "^(%-?[%d%.]+),(%-?[%d%.]+)$")
+			local x, z = string.match(keysArg or a, "^(%-?[%d%.]+),(%-?[%d%.]+)$")
 			RC.testKeys(tonumber(x), tonumber(z))
 			workspace:SetAttribute("LCAir", "running")
 		end
@@ -372,6 +376,7 @@ local function verb(v, a)
 			local turnTop, rollTop, swingTop, rollAfter, swingAfter = 0, 0, 0, nil, nil
 			local jumpAt, follow, followN = nil, 0, 0
 			local mineSum, itsSum, lastTarget = 0, 0, nil
+			local before, reel = State.Fish, nil
 			while os.clock() - t0 < secs do
 				local dt = RunService.RenderStepped:Wait()
 				_, root = State.character()
@@ -379,7 +384,23 @@ local function verb(v, a)
 				if modes[#modes] ~= State.Mode then table.insert(modes, State.Mode) end
 				local target = State.JumpTarget
 				local tp = target and target.PrimaryPart and target.PrimaryPart.Position
-				if State.Mode == "Jumping" and not jumpAt then jumpAt = os.clock() end
+				if State.Mode == "Jumping" and not jumpAt then
+					jumpAt = os.clock()
+					if lookYaw then RC.testLook(tonumber(lookYaw), tonumber(lookPitch)) end
+				end
+				-- where the fish we are pulled onto is at the pull's start: the fish we left or another, how long into the hop, how
+				-- far round from the camera's look (flat, from us), how steeply below us, and how far off the camera's aim
+				if State.Reeling and not reel and tp then
+					local cam = workspace.CurrentCamera.CFrame
+					local flat = (tp - root.Position) * Vector3.new(1, 0, 1)
+					local dir = Vector3.new(-math.sin(State.CamYaw), 0, -math.cos(State.CamYaw))
+					local r = Vector3.new(-dir.Z, 0, dir.X)
+					local round = if flat.Magnitude > 6 then math.deg(math.atan2(flat:Dot(r), flat:Dot(dir))) else 0
+					local steep = math.deg(math.atan2(root.Position.Y - tp.Y, flat.Magnitude))
+					local offAim = math.deg(math.acos(math.clamp(cam.LookVector:Dot((tp - cam.Position).Unit), -1, 1)))
+					reel = string.format("%s at %.2f round %.0f steep %.0f offaim %.0f", if target == before then "left" else "other",
+						os.clock() - (jumpAt or t0), round, steep, offAim)
+				end
 				if State.Mode == "Jumping" and not State.Reeling then
 					-- the body's heading off the camera's look, the camera's bank and swing, and late in the glide our
 					-- pace against the locked fish's, across the water
@@ -415,7 +436,7 @@ local function verb(v, a)
 				end
 				last, lastT, lastTarget = root.Position, tp, target
 			end
-			if v == "airhop" then RC.testKeys(nil) end
+			if v == "airhop" then RC.testKeys(nil); RC.testLook(nil) end
 			workspace:SetAttribute("LCAir", string.format(
 				"jumped %s | modes %s | glide frames %d side %.1f vs lock %.1f | fovAir peak %.2f low %.2f at pull %s after %s | fov top %.1f",
 				tostring(jumped), table.concat(modes, ">"), glide, side, sideRel, peak, low, tostring(atTouch and math.floor(atTouch * 100) / 100),
@@ -423,7 +444,8 @@ local function verb(v, a)
 				.. string.format(" | turn top %.0f | roll top %.1f after %s | swing top %.1f after %s | off fish pace %s",
 					turnTop, math.deg(rollTop), tostring(rollAfter and math.floor(math.deg(rollAfter) * 100) / 100), swingTop,
 					tostring(swingAfter and math.floor(swingAfter * 100) / 100),
-					if followN > 0 then string.format("%.2f (%d) my pace %.0f its %.0f", follow / followN, followN, mineSum / followN, itsSum / followN) else "-"))
+					if followN > 0 then string.format("%.2f (%d) my pace %.0f its %.0f", follow / followN, followN, mineSum / followN, itsSum / followN) else "-")
+				.. " | reel " .. (reel or "none"))
 		end)
 		if v == "airhop" then
 			jumped = Actions.jump()

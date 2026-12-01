@@ -2339,6 +2339,22 @@ Config.Lock = {
 	-- or behind is better than none. Off a slow fish that is often the fish you left, still close behind; a fast
 	-- hop has outrun it.
 	LastChance = 1, -- 1: on; 0: off (only a fish you aim at, to the end)
+	-- Aim for fish behind or under you (2026-12-01, the user: "if you arent aimed at a fish in front of you and youre
+	-- running out of time, it should be easier to drown. you shouldnt just hook onto a fish behind you or directly below
+	-- you unless your more aimed at it, slightly more difficult for normal situations but much less forgiving for fish
+	-- behind or under you"). With AimBehind on: the last chance above no longer takes fish all round (the glide's rules
+	-- hold to the end; the dive's own hop still takes any); the fish you just left is taken back (LeftBack) only where
+	-- another fish could be, in front of the view or beside it; and a fish under you (UnderAngle) only while the camera
+	-- aims at it (UnderAim). A fish locked in front keeps the lock as it comes under you: the hands-off landing flies you
+	-- over it. Behind you means behind the view's look, so turning the view onto a fish behind you takes it.
+	AimBehind = 1, -- 1: on; 0: as before
+	UnderAngle = 55, -- a fish whose middle is more than this many degrees below level from you is under you
+	UnderAim = 20, -- and is taken only while the camera's look passes within this many degrees of its middle (from the
+	-- camera: at the hop's resting view a fish 25 studs straight under you is about 36 off, looking right down about 9)
+	UnderBody = 0.5, -- less the angle this share of half its length covers at its distance (a big fish is easier)
+	AimPress = 1, -- 1: a press with nothing locked is held to the same, and PressNear lifts a fish behind you only aimed at (the
+	-- user asked 2026-11-17 and 2026-11-25 for hooking back onto the fish you left and onto a long fish under you; now
+	-- both need the aim); 0: a press takes them as before
 	-- (0 since 2026-11-12: in the reference nothing is marked while you ride, with dinos all round; the mark comes on
 	-- once you are in the air)
 	Preview = 0, -- 1: the lock shows (a fainter glow) while you ride or float, so you see what you could reach; 0: only after leaving
