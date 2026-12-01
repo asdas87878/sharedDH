@@ -800,22 +800,24 @@ Config.Train = {
 	-- The trainer's 12 levels (Hugo, 2026-11-19, task sh1: the seahorse draft m1, built; docs/design/trainer.md).
 	-- Each plot's seahorse shows its owner's level (the player's TrainerLevel, 1 to 12, the server's), and riding it
 	-- gives that level's Oxygen a second in place of Rate. Name: the level's seahorse (the model's NAMES).
-	-- The progression tuning raises Oxygen gains and adjusts late coin prices. CoinFallback preserves the
+	-- The slower pacing (2026-12-01, NULLROOM retune; ~/Documents/RideAFish/Progression Proposal/slower-pacing.md;
+	-- tools/balance/pacing_sim.py): a free player reaches the Underworld in about 5 h of play, not 2.5 h. Levels 10 to
+	-- 12 are the endgame, bought after the Underworld (about 7 h, 10 h and 14 h). CoinFallback preserves the
 	-- existing Robux product's coin payout when a receipt arrives at the cap. Fixed whole numbers only (no
 	-- share of max, no decimals): the Oxygen of a whole second seated (given in beats: Every). Price is in coins.
 	Levels = {
 		{ Name = "Toy", Oxygen = 24, Price = 0 },
 		{ Name = "Painted", Oxygen = 100, Price = 15000 },
-		{ Name = "Saddled", Oxygen = 650, Price = 250000 },
-		{ Name = "Racer", Oxygen = 5200, Price = 4000000 },
-		{ Name = "Iron", Oxygen = 38000, Price = 80000000 },
-		{ Name = "Spiked", Oxygen = 380000, Price = 1600000000, CoinFallback = 2500000000 },
-		{ Name = "Knight", Oxygen = 1100000, Price = 18000000000, CoinFallback = 75000000000 },
-		{ Name = "Royal", Oxygen = 1650000, Price = 130000000000, CoinFallback = 3000000000000 },
-		{ Name = "Golden", Oxygen = 2400000, Price = 650000000000, CoinFallback = 60000000000000 },
-		{ Name = "Abyssal", Oxygen = 3500000, Price = 2400000000000, CoinFallback = 1200000000000000 },
-		{ Name = "Starfire", Oxygen = 5300000, Price = 8500000000000, CoinFallback = 25000000000000000 },
-		{ Name = "Prismatic", Oxygen = 8000000, Price = 26000000000000, CoinFallback = 500000000000000000 },
+		{ Name = "Saddled", Oxygen = 180, Price = 250000 },
+		{ Name = "Racer", Oxygen = 1400, Price = 4000000 },
+		{ Name = "Iron", Oxygen = 10000, Price = 80000000 },
+		{ Name = "Spiked", Oxygen = 45000, Price = 1800000000, CoinFallback = 2500000000 },
+		{ Name = "Knight", Oxygen = 150000, Price = 8000000000, CoinFallback = 75000000000 },
+		{ Name = "Royal", Oxygen = 300000, Price = 45000000000, CoinFallback = 3000000000000 },
+		{ Name = "Golden", Oxygen = 460000, Price = 250000000000, CoinFallback = 60000000000000 },
+		{ Name = "Abyssal", Oxygen = 650000, Price = 12000000000000, CoinFallback = 1200000000000000 },
+		{ Name = "Starfire", Oxygen = 1000000, Price = 40000000000000, CoinFallback = 25000000000000000 },
+		{ Name = "Prismatic", Oxygen = 1600000, Price = 80000000000000, CoinFallback = 500000000000000000 },
 	} :: { { Name: string, Oxygen: number, Price: number, CoinFallback: number? } },
 	Free = 0, -- 1: every level costs nothing (it was 1 from 2026-11-18, Hugo: "let upgrades be free for now"; 0 since 2026-11-23, the user: "Yes, charge")
 	UpgradeNear = 14, -- studs from the coil's axis (flat) inside which the owner can upgrade (a click on the sign)
@@ -3776,7 +3778,8 @@ Config.Dive = {
 -- at the Auras stall, AuraService. The multiplier is on what the seahorse gives (TrainService), nothing else.
 Config.Aura = {
 	On = 1, -- 0: no aura can be bought (the stall says SOON); those worn stay
-	-- Early prices keep the original ladder. Tiers 7–12 use the approved progression tuning.
+	-- Early prices keep the original ladder. Tiers 7 to 12: the slower pacing (2026-12-01, slower-pacing.md); 11
+	-- and 12 are the endgame, bought after the Underworld. Each stays under the seahorse level of its number.
 	Prices = {
 		100,
 		2000,
@@ -3784,12 +3787,12 @@ Config.Aura = {
 		800000,
 		15000000,
 		300000000,
-		4000000000,
-		25000000000,
-		150000000000,
-		700000000000,
-		2800000000000,
-		9000000000000,
+		1500000000,
+		40000000000,
+		100000000000,
+		350000000000,
+		15000000000000,
+		50000000000000,
 	} :: { number },
 	Near = 30, -- the stall sells within this many studs of its ring (Dock.Stations.Auras), as the sub's stand
 	BuyAgain = 0.5, -- one ask at a time: a second press within this many seconds is the same click, seconds
@@ -3971,7 +3974,7 @@ Config.Sub = {
 	On = 1, -- 0: no sub; stepping off the dock is always the dive-in
 	-- tier 1 (to land 2) .. tier 9 (to land 10). The user, 2026-11-24: "Price subs with the tuning chat, they should be
 	-- fairly pricey": the tuning chat's, 23 to 41 min of income each for tiers 1 to 6 (docs/design/progression.md)
-	Prices = { 75000, 500000, 5000000, 50000000, 500000000, 5000000000, 40000000000, 230000000000, 820000000000 } :: { number },
+	Prices = { 75000, 500000, 5000000, 50000000, 500000000, 5000000000, 8000000000, 200000000000, 4000000000000 } :: { number },
 	Free = 0, -- 1: every sub costs nothing (Hugo, 2026-11-18: "let upgrades be free for now", until 2026-11-24)
 	Near = 30, -- the stand's shop works within this many studs of its ring (Dock.Stations.Sub), studs
 	-- (task f2, Hugo 2026-11-20: "make animation and travelling slightly faster, make travelling faster the further

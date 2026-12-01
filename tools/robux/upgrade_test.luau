@@ -190,7 +190,7 @@ do
 		top.Decision == "Granted"
 			and level(s, p) == #Config.Train.Levels
 			and s.coins(p) == before + 500000000000000000
-			and Config.Train.Levels[12].Price == 26000000000000
+			and Config.Train.Levels[12].Price == 80000000000000
 	)
 	s.levels[p] = 3
 	s.onSale = false
@@ -272,6 +272,31 @@ do
 			and s.tanks[p].Stage == #stages
 	)
 	ok("the tank had no server faults", #roblox.faults == 0, roblox.faults[1])
+	s.stop()
+end
+
+-- The cash a capped receipt pays is the quote the product was sold with (the coin prices of the release that made the
+-- products, 2026-11-29). Any level or stage whose coin price has moved since must carry that quote as CoinFallback.
+print("The fallbacks")
+do
+	local roblox = Servers.new(place)
+	local s = join(roblox, "fallbacks")
+	local Config = s.Config
+	local SOLD_AT = {
+		Seahorse = { 0, 15000, 250000, 4000000, 80000000, 2.5e9, 75e9, 3e12, 60e12, 1.2e15, 25e15, 500e15 },
+		Plot = { 1e6, 30e6, 1e9, 30e9, 1e12 },
+	}
+	local rows = { Seahorse = Config.Train.Levels, Plot = Config.PlotUpgrades.Stages }
+	for kind, quotes in SOLD_AT do
+		local bad = {}
+		for i, row in rows[kind] do
+			local pays = row.CoinFallback or row.Price
+			if pays ~= quotes[i] then
+				table.insert(bad, `{i}: pays {pays}, sold at {quotes[i]}`)
+			end
+		end
+		ok(`every {kind} row pays its original quote at the top`, #bad == 0 and #rows[kind] == #quotes, bad[1])
+	end
 	s.stop()
 end
 
