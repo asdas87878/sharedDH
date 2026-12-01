@@ -1636,19 +1636,37 @@ end
 -- about to overlap gives way, half each, to the side each is already on, by how much they would overlap and how near
 -- they are nose to tail; steer moves a fish toward that slowly, and back once the other has gone by.
 local passing: { Wild } = {}
+local function bySpot(a: Wild, b: Wild): boolean
+	return a.S < b.S
+end
+
 local function giveWay()
 	local h = Config.Herd
+	-- (Herd.GiveSweep: the fish in order down the stream, so each one looks only at those within reach ahead of it,
+	-- not at every other fish: the same pushes, far fewer pairs with many players spread out)
+	local sweep = h.GiveSweep ~= 0
+	local longest = 0
 	table.clear(passing)
 	for _, w in wild do
 		if not w.Parked and not w.Rider and not w.CoastToken then
 			w.GiveWant = 0
-			table.insert(passing, w)
+			if not sweep or w.S == w.S then
+				table.insert(passing, w)
+				longest = math.max(longest, w.Body.Z)
+			end
 		end
+	end
+	if sweep then
+		table.sort(passing, bySpot)
 	end
 	for i = 1, #passing - 1 do
 		local a = passing[i]
+		local reach = (a.Body.Z + longest) / 2 + h.GiveAlong
 		for j = i + 1, #passing do
 			local b = passing[j]
+			if sweep and b.S - a.S >= reach then
+				break
+			end
 			local along = (a.Body.Z + b.Body.Z) / 2 + h.GiveAlong
 			local ds = math.abs(a.S - b.S)
 			if ds < along then
@@ -1805,6 +1823,9 @@ local function steer(w: Wild, dt: number)
 			and w.Body.Z >= h.BreakLength
 			and Config.breaks(w.Type)
 			and Stream.inside(stream, w.S, position.X, position.Z)
+			-- (only where a player can see it: a prop broken farther off builds itself back unseen, and every break and
+			-- rebuild goes to every client; Props.WildNear)
+			and (Config.Props.WildNear <= 0 or nearAPlayer(position, Config.Props.WildNear))
 		then
 			local size = w.Body
 			PropService.hit(

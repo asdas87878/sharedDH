@@ -2359,6 +2359,7 @@ Config.Herd = {
 	-- back once past.
 	GiveSide = 30, -- (18 until 2026-11-17: less bunching); the water kept between two fish side by side (6 at first: the user wanted the fish further apart; 14; then, with the bigger fish crowding, 18)
 	GiveAlong = 64, -- (44 until 2026-11-17: less bunching); they start giving way when this far apart nose to tail (20 at first, then 36)
+	GiveSweep = 1, -- 1: giving way looks only at fish within reach down the stream (sorted, 2026-12-01: same pushes, fewer pairs); 0: every pair
 	GiveRate = 8, -- (5 until 2026-11-17: less bunching); how fast a fish moves aside, studs a second
 	GiveEvery = 0.25, -- seconds between looks
 	GiveHeight = 24, -- two fish give way to each other when their bodies are within this far of each other in height, studs (2 until 2026-11-17: only fish at one height did, so a slow fish, a fish of the herd and a fast one could sit one over the other: three fish in one place, which is a clump to a rider looking for the next one)
@@ -2716,6 +2717,7 @@ Config.Props = {
 	-- a fish no bigger than a prop goes through it (the stun first: Stun above); a Breaker breaks every prop, never
 	-- slowed and paid Oxygen for each (Archetype.Breaker)
 	WildEvery = 0.3, -- seconds between a wild fish's checks while it is inside a big thing's circle
+	WildNear = 300, -- a wild fish breaks a prop only with a player within this many studs (RegenRadius: farther, it is rebuilt unseen); 0: anywhere, as before 2026-12-01
 }
 
 Config.Switch = {
