@@ -2,7 +2,8 @@
 studio-runner). Installs in Edit, Plays, waits for the player, runs the check, stops, removes it, puts the mouse and the
 camera back. Refuses if a playtest is already running.
     python tools/studio/play_cycle.py <check.py> [run args ...]        e.g. play_cycle.py tools/studio/pen_click_check.py
-    PREP="<luau run in Edit before install>" and WAIT=<seconds after the player is in> as environment, optional.
+    PREP="<luau run in Edit before install>", WAIT=<seconds after the player is in> and VERBS="fuse,texts" (the check's
+    verbs to run in turn in place of "run", for a check without one) as environment, optional.
 The check's output goes to stdout; the exit code is the run's.
 """
 import json
@@ -75,7 +76,10 @@ def main():
     time.sleep(float(os.environ.get("WAIT", "6")))
     code = 1
     try:
-        code = check(script, "run", *rest)
+        code = 0
+        for verb in os.environ.get("VERBS", "run").split(","):
+            print(f"--- {verb}", flush=True)
+            code = max(code, check(script, *verb.split(), *rest))
     finally:
         print(run(["stop"]))
         end = time.time() + 30
