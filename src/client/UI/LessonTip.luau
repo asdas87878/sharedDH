@@ -44,6 +44,34 @@ local function chatEdge(): number
 	return 0
 end
 
+-- The HUD's pieces the card keeps clear of (RideHud, when it is up): the land strip at the top's middle (the card goes
+-- under its bottom edge) and the Starter Pack icon at the top right (the card keeps left of it); points, 0 when not shown
+local function shownIn(name: string): GuiObject?
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local hud = playerGui and playerGui:FindFirstChild("RideHud")
+	local found = hud and hud:IsA("ScreenGui") and hud.Enabled and hud:FindFirstChild(name, true)
+	if found and found:IsA("GuiObject") and found.Visible and found.AbsoluteSize.X > 0 then
+		local up: Instance? = found.Parent
+		while up and up ~= hud do
+			if up:IsA("GuiObject") and not up.Visible then
+				return nil
+			end
+			up = up.Parent
+		end
+		return found
+	end
+	return nil
+end
+local function stripBottom(): number
+	local strip = shownIn("LandStrip")
+	return if strip then (strip.AbsolutePosition.Y + strip.AbsoluteSize.Y) / scaleNow else 0
+end
+local function packLeft(): number
+	local pack = shownIn("PackIcon")
+	return if pack then pack.AbsolutePosition.X / scaleNow else 0
+end
+local topNow, rightNow = 0, 0
+
 local function lay()
 	local touch = Kit.touch()
 	touchNow = touch
@@ -53,8 +81,9 @@ local function lay()
 	-- (between the chat's window and the screen's right side, in the middle of what is left)
 	local whole = wideNow + SIDE * 2
 	local left = math.max(SIDE, leftNow + GAP)
-	local room = math.max(whole - SIDE - left, 200)
-	card.Position = UDim2.fromOffset(left + room / 2, inset + BELOW)
+	local right = if rightNow > 0 then math.min(whole - SIDE, rightNow - GAP) else whole - SIDE
+	local room = math.max(right - left, 200)
+	card.Position = UDim2.fromOffset(left + room / 2, math.max(inset + BELOW, topNow + GAP))
 	if said ~= "" then
 		words.set(said, SIZE, math.max(room - SKIP_W - GAP, 120))
 	end
@@ -129,10 +158,16 @@ function LessonTip.show(text: string?, skip: (() -> ())?)
 		build()
 	end
 	onSkip = skip
-	local edge = chatEdge()
-	if text ~= said or math.abs(edge - leftNow) > 1 or Kit.touch() ~= touchNow then
+	local edge, top, right = chatEdge(), stripBottom(), packLeft()
+	if
+		text ~= said
+		or math.abs(edge - leftNow) > 1
+		or math.abs(top - topNow) > 1
+		or math.abs(right - rightNow) > 1
+		or Kit.touch() ~= touchNow
+	then
 		said = text
-		leftNow = edge
+		leftNow, topNow, rightNow = edge, top, right
 		lay()
 		words.Root:SetAttribute("Words", (string.gsub(text, "%*", "")))
 	end
