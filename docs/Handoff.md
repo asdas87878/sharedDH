@@ -3,6 +3,48 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-01 · Bug, lag and phone hunt (not published)
+
+Code on main, not live yet: publish to get it in the game. Every change has a Config dial; 0 puts the old way back.
+
+**Ride (no more kicks for nothing):**
+- A miss within `Jump.RefuseForgive` (1.5 s) of a refused landing or a given-up grab floats the rider (state Free) instead
+  of drowning them (`RideService.miss`, `RefusedAt`).
+- Each rider's tick, each sub trip step and the lesson loop run in a `pcall`: one bad tick warns instead of stopping
+  everyone's loop.
+- Checked in Studio: a body dropped into the water from the dock goes Dock -> Jumping -> Free/Riding by itself.
+
+**Deposit lesson:** while the lesson says "Deposit", the catch can't be made the ride fish (`Lesson.HoldCatch`). RIDE FISH
+used to empty the hands and leave the lesson saying "dive in", a dead end.
+
+**Phones** (`PhoneController.isPhone` = touch and not keyboard plus mouse):
+- Wild fish animate within `Phone.AnimFar` 260 / `AnimNear` 90 studs (450/150 on PC); tank fish only within
+  `Phone.TankSee` 160 and not behind the camera; variant sparkles at `Phone.Sparkles` 0.5 of their rate.
+- Bigger touch rooms round the lesson SKIP and the stat + buttons; a tap through a dock window's dim no longer opens the
+  tank behind it.
+- Client: ground-ray filters rebuilt 4 times a second, not every frame.
+
+**Server lag:**
+- `Spawn.WakeNear` 0.5: the `WakeMost` limit only holds back fish in the far half of the wake ring, so the sea round a
+  player is never left empty after a sub arrival or a fast dive.
+- `Props.WildNear` 300: a big wild fish breaks a prop only with a player within 300 studs (the rebuild radius).
+  Farther off, every break and rebuild went to every client unseen.
+- `Herd.GiveSweep` 1: giving way sorts the fish down the stream and looks only within reach. The pushes are the same,
+  with far fewer pairs.
+
+**Correction to the entry below:** game passes are granted on Roblox's purchase signal again, as Roblox's guide does.
+The `UserOwnsGamePassAsync` re-check could read a cached "no" right after buying (4b366ff).
+
+**Funnel:** proposals for the deposit, Coral Reef and dock drop-offs in
+[funnel-2026-12-01](design/funnel-2026-12-01.md). Nothing in it is built.
+
+Checked: StyLua, selene, Studio play with the lesson on and pretend-touch. No errors from our scripts. The money fixes
+were not exercised; no real phone was tried.
+
+Still open from the server search (not built, bigger changes): far fish steered every Nth frame; save snapshots cached;
+`PurchaseService` asks for product info and saves on every prompt open/cancel (a gap between asks); `Endless` held models
+never released; `MaxOxygen` sent with every Oxygen; the crash filter rebuilt every 0.1 s.
+
 ## 2026-12-01 · Lag and money-bug fixes (not published)
 
 Code on main, not live yet: publish to get it in the game.
@@ -17,7 +59,7 @@ Code on main, not live yet: publish to get it in the game.
 **Money bugs:**
 - Robux upgrade receipt: only the level it was bought for goes up. A late or repeated receipt pays that level's cash
   price instead of giving a free extra level (`PurchaseService.giveUpgrade`).
-- Game passes: `PromptGamePassPurchaseFinished` is checked with `UserOwnsGamePassAsync` before the pass is given.
+- Game passes: ~~checked with `UserOwnsGamePassAsync`~~ reverted, see the entry above.
 - Once-packs: a held prompt with no end time is no longer restored on rejoin, where it blocked that pack for good. A
   late receipt is still given.
 - Offline Claim x3: a hold whose time ran out no longer blocks Redeem. A late receipt for it becomes a credit.
