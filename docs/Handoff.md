@@ -3,6 +3,23 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-01, release QA done, NOT published yet: Studio is signed out (NULLROOM release, Kip)
+**Not published. Live is still v22 (`35898a49`).** The code to publish is main's `src/` as of `d3808ddc`: a360efc3 (Toma's
+playtest, [note](playtests/2026-12-01-playtest.md)) plus one fix of mine, `UI/LessonTip`. The lesson card now sits under the
+land strip's bottom edge and keeps left of the Starter Pack icon when RideHud shows them. The lesson card no longer touches
+the HUD: `lesson_tips_check` 62 of 62 at 1983x1026. Its one-line timing fix (`time.sleep(1.2)` before "Aura not offered a coin
+short") is in the check.
+- **Offline on main (`c71d9337`, same src apart from LessonTip):** StyLua clean, selene 0 errors / 7 warnings (the baseline), Rojo
+  build OK, all 18 lune suites pass, boards place 13, pen hit 21.
+- **Trainer x2** is Hugo's Double Oxygen pass (`PackService.oxygenMult`), which the game pays correctly. The seahorse sign
+  (`UI/UpgradeSign`) shows level x aura without the pass or the server boost, as it already did live. Left as it is.
+- **The blocker:** Studio relaunched on the cloud place (`roblox-studio:1+launchmode:edit+task:EditPlace+placeId:94178868733665
+  +universeId:10778557502` through Vinegar) and showed the sign-in dialog. Its WebView2 crashed ("Embedded Web Browser fail
+  to load"). Hugo must sign in. Then: run `rojo serve` and Connect, or push all of src; compare script sums (the build has 246,
+  the place has those plus `Dock/HubLife` and `Surface/WaterLook`); confirm there are no `ZZ*`; Alt+P; read "Add publish notes
+  to vN" in the log; do a live smoke test (pen click, aura stall icons, the lesson card).
+- Toma's creature-data gap was only in the local map file. The packs release file has all 83 creature modules.
+
 ## 2026-11-30, analytics events in the game code (`1ddad17`, `185d812`; Analytics chat, game-code and UI chats agreed)
 New `Services/Analytics.luau` and one-line hooks in AquariumService, TrainService, AuraService, SubService, IndexService,
 OfflineService, RideService, BestService, PurchaseService and `UI/ShopScreen`, behind `Config.Analytics.On` (1). They send
