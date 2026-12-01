@@ -6,9 +6,11 @@ here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 ## 2026-12-01, release QA done, NOT published yet: Studio is signed out (NULLROOM release, Kip)
 **Not published. Live is still v22 (`35898a49`).** The code to publish is main's `src/` as of `d3808ddc`: a360efc3 (Toma's
 playtest, [note](playtests/2026-12-01-playtest.md)) plus one fix of mine, `UI/LessonTip`. The lesson card now sits under the
-land strip's bottom edge and keeps left of the Starter Pack icon when RideHud shows them. The lesson card no longer touches
-the HUD: `lesson_tips_check` 62 of 62 at 1983x1026. Its one-line timing fix (`time.sleep(1.2)` before "Aura not offered a coin
-short") is in the check.
+land strip's bottom edge and keeps left of the Starter Pack icon when RideHud shows them. With the HUD up at 1983x1026, the card moved from y 13 to y 43 (the strip's numbers end at 18), and its right end
+moved from 1808 to 1685, so all 9 "overlaps none" cases pass (Toma's run failed all 9). In that full run, 65 passed and 2
+failed, both from the check: "Aura not offered a coin short" read the state before LessonService's 0.5 s re-offer, now
+`time.sleep(1.2)` in the check; and "Sub window (touch): ring", a timing flake that also failed in Toma's first run and passed
+in his second. The rerun after the timing fix was cut short when Studio restarted, so it is not counted.
 - **Offline on main (`c71d9337`, same src apart from LessonTip):** StyLua clean, selene 0 errors / 7 warnings (the baseline), Rojo
   build OK, all 18 lune suites pass, boards place 13, pen hit 21.
 - **Trainer x2** is Hugo's Double Oxygen pass (`PackService.oxygenMult`), which the game pays correctly. The seahorse sign
@@ -18,6 +20,14 @@ short") is in the check.
   to load"). Hugo must sign in. Then: run `rojo serve` and Connect, or push all of src; compare script sums (the build has 246,
   the place has those plus `Dock/HubLife` and `Surface/WaterLook`); confirm there are no `ZZ*`; Alt+P; read "Add publish notes
   to vN" in the log; do a live smoke test (pen click, aura stall icons, the lesson card).
+- **Ready to publish (no Studio sync needed):** `~/Documents/RideAFish/ride-a-fish-release-2026-12-01.rbxl` is the 18:26
+  packs release file (it matched v22's tree, 174,771 instances and 4,680 MeshParts outside the code) with its three code
+  folders swapped by lune for a Rojo build of `1f1b909d` (src = `d3808ddc`). Its 248 scripts are the build's 246, the same bytes,
+  plus `Dock/HubLife` and `Surface/WaterLook`; it has no `ZZ*`. Offline on `1f1b909d`: StyLua, selene (7, the baseline) and all 18 lune suites
+  pass. Once Studio is signed in, open this file and publish to the existing place with File > Publish to Roblox As > Ride a Fish
+  (as on 2026-11-29 16:18). Studio's log then says "Publish succeeded for placeId 94178868733665" and the new version number.
+- **The sign-in:** a local-file launch at 01:41 UTC still signed in by itself (no dialog). Every launch since the cloud-place
+  URI launch at 01:41:46 shows the dialog, local files too, and its embedded page never loads under Wine. Hugo signs in by hand.
 - Toma's creature-data gap was only in the local map file. The packs release file has all 83 creature modules.
 
 ## 2026-11-30, analytics events in the game code (`1ddad17`, `185d812`; Analytics chat, game-code and UI chats agreed)
