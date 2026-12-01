@@ -1287,8 +1287,9 @@ local function watchClicks()
 	UserInputService.InputEnded:Connect(function(input: InputObject, processed: boolean)
 		local start = downAt[input]
 		downAt[input] = nil
-		-- (a click while the end of a dive shows is its skip, not the tank's)
-		if not start or processed or State.Mode ~= "Dock" or CatchShow.showing() then
+		-- (a click while the end of a dive shows is its skip, not the tank's; and a tap through a dock window's dim
+		-- doesn't open the tank over it)
+		if not start or processed or State.Mode ~= "Dock" or CatchShow.showing() or Shop.Page ~= nil then
 			return
 		end
 		-- (a finger may wobble a little more in a tap than a mouse in a click; further is the camera turning)

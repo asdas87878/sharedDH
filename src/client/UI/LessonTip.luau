@@ -123,12 +123,25 @@ local function build()
 		Size = UDim2.fromOffset(SKIP_W, SKIP_H),
 		LayoutOrder = 2,
 	})
-	skipButton.Root.Activated:Connect(function()
+	local function skipped()
 		local f = onSkip
 		if f and gui and gui.Enabled then
 			f()
 		end
-	end)
+	end
+	skipButton.Root.Activated:Connect(skipped)
+	-- a thumb's room round it, unseen (the card is drawn at 0.6 on a phone: SKIP alone is about 26 points high)
+	local room: TextButton = Kit.new("TextButton", {
+		Name = "Room",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 24, 1, 34),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Text = "",
+		ZIndex = skipButton.Root.ZIndex + 5,
+	}, skipButton.Root)
+	room.Activated:Connect(skipped)
 	-- (in a 720-high screen's points, as the dock's lines)
 	local function fit()
 		local camera = workspace.CurrentCamera

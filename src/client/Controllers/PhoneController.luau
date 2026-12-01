@@ -25,7 +25,9 @@ function PhoneController.isPhone(): boolean
 			return forced
 		end
 	end
-	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	-- (touch, and not both a keyboard and a mouse: a phone or tablet with a keyboard alone is still one; a touch laptop
+	-- is not)
+	return UserInputService.TouchEnabled and not (UserInputService.KeyboardEnabled and UserInputService.MouseEnabled)
 end
 
 local function spare(effect: Instance)

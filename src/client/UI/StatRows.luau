@@ -178,7 +178,7 @@ local function plus(parent: Instance, name: string): TextButton
 		Name = "Room",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = button.Position,
-		Size = UDim2.fromOffset(PLUS + 22, PLUS + 8),
+		Size = UDim2.fromOffset(PLUS + 30, PLUS + 15), -- (+ 15: the next row's room starts 42.5 below)
 		BackgroundTransparency = 1,
 		AutoButtonColor = false,
 		Text = "",
