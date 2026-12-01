@@ -372,7 +372,7 @@ local function verb(v, a)
 			local turnTop, rollTop, swingTop, rollAfter, swingAfter = 0, 0, 0, nil, nil
 			local jumpAt, follow, followN = nil, 0, 0
 			while os.clock() - t0 < secs do
-				RunService.RenderStepped:Wait()
+				local dt = RunService.RenderStepped:Wait()
 				_, root = State.character()
 				if not root then break end
 				if modes[#modes] ~= State.Mode then table.insert(modes, State.Mode) end
@@ -386,9 +386,10 @@ local function verb(v, a)
 					turnTop = math.max(turnTop, math.abs(math.deg(math.atan2(math.sin(off), math.cos(off)))))
 					if math.abs(State.CamAirRoll) > math.abs(rollTop) then rollTop = State.CamAirRoll end
 					if math.abs(State.CamAirSide) > math.abs(swingTop) then swingTop = State.CamAirSide end
-					if jumpAt and os.clock() - jumpAt > 1 and target and target.PrimaryPart then
-						local mine = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-						local its = target.PrimaryPart.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+					-- (from the moves each frame: the hop sets the body's place, so its physics velocity says nothing)
+					if jumpAt and os.clock() - jumpAt > 1 and tp and lastT and last and dt > 0 then
+						local mine = (root.Position - last) * Vector3.new(1, 0, 1) / dt
+						local its = (tp - lastT) * Vector3.new(1, 0, 1) / dt
 						if its.Magnitude > 1 then follow += (mine - its).Magnitude / its.Magnitude; followN += 1 end
 					end
 				end

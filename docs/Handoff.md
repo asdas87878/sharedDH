@@ -3,6 +3,38 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-01 · The hook, round 2: less turn, less follow, the camera moves (not published)
+
+Code on main, not live yet. The user, after playing round 1 (below): "the player character turns too much, not enough
+cinematic camera movement on the player side, and the player still gets locked onto fish and follows their speed way
+too much". Checked by script in Studio; **not played by hand**.
+
+**What changed:**
+- **Less turn:** in the hop, A and D point the body 25 degrees off the camera's look, not the ride's 90
+  (`Jump.AirKeyAngle`; the ride, the pop's dive and a sling keep `Ride.KeyAngle`).
+- **Less follow:** `Jump.Hover` 1 -> 0.35: the glide takes about a third of the locked fish's pace and track, the rest
+  is the hop's own. The drift from A and D no longer shrinks with the hover. **The cost:** fish slide back under you
+  again (what `Hover` 1 fixed in feel reviews 1 and 3), and the pull-in has further to go.
+- **"Cinematic camera" read as the camera answering the keys:** with A or D in the glide the view banks 6 degrees into
+  the drift and swings 5 studs out to the other side, on a 0.4 s spring, back to level at the touch
+  (`Jump.AirCamRoll`, `AirCamSwing`, `AirCamTime`; `State.CamAirRoll`, `CamAirSide`). The FOV from round 1 is as it was.
+
+**Dials:** the five above are in the sandbox's panel (N) with `Hover`. Back to round 1: `Hover` 1, `AirKeyAngle` 90,
+`AirCamRoll` and `AirCamSwing` 0.
+
+**Checked (Studio, land 1, about 15 fps, three Plays, one hop per run; hops whose dive missed its fish left out):**
+- Hands off, every hop landed: 14 of 14 at `Hover` 0.35, 10 of 10 at 1.
+- The follow: how far the rider drifts sideways from the locked fish in the glide, median about 8 studs at 0.35
+  against about 2 at 1 (single hops swing widely: 0 to 78). A pace-against-the-fish number was tried and doesn't
+  separate the two (the closing speed swamps it); it is still in the airlog.
+- A and D held: 5 of 5 landed; the body's turn off the camera tops at 25 degrees (round 1: about 90); the bank -6 with D,
+  +6 with A; the swing 5 studs; both back to 0 (0.1 stud) half a second after the touch; sideways travel 22 to 84 studs,
+  as in round 1.
+- **Not checked:** by hand (the feel is the point), on a phone, deeper lands' faster fish, two players.
+
+**Files:** `JumpController`, `RideController` (`steer` takes the key angle; the camera's arm and roll add the new
+shares), `Lib/State`, `Config`, `SandboxController`; `lesson_check.py`'s airlog reports turn, bank, swing and follow.
+
 ## 2026-12-01 · The hook: free in the air, and the view by the keys (not published)
 
 Code on main, not live yet: publish to get it in the game. The user: "the player doesnt lock onto a fish as strong, they
