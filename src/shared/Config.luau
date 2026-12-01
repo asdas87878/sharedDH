@@ -3364,19 +3364,55 @@ Config.Sounds = {
 	Ease = 3, -- how quickly one becomes the other (a second)
 	CatchStep = 1, -- semitones the catch's chime rises by, a rarity, and for each catch more in the dive (0: one pitch)
 	CatchRun = 7, -- and no more than this many for the dive's
+	-- Variation (2026-12-01; the user: "we need a satisfyting sound for catching a fish, and there needs to be
+	-- variations. The sound design for clicking stuff also needs variations as to not be the same every time", and "can
+	-- you not make them based on the ones you have, make variations via code"): every one is made here from the sounds
+	-- above and Roblox's own, nothing new is loaded. Noise (the splash, the thump, the bubbles) moves freely; the chime
+	-- only in whole notes, since one CatchStep is a note and a free wobble would blur the rarity's rise.
+	Jitter = 0.04, -- a moment's speed moves up to this share either way, each time (a moment's own Jitter wins: 0 on the chimes)
+	JitterVolume = 0.12, -- and its loudness, this share either way
+	CatchSteps = { 4, 7, 12 }, -- the catch's chime has a softer second note this many semitones above, one of these, never the same twice running,
+	CatchSecond = 0.45, -- that loud, a share of the first (0: one note, as before); a great catch climbs the other two after it
+	CatchGap = 0.09, -- seconds after the first, a third more or less
+	-- The hook's touch, our own landing on a fish (it was one splash, the same every time; with the long hook's thud):
+	-- three layers, each a little different every time, and the bright one rises a note with each fish more in the dive
+	HookOn = 1, -- 0: the older splash (Feel.Splash) and the long hook's thud (Long.Thud) instead
+	HookThump = 0.45, -- a low thump (Roblox's own landing, slowed) on every touch, this loud; a long hook adds Long.Thud as before
+	HookThumpSpeed = 0.5, -- its speed (0.42 was the long hook's), lower by this share the longer the hook, HookDeeper,
+	HookDeeper = 0.15,
+	HookSplash = 9120585530, -- the splash (Feel's, Pro Sound Effects), at Feel.Splash's loudness,
+	HookSplashSpeed = 1.1, -- this fast,
+	HookSpread = 0.1, -- the thump's and splash's speed move up to this share either way, each touch
+	HookBloop = 0.32, -- a bright two-note bubble (the Click, high up), this loud (0: none),
+	HookBloopSpeed = 1.2, -- its first note's speed,
+	HookBloopSteps = { 3, 4, 5, 7 }, -- the second note this many semitones above, one of these, never the same twice running,
+	HookBloopGap = 0.06, -- this many seconds later
+	HookRise = 1, -- semitones the bloop rises for each fish more in the dive (0: no rise),
+	HookRun = 6, -- and no more than this many
 	Moments = {
 		Hop = { Id = 9113604979, Volume = 0.35, Speed = 1.1, Length = 3 }, -- bubbles rushing by
-		Catch = { Id = 9116394876, Volume = 0.6, Speed = 1, Length = 4 }, -- a soft chime
+		Catch = { Id = 9116394876, Volume = 0.6, Speed = 1, Length = 4, Jitter = 0 }, -- a soft chime
 		Deposit = { Id = 9113728049, Volume = 0.45, Speed = 1, Length = 3 }, -- a cash register
-		Click = { Id = 17208204604, Volume = 0.3, Speed = 1, Length = 2 }, -- Roblox's own bubble
+		-- Roblox's own bubble, one of these semitones up each press, never the same twice running (2026-12-01; above 1,
+		-- away from No, Low and Close below, which are the same bubble low down)
+		Click = { Id = 17208204604, Volume = 0.3, Speed = 1, Length = 2, Jitter = 0.02, Steps = { 0, 2, 4, 7 } },
 		-- (2026-11-24: the same four sounds at other speeds, so nothing new is loaded)
-		Up = { Id = 9116394876, Volume = 0.7, Speed = 0.84, Length = 5 }, -- a level, a stage or a sub bought: the chime, lower
+		Up = { Id = 9116394876, Volume = 0.7, Speed = 0.84, Length = 5, Jitter = 0 }, -- a level, a stage or a sub bought: the chime, lower
 		Sold = { Id = 9113728049, Volume = 0.45, Speed = 1.12, Length = 3 },
-		Claim = { Id = 9116394876, Volume = 0.6, Speed = 1.35, Length = 4 }, -- an Index reward
-		No = { Id = 17208204604, Volume = 0.4, Speed = 0.5, Length = 2 }, -- refused
-		Low = { Id = 17208204604, Volume = 0.5, Speed = 0.7, Length = 2 }, -- the air is nearly out
-		Close = { Id = 17208204604, Volume = 0.4, Speed = 0.62, Length = 2 }, -- left a fish nearly tamed
-	} :: { [string]: { Id: number, Volume: number, Speed: number, Length: number } },
+		Claim = { Id = 9116394876, Volume = 0.6, Speed = 1.35, Length = 4, Jitter = 0 }, -- an Index reward
+		No = { Id = 17208204604, Volume = 0.4, Speed = 0.5, Length = 2, Jitter = 0.02 }, -- refused
+		Low = { Id = 17208204604, Volume = 0.5, Speed = 0.7, Length = 2, Jitter = 0.02 }, -- the air is nearly out
+		Close = { Id = 17208204604, Volume = 0.4, Speed = 0.62, Length = 2, Jitter = 0.02 }, -- left a fish nearly tamed
+	} :: {
+		[string]: {
+			Id: number,
+			Volume: number,
+			Speed: number,
+			Length: number,
+			Jitter: number?,
+			Steps: { number }?,
+		},
+	},
 }
 
 ----------------------------------------------------------------------------------------------------------------------

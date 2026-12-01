@@ -228,7 +228,7 @@ local function touched(gap: number, farNow: number, speed: number)
 	if farNow <= 0 then
 		return
 	end
-	if l.Thud > 0 then
+	if l.Thud > 0 and (Config.Sounds.On == 0 or Config.Sounds.HookOn <= 0) then -- (else SoundController's thump has it)
 		thud.Volume = l.Thud * math.min(farNow, 1.5)
 		thud.TimePosition = 0
 		thud:Play()

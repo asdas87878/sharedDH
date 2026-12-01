@@ -930,7 +930,9 @@ local function hop(dt: number)
 				-- and bubbles thrown out round the fish, with a splash
 				local f = Config.Feel
 				Feel.trail(root, false)
-				Feel.sound("Splash", f.Splash, 1.1, 0.6)
+				if Config.Sounds.On == 0 or Config.Sounds.HookOn <= 0 then -- (else SoundController's, varied: on State.Touched below)
+					Feel.sound("Splash", f.Splash, 1.1, 0.6)
+				end
 				if f.SplashCount > 0 then
 					Fx.burst(
 						saddle.Position,
