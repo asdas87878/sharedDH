@@ -11,7 +11,8 @@ the air, not too strong, low-medium strength". Checked by script in Studio; **no
 needs that.
 
 **Why it felt locked:** in the glide the hop takes the locked fish's pace and track (`Jump.Hover` 1, with the closing,
-`HoverClose`), so A and D turned the body and stepped the lock but hardly moved the rider.
+`HoverClose`). A and D turned the body and stepped the lock, and the rider then went wherever the newly locked fish
+went: moved, but only by following a fish, never where the player steered.
 
 **What changed:**
 - **Free in the air:** A and D (or the phone's stick) now carry the rider to the camera's left or right on top of the
@@ -24,17 +25,22 @@ needs that.
   snap are as they were; what is left at the touch goes into the snap. W and S move nothing. Phones get it from the stick.
 
 **Dials (`Config.Jump`):** `AirSide` (0: off), `AirSideEase`; `AirFovAhead`, `AirFovBack`, `AirFovSide` (0: none),
-`AirFovMost`, `AirFovTime`. If even hands-off hops should be less glued to the fish, `Hover` is the knob (untouched).
+`AirFovMost`, `AirFovTime`. `AirSide` and the three `AirFov` sizes are in the sandbox's panel (N). **Untouched, the next
+levers if it still feels locked:** `Hover` (how much of the fish's pace the glide takes, hands off too) and the lock's
+stepping on A and D (`Lock.StepEvery`; not stepping it while drifting would be new code).
 
 **Files:** `JumpController` (the drift in the glide's steps, `airFov` beside the slow-mo, the touch), `RideController`
-(`moveAhead`, the view's sum, `testKeys` for Studio checks only), `Lib/State` (`FovAir`), `Config`.
+(`moveAhead`, the view's sum, `testKeys` for Studio checks only), `Lib/State` (`FovAir`), `Config`, `SandboxController` (the panel).
 `tools/studio/lesson_check.py`: `do keys x,ahead|off`, `do airlog`, `do airhop x,ahead|off` (hold keys, hop at once,
 measure the glide: sideways travel, the view's share, in workspace `LCAir` on the client).
 
-**Checked (Studio, land 1, about 15 fps):** 6 hops, all landed, no errors or warnings. D held: 80 studs to the right in the
-glide (53 with `AirSide` 0, where the rider only followed the lock it stepped to). The view's share: W +4, S -3, W with D
-held to 5, none with no key, 0 half a second after every landing. **Not checked:** by hand, on a phone, deeper lands'
-faster fish, two players.
+**Checked (Studio, land 1, about 15 fps, two Plays, one hop per run):** 13 hops, every one landed (one dive from the
+dock missed its fish before any hop), no errors or warnings. With the drift on, 9 hops held A, D or W with D: all
+landed. The drift reaches the rider: D held went 26 studs left with `AirSide` 0 and 68 right with 150, but the sideways
+travel of a single hop swings by 50 studs either way with where the lock leads, so how much 35 adds was not measured
+cleanly. The view's share: W +4, S -3, W with D held to 5, A or D +2, none with no key, 0 half a second after every
+landing. The lane's edge holds the drift (`Course.clearMove`). **Not checked:** by hand, on a phone (the stick's
+forward and back never ran: the test keys stand in for the keyboard), deeper lands' faster fish, two players.
 
 ## 2026-12-01 · The deposit card (not published)
 
