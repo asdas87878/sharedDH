@@ -859,8 +859,8 @@ local function place(tank: Tank, index: number, id: string): boolean
 	return true
 end
 
--- Everything carried, at once: one telling, one look at the water
-local function placeAll(tank: Tank)
+-- Everything carried, at once: one telling, one look at the water. Returns how many went in
+local function placeAll(tank: Tank): number
 	local before, n = tank.Income, 0
 	local best: RideService.Carry? = nil
 	-- (the newest first, so each index still names the fish it did)
@@ -878,6 +878,7 @@ local function placeAll(tank: Tank)
 		RideService.tellCarried(tank.Player)
 		placed(tank, n, before, best.Id)
 	end
+	return n
 end
 
 -- The popup's asks (Action "Tank"). Each returns nil when done, or why not
@@ -1762,6 +1763,26 @@ function AquariumService.Start()
 		end
 		if why then
 			Net.Ride:FireClient(player, "TankDenied", why)
+		end
+	end)
+	-- the deposit card's PUT IN TANK (Action "Deposit": Client.UI.DepositCard): every fish in the hands in, as PUT ALL
+	-- IN, on the dock; anywhere on it with Config.Deposit.Anywhere, else only near one's own tank. Twice a second at
+	-- most. Answered with Ride "Deposited" (placed), or "TankDenied", "Far" | "Gone" (nothing to put in)
+	local lastDeposit: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+	Net.Action.OnServerEvent:Connect(function(player: Player, action: any)
+		if action ~= "Deposit" then
+			return
+		end
+		local tank = tanks[player]
+		local now = os.clock()
+		if not tank or now - (lastDeposit[player] or 0) < 0.5 then
+			return
+		end
+		lastDeposit[player] = now
+		if RideService.stateOf(player) ~= "Dock" or (Config.Deposit.Anywhere == 0 and not atTank(tank)) then
+			Net.Ride:FireClient(player, "TankDenied", "Far")
+		elseif placeAll(tank) == 0 then
+			Net.Ride:FireClient(player, "TankDenied", "Gone")
 		end
 	end)
 	-- selling (Action "Sell", "Tank", key | "Hand", index, id): anywhere on the dock, ten a second at most

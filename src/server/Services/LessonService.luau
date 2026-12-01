@@ -56,6 +56,7 @@ type Record = {
 	Reef: boolean, -- one of the goal land's own fish is theirs
 	Dives: number, -- times into the water off the dock
 	Deposited: boolean,
+	Bonus: boolean, -- the first deposit's bonus is had (Config.Deposit.FirstBonus; saved, so once an account)
 	TankFish: number, -- as last seen
 	TrainFrom: number, -- their Oxygen as they got on the seahorse (0: not yet)
 	Wet: number, -- os.clock() they went in, this dive
@@ -446,12 +447,23 @@ local function onTankFish(player: Player, r: Record)
 	end
 	if not r.Tamed then
 		-- (fish in the tank with none made theirs here: given back from a save, so not a new player)
-		r.Tamed, r.Deposited = true, true
+		r.Tamed, r.Deposited, r.Bonus = true, true, true
 		finish(player, r)
 		return
 	end
 	r.Deposited = true
 	count(player, r, FUNNEL.Deposited)
+	-- the first deposit's bonus (Config.Deposit.FirstBonus): once an account, after this telling is over (this runs
+	-- inside AquariumService's own, which giving coins would start again); Ride "FirstBonus", coins says so
+	local bonus = Config.Deposit.FirstBonus
+	if bonus > 0 and not r.Bonus then
+		r.Bonus = true
+		task.defer(function()
+			if player.Parent == Players and AquariumService.give(player, bonus) then
+				Net.Ride:FireClient(player, "FirstBonus", bonus)
+			end
+		end)
+	end
 	onward(player, r)
 end
 
@@ -466,6 +478,7 @@ local function join(player: Player)
 		Reef = false,
 		Dives = 0,
 		Deposited = false,
+		Bonus = false,
 		TankFish = attr(player, "TankFish"),
 		TrainFrom = 0,
 		Wet = 0,
@@ -478,7 +491,7 @@ local function join(player: Player)
 		Tip = nil,
 	}
 	if r.TankFish > 0 then
-		r.Tamed, r.Deposited = true, true -- (not a new player)
+		r.Tamed, r.Deposited, r.Bonus = true, true, true -- (not a new player)
 	end
 	records[player] = r
 	local function watch(name: string, f: () -> ())
@@ -532,13 +545,16 @@ function LessonService.dump(player: Player): { [string]: any }?
 	if not r then
 		return nil
 	end
-	return { Done = r.Deposited and r.Step == nil, Tips = table.clone(r.Tips) }
+	return { Done = r.Deposited and r.Step == nil, Tips = table.clone(r.Tips), Bonus = r.Bonus }
 end
 
 -- (a save from before the lessons between dives has no Tips: none of them is over yet, except what already shows)
 function LessonService.restore(player: Player, kept: any): boolean
 	local r = records[player]
 	if r and type(kept) == "table" then
+		if kept.Bonus == true or kept.Done == true then
+			r.Bonus = true
+		end
 		if kept.Done == true then
 			r.Tamed, r.Deposited = true, true
 			setHold(player, r, 0)

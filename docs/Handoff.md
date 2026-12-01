@@ -3,6 +3,52 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-01 · The deposit card (not published)
+
+Code on main, not live yet: publish to get it in the game. The funnel's weakest step, the first deposit (61%):
+[funnel](design/funnel-2026-12-01.md), section 1, the user's pick. Every piece has a dial in `Config.Deposit`.
+
+**What a player sees:**
+- **The card:** home from a dive with fish in their hands, a card comes up once the dock is clear (after the end-of-dive
+  screen). It shows YOUR CATCH!, the fish in a row each with its +$/s (tiles sized by count, one big down to seven
+  small), "Fish in your hands earn nothing!", YOUR TANK WILL EARN with the total big, and one beating PUT IN TANK.
+- **The press:** it works from anywhere on the dock. The camera turns to the tank as before, and the gain flies to the
+  "+$/s" beside the coins.
+- **Choices kept:** the X keeps the fish in hand. The tank's popup still works as before.
+- **When it doesn't show:** with a full tank (the fish would only be stored) or with no plot.
+- **First catch bonus:** a new player's first deposit pays +$100 (the first aura's price), once an account.
+  - A gold sticker on the card says so. The coins fly to the coin counter, and a green note reads "FIRST CATCH BONUS!
+    Spend it at the Auras stall".
+  - It is kept in the save as LessonService's `Bonus`. It is also set at join for anyone with tank fish or a finished
+    lesson, so existing players never get it.
+
+**Dials (`Config.Deposit`):**
+- `Card`: 0 for no card.
+- `CardMost`: the most times it shows itself in a session (0 for no limit).
+- `Anywhere`: 0 for only near one's own tank.
+- `FirstBonus`: 0 for none.
+
+**Files:**
+- New: `src/client/UI/DepositCard.luau` and `src/client/Controllers/DepositController.luau`. For the UI chat: these
+  are new files, not yours.
+- `UI/StatRows.luau`: only `StatRows.labels()` was added (the coins and income labels, for the flight).
+- Server: Action "Deposit" in `AquariumService` (`placeAll` now returns its count); the bonus in `LessonService`.
+- `tools/studio/lesson_check.py`: `do card [open|shut|press]`, `do cfg S.K=v`, `cmd cfg S.K=v`, `cmd bonus`.
+
+**Checked in Studio by script** (not played by hand, not on a real phone):
+- It opens once after a dive with fish in hand.
+- The total matches the income rise: 5 fish gave +10.05/s on the card and on the server.
+- +100 is paid in one jump, and not again on the second deposit. The save flag is set; the real save can't run in
+  Studio.
+- `Card` 0: no card. `Anywhere` 0: refused 174 studs away, works at the tank.
+- A full tank: tiles say STORED and the card says STORE n. It doesn't open by itself.
+- Phone layout (844x390, `PanelPhone`): the button is 54 px high, the window fits, every label fits.
+- Both flights land on their labels.
+- No errors.
+
+**Studio lesson:** `AbsolutePosition` is counted from under the top bar in every ScreenGui. To place something there in
+an `IgnoreGuiInset` screen, subtract that screen's own `AbsolutePosition`, which is (0, -58) in Studio.
+
 ## 2026-12-01 · Bug, lag and phone hunt (not published)
 
 Code on main, not live yet: publish to get it in the game. The behaviour changes have the Config dials named below

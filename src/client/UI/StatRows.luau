@@ -281,6 +281,12 @@ function StatRows.build(parent: Instance)
 	oxygenBeat = Kit.pulse(air.Fill, { BackgroundColor3 = Kit.Danger }, { BackgroundColor3 = HOT })
 end
 
+-- The coins' number and the income beside it, for a reward that flies to them (UI.DepositCard.fly); nil before the rows
+-- are built
+function StatRows.labels(): (GuiObject?, GuiObject?)
+	return if money then money.Text else nil, income
+end
+
 function StatRows.place(touch: boolean)
 	if touch then
 		holder.AnchorPoint = Vector2.new(0, 0)

@@ -47,6 +47,15 @@ local function cmd(verb, a)
 	elseif verb == "at" then
 		local x, y, z = string.match(a, "([^,]+),([^,]+),([^,]+)")
 		p.Character:PivotTo(CFrame.new(tonumber(x), tonumber(y), tonumber(z)))
+	elseif verb == "bonus" then
+		-- (what the save would keep of the first-deposit bonus)
+		local kept = require(Services:WaitForChild("LessonService")).dump(p)
+		return "bonus=" .. tostring(kept and kept.Bonus) .. " coins=" .. tostring(p:GetAttribute("Coins"))
+	elseif verb == "cfg" then
+		-- Section.Key=number, the server's Config live
+		local section, key, value = string.match(a, "^(%w+)%.(%w+)=(.+)$")
+		require(RS.Shared.Config)[section][key] = tonumber(value)
+		return "server " .. a
 	end
 	return string.format("state=%s lesson=%s hold=%s max=%s carried=%d tank=%s", tostring(RideService.stateOf(p)),
 		tostring(p:GetAttribute("Lesson")), tostring(p:GetAttribute("LessonHold")), tostring(p:GetAttribute("MaxOxygen")),
@@ -366,6 +375,53 @@ local function verb(v, a)
 	elseif v == "shop" then
 		require(Client:WaitForChild("UI"):WaitForChild("Shop")).go(if a == "on" then "Shop" else nil)
 		return "shop " .. a
+	elseif v == "cfg" then
+		local section, key, value = string.match(a, "^(%w+)%.(%w+)=(.+)$")
+		require(RS.Shared.Config)[section][key] = tonumber(value)
+		return "client " .. a
+	elseif v == "card" then
+		-- the deposit card: "press" its PUT IN TANK, "open"/"shut" it, or say what it shows
+		local DC = require(Client:WaitForChild("UI"):WaitForChild("DepositCard"))
+		if a == "press" then
+			DC.press()
+			-- (where the reward last was before it went, against the income's middle and the top bar's inset)
+			task.spawn(function()
+				local last, seen = "none", false
+				local t0 = os.clock()
+				while os.clock() - t0 < 3 do
+					local fly = gui:FindFirstChild("DepositFly")
+					local label = fly and fly:FindFirstChild("Reward", true)
+					if label then
+						seen = true
+						local c = label.AbsolutePosition + label.AbsoluteSize / 2
+						last = string.format("%d,%d", c.X, c.Y)
+					elseif seen then
+						break
+					end
+					RunService.Heartbeat:Wait()
+				end
+				local _, income = require(Client.UI.StatRows).labels()
+				local c = income and income.AbsolutePosition + income.AbsoluteSize / 2
+				local inset = game:GetService("GuiService"):GetGuiInset()
+				workspace:SetAttribute("LCFly", string.format("reward last %s income %s inset %d", last,
+					if c then string.format("%d,%d", c.X, c.Y) else "none", inset.Y))
+			end)
+		elseif a == "open" or a == "shut" then
+			require(Client.UI.Shop).go(if a == "open" then "Deposit" else nil)
+		end
+		local n, gain = DC.count()
+		local out = { string.format("open=%s n=%d gain=%s view=%s", tostring(DC.isOpen()), n, tostring(gain),
+			tostring(workspace.CurrentCamera.ViewportSize)) }
+		for _, o in gui:GetDescendants() do
+			if o:IsA("GuiObject") and shown(o) and o:FindFirstAncestor("DepositCard") then
+				if o.Name == "PutIn" or o.Name == "Amount" or o.Name == "Caption" or o.Name == "Note" or o.Name == "Bonus"
+					or string.match(o.Name, "^Fish%d") or o.Name == "DepositCard" then
+					local t = if o:IsA("TextLabel") or o:IsA("TextButton") then " '" .. o.Text .. "'" else ""
+					table.insert(out, o.Name .. " " .. rect(o) .. t)
+				end
+			end
+		end
+		return table.concat(out, "\n")
 	end
 	return "?"
 end

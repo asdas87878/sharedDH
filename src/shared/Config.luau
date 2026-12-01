@@ -3155,6 +3155,19 @@ Config.Analytics = {
 }
 
 ----------------------------------------------------------------------------------------------------------------------
+-- The deposit card (the user, 2026-12-01: "add a ui for depositing fish instead of just clicking on the tank, making it
+-- way more clear that the player should deposit, showing the rewards of the deposit in their face straight away";
+-- docs/design/funnel-2026-12-01.md, section 1): home from a dive with fish in the hands, a card shows them with what
+-- each earns, the total a second, and one PUT IN TANK (UI.DepositCard, DepositController; AquariumService's Action
+-- "Deposit"). A new player's first deposit pays a bonus (LessonService)
+Config.Deposit = {
+	Card = 1, -- 1: the card comes up on the dock after a dive that brought fish home (0: only the tank's popup, as before)
+	CardMost = 0, -- how many times a session it comes up by itself (0: after every dive with fish in the hands)
+	Anywhere = 1, -- 1: the card's PUT IN TANK works anywhere on the dock (0: only near one's own tank, as the popup)
+	FirstBonus = 100, -- coins on a new player's first deposit, once an account (the opening lesson's; 0: none). The first aura's price
+}
+
+----------------------------------------------------------------------------------------------------------------------
 -- The first minutes: the lesson a new player is taken through once (docs/design/first-minutes.md)
 
 -- LessonService (the server keeps the step, the player's "Lesson" attribute) and LessonController (what it shows). The
