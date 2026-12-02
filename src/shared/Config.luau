@@ -3254,6 +3254,15 @@ Config.Lesson = {
 	-- the goal after the first deposit
 	Goal = "Lionfish", -- ride the seahorse until this fish could be held (or until they get off it), then dive again: over
 	GoalLand = 2, -- the first of this land's own fish made theirs after that is counted
+	-- The seahorse on to the Coral Reef (the user's "Yes, send it", 2026-12-02, in the analytics chat, to its plan:
+	-- docs/metrics/ride-a-fish.md; Decisions). Off the seahorse with any Oxygen gained ended the step, so most went
+	-- down at about 150 when the reef's fish need about 600, and failed there.
+	TrainToGoal = 1, -- 1: the seahorse step lasts until max Oxygen reaches the goal (Goal's need); 0: getting off with any gained ends it, as before
+	AfterMost = 3, -- dives after the first deposit the lesson lasts through, at most: the seahorse step, then "Again" (dive to the Coral Reef) until a fish of GoalLand is theirs; 0: it ends on the next dive, as before
+	ReefPut = 2, -- in the lesson, the first time they reach GoalLand able to hold its easiest fish, this many of them are put ahead (0: none)
+	ReefBefore = 30, -- put once they are this far down the stream short of the land's start, studs,
+	ReefAhead = 70, -- this far ahead of them (a rider is faster than PutAhead's floater at a dive's start), studs; PutGap, PutShare and PutLift as the first fish's
+	ReefBonus = 0, -- coins for the first fish of GoalLand made theirs after the first deposit, once an account (0: none). A draft for the user: 250 proposed
 	HoldCatch = 1, -- 1: in the deposit lesson no fish can be made the ride fish (RIDE FISH hidden, Q refused): it is for the tank (2026-12-01)
 	Count = 1, -- 1: each step reached is counted with Roblox's onboarding funnel (in Studio: printed)
 }

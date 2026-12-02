@@ -3,6 +3,37 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-02 · The seahorse lesson goes on to the Coral Reef (not published)
+
+On the user's "Yes, send it" in the analytics chat (Decisions). This is the server side. The bar, the goal moment, the reef
+marker and the reward note are with the UI chat.
+
+**What changed** (`LessonService`, dials in `Config.Lesson`):
+- `TrainToGoal` 1: the seahorse step ("Train") lasts until max Oxygen reaches `Config.lessonGoal()` (613). Getting off
+  early no longer ends it. At the goal the step becomes "Again" and the server fires `Net.Ride` "LessonGoal", 613 (only
+  when the goal is reached on the seahorse; a player already that strong goes straight to "Again" with no signal).
+- `AfterMost` 3: "Again" lasts through up to three dives and ends at the first Coral Reef fish made theirs. Before, it
+  ended on the next dive. The dock line for "Again" now reads "*DIVE* TO THE CORAL REEF" (`LessonController`).
+- `ReefPut` 2 (`ReefBefore` 30, `ReefAhead` 70): the first time they come within 30 studs of land 2 in those steps, two
+  reef fish they can hold are put 70 studs ahead of them.
+- `ReefBonus` 0: coins for the first reef fish, once an account, with `Net.Ride` "ReefBonus". A draft, off: 250 proposed,
+  the user's call. Accounts that already had a tank fish, or had finished the lesson, never get it.
+- Funnel steps 7 and 9 count as before.
+
+**Checked in Play** (Hugo's place, `tools/studio/lesson_check.py`; new verbs `land N` and `toland N,short`):
+- after the deposit, Train; off the seahorse at 150, still Train;
+- at 650, Again and LessonGoal 613;
+- a dive at Again keeps the lesson and counts step 8;
+- within 30 studs of land 2, a Parrotfish and an Angelfish put ahead;
+- a reef tame counts step 9, ends the lesson and the tips start;
+- the reward (set to 250 for the test) is paid and signalled.
+
+**The dive to the reef is computed, not played** (the scripted rider can't hop): land 2 starts 1,217 studs down the
+stream and land 1's plain fish average about 68 studs/s, so about 18 s riding, about 20 s with hops.
+
+**Hugo's place:** synced, not saved. The next publish ships this, the hub step and pack icon fixes (`c70efb0`) and the UI
+chat's outline fixes. Write the publish time here when it goes out.
+
 ## 2026-12-02 · Text outlines: dimmed words no longer keep a solid dark ring (not published)
 
 The user's report: outlines on text sometimes look wrong, "not overlaid right", with artifacts.

@@ -63,6 +63,9 @@ type Record = {
 	HoldEnd: number, -- os.clock() the first-fish rule lets go (0: off)
 	PutAt: number, -- os.clock() of the last look for a fish in reach
 	Put: number, -- fish put for them so far
+	Later: number, -- dives in at the seahorse or "Again" step (Lesson.AfterMost)
+	ReefPut: boolean, -- the goal land's fish have been put ahead of them (Lesson.ReefPut)
+	ReefBonus: boolean, -- the first Coral Reef fish's bonus is had (Lesson.ReefBonus; saved, so once an account)
 	Counted: number, -- the furthest funnel step counted
 	Links: { RBXScriptConnection },
 	Tips: { [string]: string }, -- the lessons between dives over: "Done" or "Skip", by name
@@ -91,6 +94,7 @@ local LessonService = {}
 
 local records: { [Player]: Record } = {}
 local easy: { Config.FishType } = {} -- the first land's fish a new player holds, with no archetype to surprise them
+local reefEasy: { Config.FishType } = {} -- the goal land's own fish with no archetype, the easiest to hold first
 
 local function testing(): boolean
 	return RunService:IsStudio() and workspace:GetAttribute("LessonTest") == true
@@ -189,6 +193,44 @@ local function ensureFish(player: Player, r: Record)
 			then `{there.Type.Id} {math.floor((there.Root.Position - root.Position).Magnitude)} studs off`
 			else `none in reach, {put} put`
 		print(`[Lesson] a first fish for {player.Name} at s {math.floor(s)}: {word}`)
+	end
+end
+
+-- On the way to the Coral Reef (the seahorse's goal reached): the first time they come to the goal land, its easiest
+-- fish they can hold are put ahead of them, so the first one there is sure (Lesson.ReefPut; 2026-12-02)
+local function reefPut(player: Player, r: Record)
+	local l = Config.Lesson
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local start = FishService.landStart(l.GoalLand)
+	if not root or not root:IsA("BasePart") or not start then
+		return
+	end
+	local s = FishService.streamS(root.Position)
+	if s < start - l.ReefBefore then
+		return
+	end
+	r.ReefPut = true
+	local max = attr(player, "MaxOxygen")
+	local kinds = {}
+	for _, fish in reefEasy do
+		if Config.firstFish(fish, "Normal", "", max) then
+			table.insert(kinds, fish)
+		end
+	end
+	for i = 1, if #kinds > 0 then l.ReefPut else 0 do
+		local side = if i % 2 == 1 then 1 else -1
+		-- (the easiest first, then the next: two of the same kind side by side read as a glitch)
+		local kind = kinds[(i - 1) % #kinds + 1]
+		FishService.put(kind, s + l.ReefAhead + (i - 1) * l.PutGap, side * l.PutShare, l.PutLift)
+	end
+	if RunService:IsStudio() then
+		print(
+			`[Lesson] the goal land for {player.Name} at s {math.floor(s)} (land from {math.floor(start)}), max {max}: {#kinds} kinds they can hold, {if #kinds
+					> 0
+				then kinds[1].Id
+				else "none"} put {math.floor(l.ReefAhead)} ahead`
+		)
 	end
 end
 
@@ -361,7 +403,11 @@ local function wentIn(player: Player, r: Record)
 	if not r.Tamed then
 		setStep(player, r, "First")
 	elseif r.Step == "Train" or r.Step == "Again" then
-		finish(player, r)
+		-- (on to the Coral Reef: the step lasts, Lesson.AfterMost dives at most; 0 ends it here, as before)
+		r.Later += 1
+		if r.Later > Config.Lesson.AfterMost then
+			finish(player, r)
+		end
 	end
 end
 
@@ -429,6 +475,21 @@ local function onTamed(player: Player, w: Wild)
 		r.Reef = true
 		if r.Deposited then
 			count(player, r, FUNNEL.Reef)
+			-- the first Coral Reef fish's bonus (Lesson.ReefBonus, a draft: 0 is none): once an account; Ride
+			-- "ReefBonus", coins says so
+			local bonus = Config.Lesson.ReefBonus
+			if bonus > 0 and not r.ReefBonus then
+				r.ReefBonus = true
+				task.defer(function()
+					if player.Parent == Players and AquariumService.give(player, bonus) then
+						Net.Ride:FireClient(player, "ReefBonus", bonus)
+					end
+				end)
+			end
+			-- (the lesson's last goal: over)
+			if r.Step == "Train" or r.Step == "Again" then
+				finish(player, r)
+			end
 		end
 	end
 	if not r.Tamed then
@@ -447,7 +508,7 @@ local function onTankFish(player: Player, r: Record)
 	end
 	if not r.Tamed then
 		-- (fish in the tank with none made theirs here: given back from a save, so not a new player)
-		r.Tamed, r.Deposited, r.Bonus = true, true, true
+		r.Tamed, r.Deposited, r.Bonus, r.ReefBonus = true, true, true, true
 		finish(player, r)
 		return
 	end
@@ -485,13 +546,16 @@ local function join(player: Player)
 		HoldEnd = 0,
 		PutAt = 0,
 		Put = 0,
+		Later = 0,
+		ReefPut = false,
+		ReefBonus = false,
 		Counted = 0,
 		Links = {},
 		Tips = {},
 		Tip = nil,
 	}
 	if r.TankFish > 0 then
-		r.Tamed, r.Deposited, r.Bonus = true, true, true -- (not a new player)
+		r.Tamed, r.Deposited, r.Bonus, r.ReefBonus = true, true, true, true -- (not a new player)
 	end
 	records[player] = r
 	local function watch(name: string, f: () -> ())
@@ -511,14 +575,24 @@ local function join(player: Player)
 		if player:GetAttribute("Training") == true then
 			r.TrainFrom = attr(player, "MaxOxygen")
 			count(player, r, FUNNEL.Trained)
-		elseif r.Step == "Train" and r.TrainFrom > 0 and attr(player, "MaxOxygen") > r.TrainFrom then
-			-- (off it again with some Oxygen gained: that is the lesson)
+		elseif
+			Config.Lesson.TrainToGoal == 0
+			and r.Step == "Train"
+			and r.TrainFrom > 0
+			and attr(player, "MaxOxygen") > r.TrainFrom
+		then
+			-- (off it again with some Oxygen gained: that was the lesson until 2026-12-02; now the goal is, Lesson.TrainToGoal)
 			setStep(player, r, "Again")
 		end
 	end)
 	watch("MaxOxygen", function()
 		if r.Step == "Train" and on() then
 			onward(player, r)
+			if r.Step == "Again" then
+				-- the goal reached on the seahorse: Ride "LessonGoal", Oxygen. The moment is the client's (the step
+				-- alone can't say it: a player strong enough already goes from the deposit straight to "Again")
+				Net.Ride:FireClient(player, "LessonGoal", Config.lessonGoal())
+			end
 		end
 	end)
 	if on() then
@@ -545,7 +619,7 @@ function LessonService.dump(player: Player): { [string]: any }?
 	if not r then
 		return nil
 	end
-	return { Done = r.Deposited and r.Step == nil, Tips = table.clone(r.Tips), Bonus = r.Bonus }
+	return { Done = r.Deposited and r.Step == nil, Tips = table.clone(r.Tips), Bonus = r.Bonus, ReefBonus = r.ReefBonus }
 end
 
 -- (a save from before the lessons between dives has no Tips: none of them is over yet, except what already shows)
@@ -554,6 +628,10 @@ function LessonService.restore(player: Player, kept: any): boolean
 	if r and type(kept) == "table" then
 		if kept.Bonus == true or kept.Done == true then
 			r.Bonus = true
+		end
+		-- (a lesson over before the reef's bonus was had: not a new player's, so not theirs)
+		if kept.ReefBonus == true or kept.Done == true then
+			r.ReefBonus = true
 		end
 		if kept.Done == true then
 			r.Tamed, r.Deposited = true, true
@@ -581,7 +659,13 @@ function LessonService.Init()
 		if fish.Home == 1 and fish.Archetype == "" and Config.firstFish(fish, "Normal", "", Config.Oxygen.StartMax) then
 			table.insert(easy, fish)
 		end
+		if fish.Home == Config.Lesson.GoalLand and fish.Archetype == "" then
+			table.insert(reefEasy, fish)
+		end
 	end
+	table.sort(reefEasy, function(a: Config.FishType, b: Config.FishType): boolean
+		return Config.requiredOf(a, "Normal", "") < Config.requiredOf(b, "Normal", "")
+	end)
 	RideService.FirstFish = holding
 	RideService.OnTamed = onTamed
 	AquariumService.Sold = function(player: Player)
@@ -619,6 +703,15 @@ function LessonService.Start()
 			local ok, problem = pcall(function()
 				-- (coins, catches and prices change all the time: what can be done now is looked at again)
 				offer(player, r)
+				if
+					Config.Lesson.ReefPut > 0
+					and (r.Step == "Train" or r.Step == "Again")
+					and not r.Reef
+					and not r.ReefPut
+					and (r.State == "Free" or r.State == "Riding" or r.State == "Jumping")
+				then
+					reefPut(player, r)
+				end
 				if r.HoldEnd > 0 then
 					if not holding(player) then
 						setHold(player, r, 0)

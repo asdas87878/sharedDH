@@ -6,7 +6,8 @@ On Windows, through the direct client (C:/Users/blast/RpgGame/tools/studio/studi
                                                             one, log, where, rects, panel on/off, shop on/off,
                                                             overlaps: each lesson piece and other drawn thing that met
                                                             on the screen since last asked)
-    python tools/studio/lesson_check.py cmd VERB [A]       (the server: home, train N, give ID, tamed ID, sold, at x,y,z, state)
+    python tools/studio/lesson_check.py cmd VERB [A]       (the server: home, train N, give ID, tamed ID, sold, at x,y,z, state,
+                                                            land N, toland N,short)
     python tools/studio/lesson_check.py shot NAME          (a capture, work/lesson/NAME.jpeg)
 The LocalScript writes a line each time what the lesson shows changes: mode, step, hold, the arrow, the trail, the hop
 button's words, the dock's line, the ring, the locked fish; and looks for overlaps all the time.
@@ -47,6 +48,19 @@ local function cmd(verb, a)
 	elseif verb == "at" then
 		local x, y, z = string.match(a, "([^,]+),([^,]+),([^,]+)")
 		p.Character:PivotTo(CFrame.new(tonumber(x), tonumber(y), tonumber(z)))
+	elseif verb == "land" then
+		-- where land A starts down the stream, where the player is on it, and its length (studs)
+		local FS = require(Services:WaitForChild("FishService"))
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		return string.format("land %s from s %s; player s %s; stream %s", a, tostring(FS.landStart(tonumber(a))),
+			if root then tostring(math.floor(FS.streamS(root.Position))) else "?", tostring(FS.streamLength()))
+	elseif verb == "toland" then
+		-- "2,40": the player put in the water on the stream, 40 studs short of land 2's start
+		local FS = require(Services:WaitForChild("FishService"))
+		local land, short = string.match(a, "([^,]+),([^,]+)")
+		local s0 = FS.landStart(tonumber(land)) - tonumber(short)
+		p.Character:PivotTo(CFrame.new(FS.streamPoint(s0, 16, 0)))
+		return "put at s " .. math.floor(s0)
 	elseif verb == "bonus" then
 		-- (what the save would keep of the first-deposit bonus)
 		local kept = require(Services:WaitForChild("LessonService")).dump(p)

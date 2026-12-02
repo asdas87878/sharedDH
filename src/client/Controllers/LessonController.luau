@@ -517,7 +517,8 @@ local function update()
 			local paid = player:GetAttribute("IndexPaid")
 			-- (the first reward waits in the Index: its button's own arrow and ring say so, alone: UI.HubButtons)
 			if paid == true or type(claims) ~= "number" or claims <= 0 then
-				words = "*DIVE IN* AGAIN"
+				-- (since 2026-12-02 the lesson goes on to the Coral Reef: Config.Lesson.AfterMost)
+				words = if Config.Lesson.AfterMost > 0 then "*DIVE* TO THE CORAL REEF" else "*DIVE IN* AGAIN"
 				place = stripPlace(feet)
 			end
 		elseif step == "Dive" or caught ~= nil then
