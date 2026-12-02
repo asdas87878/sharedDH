@@ -95,7 +95,7 @@ for _, o in gui:GetDescendants() do
 			if o.TextScaled then
 				local ok, mode = pcall(function() return s.StrokeSizingMode end)
 				if not ok or mode ~= Enum.StrokeSizingMode.ScaledSize then
-					flag("SCALED", o, string.format("stroke %.1f px, box %dx%d", s.Thickness, o.AbsoluteSize.X, o.AbsoluteSize.Y))
+					flag("SCALED", o, string.format("stroke %.1f px, letters %d px high (box %dx%d)", s.Thickness, o.TextBounds.Y, o.AbsoluteSize.X, o.AbsoluteSize.Y))
 				end
 			end
 			if o.RichText and string.find(o.Text, "<font[^>]-size") then flag("RICH", o, string.format("stroke %.1f px, TextSize %d", s.Thickness, o.TextSize)) end
@@ -181,6 +181,9 @@ print(call("start_stop_play", is_start=True))
 time.sleep(12)
 report = lua(AUDIT)
 print(report)
+c = call("get_console_output")
+bad = [l for l in c.splitlines() if "error" in l.lower() or "Stack" in l]
+print("console errors:", "\n".join(bad)[:1500] if bad else "none")
 open("work/outline/audit.txt", "w", encoding="utf-8").write(report)
 if BENCH:
     print(lua(BENCH_BUILD))

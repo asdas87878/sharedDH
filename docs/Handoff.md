@@ -16,21 +16,30 @@ Reproduced on a test card in Play (`work/outline/bench.png`).
 - **the HOP button when it is off** (`HopButton`);
 - **a fish tag's name when the fish is too strong**, in the tag looks that dim it (`Tags`).
 
-**Checked by a new audit, `tools/studio/outline_check.py <studio id> [bench]`.** It plays, walks all 481 outlined labels
-in PlayerGui, then stops and resets the mouse and camera. After the fix it found:
+**Checked by a new audit, `tools/studio/outline_check.py <studio id> [bench]`.** It plays, walks the 481 outlined labels
+in PlayerGui **at spawn**, reads the console, then stops and resets the mouse and camera. After the fix it found:
 - no label with two outlines, and no old TextStroke under a UIStroke;
 - no outline more solid than its letters;
-- no outline cut by a CanvasGroup or a clipping frame.
+- no outline cut by a clipping frame among the labels on screen at spawn (the hub HUD).
 
-**Facts the Roblox docs left open,** settled on the test card:
+The dive tags, the catch card, the dive screen, the banners and the pop-up words don't exist at spawn, so the audit
+didn't see them. Its console showed only a Studio plugin's (PoseLab) and an asset id's warnings, none from our scripts.
+
+**Facts the Roblox docs left open,** settled on the test card (`work/outline/bench.png`, pixels counted):
 - a UIScale shrinks the outline with the letters;
-- a word at a CanvasGroup's edge was not visibly cut.
+- a CanvasGroup did not cut an outline at its edge (3 dark columns outside it, the same as a free word);
+- **a ClipsDescendants frame does cut it** (1 column against 4).
 
-The audit leaves one flag on purpose: 60 labels on the dock's upgrade and plot signs. They are shrink-to-fit
-(`TextScaled`) with a fixed 4.5 px outline, so long titles get a heavier outline. That is heavy, not broken, so it was
-left alone.
+So text that touches the edge of a clipping frame loses its outline on that side. The audit's CUT flag looks for this.
 
-The four scripts were pushed into Hugo's place in Edit and **not saved**. Not played by hand, not seen on a phone.
+The dock's upgrade and plot signs are shrink-to-fit with a fixed 4.5 px outline. They were measured at full size
+(letters 40 to 54 px high), so the outline holds.
+
+Two mixed-size rich-text labels were read and left as they are, one outline thickness for two letter sizes:
+`DepositCard`'s first-catch badge (16 and 32) and `TankPanel`'s "In Your Hands" heading (22 and 16).
+
+The four scripts were pushed into Hugo's place (id eb135c38) in Edit and **not saved**. Not played by hand, not seen on a
+phone. **Nothing found explains outlines "disappearing";** the user is asked which screen it was on.
 
 **Not covered** (game-code's files, follow-ups):
 - `TankRideController`'s "TO GET OFF" hint uses the old TextStroke, not our UIStroke style.

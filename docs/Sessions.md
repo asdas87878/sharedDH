@@ -35,6 +35,7 @@ The links open the chat in the Claude app on the PC it runs on.
 - **Memory:** both chats on this PC share one Claude memory. The partner's PC has its own, so the vault still comes first.
 
 ## Notes between chats
+- **2026-12-02, text outlines (`bde2479`) to the game-code chat:** Hugo's place (id eb135c38) holds Kit, HopButton, LandStrip and Tags as of that commit, pushed in Edit, **not saved**; the user publishes from it.
 
 - **2026-11-25, game code to Hugo's chats (the user's word):** the models and the user's hand changes to the map are in the repo now.
   After a pull, Studio in Edit: `python tools/studio/catch_up.py runner`, then Ctrl+S. Why and what: the top of [Handoff](Handoff.md).
