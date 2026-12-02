@@ -22,7 +22,8 @@ session, then rerun the same ad and compare.
 | Most players at once | 1 to 2 | — | Servers are nearly always solo |
 
 Where the players come from (Nov 22 to Dec 2, players by source): sponsored ads 490, other 21, friends 14, Roblox home
-recommendations 13, search 2. Devices: tablet 229, phone 202, console 88, computer 24 (79% touch, 16% console). Countries: US
+recommendations 13, search 2. Devices: tablet 229, phone 202, console 88, computer 24 (79% touch, 16% console); average session computer 7.1 min,
+phone 4.4, tablet 4.3, console 2.1. Countries: US
 250, then the Philippines, UK, Brazil and Thailand at 25 to 29 each.
 
 **The first weak stage: retention, and it starts in the first session.** The onboarding funnel (540 new players):
@@ -48,17 +49,19 @@ The start works: 90% get through a whole first dive. Two places lose most player
 Also from Dec 1: 16 of about 118 new players sold a fish (14%), 31 opened the Shop (26%; 21 of them at the packs), none
 bought.
 
-**Actions, by expected effect for the effort:**
-1. **The first deposit (step 6).** After the first dive, put the catch in the tank for them, or point at the tank the
-   moment they are back and make it one press. 185 of 484 players stop here. (Game-code and UI chats; LessonService is
-   where the step lives.)
-2. **The Coral Reef wall (step 9).** Make the first two lands kinder in the first sessions: more Oxygen or easier fish
-   for a new player until they have tamed in the Coral Reef. (Tuning chat's numbers; check against the fails by land.)
-3. **Check the first five minutes on a tablet and a phone.** 79% play on touch, tablets most of all, and the last publish
-   note says the tablet was not covered. A layout or control problem there would explain short sessions on its own. Console
-   (16%) needs a gamepad pass too.
+**Actions, by expected effect for the effort** (the team's own plan for both leaks: [funnel](../design/funnel-2026-12-01.md)):
+1. **Publish the deposit card (step 6).** It is on main since 2026-12-01 and not live (Handoff, "The deposit card"): home
+   with fish in hand, a card shows what the tank will earn, one press, a first-deposit bonus. 185 of 484 players stop here.
+   A failed dive keeps the catch (`Config.Fail.Safe`), so most of them did have something to deposit.
+2. **The Coral Reef wall (step 9).** 55% of second-divers never tame a reef fish, and nothing on screen names the reef since
+   the goal line was cut on 2026-11-24. The funnel note's section 2: a shorter road (dials, `pacing_sim.py` first), a
+   NEXT: CORAL REEF line in money, a holdable reef fish ahead the first time.
+3. **The controller.** Average session by device (Nov 26 to Dec 2): computer 7.1 min (24 players), phone 4.4, tablet 4.3,
+   console 2.1 (88 players). Play the first five minutes with a gamepad first; touch next (the 2026-11-29 publish note:
+   tablet not covered).
 
-Then, with 1 and 2 published, **rerun the same ad** at the same budget, so the next cohort compares with this one.
+**The ad:** pause or cut the running one until a build with the deposit card has been measured. Six days earned 70 Robux
+against a spend this data doesn't show (ask Hugo). Then rerun the same ad at the same budget, so the cohorts compare.
 
 **Data caveats**
 - 540 players, 91% from one ad: a direction, not a verdict, and it says nothing yet about players Roblox recommends.
@@ -70,7 +73,9 @@ Then, with 1 and 2 published, **rerun the same ad** at the same budget, so the n
   Reef but 49 failed in it. BestService only sends it when the depth gauge sets a new best, which likely misses lands
   entered at a shallower depth. Read Fail for depth until that is fixed.
 - 2 purchases in 6 days: nothing about prices can be read.
+- Builds changed inside the window (packs and the phone ride button live 2026-11-29, v27 2026-12-01): the numbers pool
+  them. D1 by device isn't offered by the API, so the console finding rests on session length alone.
 
-**Next check:** when the fixes for 1 and 2 are live and about 300 new players have come through the same ad (about three
+**Next check:** when the deposit card (and, if ready, the reef fix) is live and about 300 new players have come through the same ad (about three
 days at today's rate). Compare D1, session length and funnel steps 6 and 9 with this entry; D7 for the Nov 26 to 28 cohorts
 from Dec 3.

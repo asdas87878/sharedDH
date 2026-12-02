@@ -12,9 +12,10 @@ order", and marked "(studies)" where it touches a stream.
 
 **The live numbers (2026-12-02) put three proposals first.** Read in [the metrics log](metrics/ride-a-fish.md):
 next-day return 2.6% against the genre's 7.8%, 91% of players from one ad. Proposals until the user or Hugo says yes:
-(1) the first deposit after the first dive, where 38% stop; (2) a kinder Shallows and Coral Reef until the first Coral
-Reef tame, which 55% of second-divers never make; (3) the first five minutes on a tablet, a phone and a gamepad (79%
-touch, 16% console). No more ad money until D1 moves; then the same ad again to compare.
+(1) publish the deposit card already on main, for the first deposit where 38% stop; (2) a shorter, visible road to the
+first Coral Reef tame, which 55% of second-divers never make ([funnel](design/funnel-2026-12-01.md), section 2); (3) the
+first five minutes with a gamepad (console sessions 2.1 min against 4.3 on touch), then touch. Pause the ad until the
+deposit card is measured; then the same ad again to compare.
 
 ## What "up to scratch" means
 Three tests, each one a thing a player would notice.
