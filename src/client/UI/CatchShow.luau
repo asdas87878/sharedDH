@@ -1324,6 +1324,8 @@ end
 
 -- The catch screen stays up until a click or tap closes it, or this many seconds after it has settled
 CatchShow.Wait = 20
+-- and plays this many times as fast (Banners sets both from Config.DiveEnd; Wait is in real seconds)
+CatchShow.Pace = 1
 -- The clock it plays by (a capture script may stop it to shoot frames of the real thing)
 CatchShow.Clock = os.clock
 
@@ -1382,6 +1384,11 @@ function CatchShow.play(parent: Instance, look: number, metres: number, isBest: 
 	CatchShow.stop()
 	show.root.Position = PLACES[look]
 	local start = CatchShow.Clock()
+	local pace = math.max(CatchShow.Pace, 0.05)
+	-- the look's own time (it runs `pace` times as fast as the clock)
+	local function now(): number
+		return (CatchShow.Clock() - start) * pace
+	end
 	local goneAt = show.length
 	local closing = false
 	local windows = Anim.Windows
@@ -1394,10 +1401,10 @@ function CatchShow.play(parent: Instance, look: number, metres: number, isBest: 
 		if current ~= entry or closing then
 			return
 		end
-		local t = CatchShow.Clock() - start
+		local t = now()
 		local settled = show.settled
 		if settled and t < settled then
-			start = CatchShow.Clock() - settled -- skip: everything at once in its place
+			start = CatchShow.Clock() - settled / pace -- skip: everything at once in its place
 			show.pose(settled)
 		elseif show.leave then
 			close(t)
@@ -1440,13 +1447,13 @@ function CatchShow.play(parent: Instance, look: number, metres: number, isBest: 
 	table.insert(
 		entry.conns,
 		RunService.RenderStepped:Connect(function()
-			local t = CatchShow.Clock() - start
+			local t = now()
 			-- (walking off closes it too, once it has been up a moment: the player is never held by it, 2026-11-24)
 			-- (and so does a window, opened under it)
-			if not closing and show.leave and (Anim.Windows > windows or (t >= MOVE_AFTER and moving())) then
+			if not closing and show.leave and (Anim.Windows > windows or (t >= MOVE_AFTER * pace and moving())) then
 				close(t)
 			end
-			if not closing and show.leave and show.settled and t >= show.settled + CatchShow.Wait then
+			if not closing and show.leave and show.settled and t >= show.settled + CatchShow.Wait * pace then
 				close(t)
 			end
 			show.pose(t)

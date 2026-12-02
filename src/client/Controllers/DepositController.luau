@@ -29,7 +29,6 @@ local TankPanel = require(script.Parent.Parent.UI.TankPanel)
 local DepositController = {}
 
 local EVERY = 0.2 -- seconds between looks
-local SETTLE = 0.6 -- seconds the dock is clear before the card comes
 local ANSWER = 3 -- seconds PUT IN TANK waits for the server before it can be pressed again
 local BONUS_AFTER = 0.9 -- seconds after the gain's flight that the bonus flies (one at a time)
 
@@ -92,7 +91,7 @@ local function look()
 		return
 	end
 	clearSince = math.min(clearSince, now)
-	if now - clearSince < SETTLE then
+	if now - clearSince < Config.DiveEnd.CardAfter then
 		return
 	end
 	due = false

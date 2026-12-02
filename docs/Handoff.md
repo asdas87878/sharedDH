@@ -3,6 +3,20 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-02 · The end of a dive is about half as long, the deposit card straight after (not checked)
+
+The user: "We need the initial UI that pops up to be quite a lot shorter, maybe about half the time, and then the next
+UI pops up." New `Config.DiveEnd`:
+- `Pace` 1.4: the GREAT DIVE screen (DiveScreen through `CatchShow.play`) plays 1.4 times as fast: its moves, the fish
+  dropping in, the count. `CatchShow.Pace`, set by `Banners.greatDive`; the skip, the stay and the walk-off close
+  are kept in real seconds.
+- `Stay` 0.5 (was `GREAT_STAY` 2 in Banners): seconds it stays once all is in its place before fading by itself.
+- `CardAfter` 0.2 (was `SETTLE` 0.6 in DepositController): seconds the dock is clear before the deposit card comes.
+- On paper, with one fish: the screen was up about 4.4 s and the card came about 0.7 s after; now about 2.3 s and
+  0.3 s. `Pace` 1, `Stay` 2, `CardAfter` 0.6 put it back as it was.
+- Touches the UI chat's `Banners`, `CatchShow` (the play loop's clock only) and a comment in `DiveScreen`.
+- **Not checked in Studio yet** (the user was playing): `work/dewatch.luau` times the screen and the card in Play.
+
 ## 2026-12-01 · Aim for fish behind and under you; the sounds vary (not published)
 
 Code on main, not live yet. Checked by script in Studio (land 1, hands off, one hop per catch); **not played by hand,

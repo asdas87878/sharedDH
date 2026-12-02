@@ -3217,6 +3217,15 @@ Config.Deposit = {
 	FirstBonus = 100, -- coins on a new player's first deposit, once an account (the opening lesson's; 0: none). The first aura's price
 }
 
+-- The end of a dive (the GREAT DIVE screen counting the fish home), then the deposit card (the user, 2026-12-02: "We
+-- need the initial UI that pops up to be quite a lot shorter, maybe about half the time, and then the next UI pops
+-- up"). With one fish it was up about 4.4 s and the card came about 0.7 s after; now about 2.3 s and 0.3 s.
+Config.DiveEnd = {
+	Pace = 1.4, -- the screen plays this many times as fast: its moves, the fish dropping in, the count (1: as before)
+	Stay = 0.5, -- seconds it stays once all is in its place, then it fades by itself (2 before; a click still closes it)
+	CardAfter = 0.2, -- seconds the dock is clear after it before the deposit card comes (0.6 before)
+}
+
 ----------------------------------------------------------------------------------------------------------------------
 -- The first minutes: the lesson a new player is taken through once (docs/design/first-minutes.md)
 
