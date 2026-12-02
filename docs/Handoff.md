@@ -3,6 +3,49 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-02 · The seahorse lesson on screen: the bar and the goal note (not published)
+
+The UI for the entry below, cut by the user to two pieces ("Yes, just those two"). The reef marker in the water and the
+ReefBonus note are left out on the user's word. Client only; the funnel and `LessonController` are untouched.
+
+**What's new:**
+- **The bar.** `UI/LessonBar` with `Controllers/LessonBarController`.
+  - When: while the player's `Lesson` is "Train" (and `Config.Lesson.TrainToGoal` is on).
+  - Where: over their own seahorse, just under its TRAIN name (the plot's `TrainerSpot` "Sign").
+  - What: the goal fish's picture (`Config.Lesson.Goal`, the Lionfish), "Coral Reef: 300 / 613" (max Oxygen against
+    `Config.lessonGoal()`) and a cyan fill. The number stops at the goal and the fill at 97% until the server ends the
+    step.
+  - At the goal: it fills, goes green, punches, and goes 1.6 s later. Ended short of the goal, it just goes.
+  - Placement: it is a ScreenGui frame placed each frame, as the fish tags are. A BillboardGui made on the client drew
+    nothing in Studio again (in PlayerGui and in the workspace).
+  - Edges: it stays below the land strip and its BEST line (top at least 128 HUD points), keeps 8 points in from the
+    sides, and hides only behind the camera or past 160 studs.
+- **The goal moment.** On `Net.Ride` "LessonGoal", the dock's green note (`DockNotes.note`, as the first deposit's bonus):
+  "GOAL REACHED!" / "You can hold Coral Reef fish now!".
+
+**Checked in Play** (Hugo's place, `lesson_check.py` plus probes, numbers only):
+- During Dive, nothing is built.
+- After a real deposit: Train, "100 / 613", own plot, picture drawn.
+- Riding to the goal in the server's real order: the bar went green and the note showed.
+- Fakes:
+  - 612.9 shows "612 / 613" with the fill at 0.97.
+  - Leaving Train short hides the bar.
+  - A player already that strong goes straight to Again: no bar and no note.
+  - Reaching the goal by attributes: the bar holds 1.6 s, then goes.
+- Scripted camera:
+  - Point above the screen: held at the floor.
+  - Point off the right: held at the edge.
+  - Point behind the camera: hidden.
+- Riding at the default camera, the bar sits at the floor, centred.
+- Not checked on a phone screen. The scale is DockNotes' rule (720p points, 0.6–1.5).
+
+**For the next one:**
+- Training is quick. In this Studio check (no aura, the place's seahorse level), 100 → 424 took about 4 s and then about
+  48 Oxygen/s, so riding is a few seconds. The bar is mostly seen walking up to the seahorse.
+- From some views it overlaps a fish's name tag, and it draws through the tank glass while the TRAIN name is cut by the
+  roof. Left as is: for a lesson step it works as a beacon.
+- Synced into Hugo's place, not saved or published. The user publishes by hand.
+
 ## 2026-12-02 · The seahorse lesson goes on to the Coral Reef (not published)
 
 On the user's "Yes, send it" in the analytics chat (Decisions). This is the server side. The bar, the goal moment, the reef
