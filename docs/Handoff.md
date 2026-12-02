@@ -3,6 +3,24 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-02 · Red fish in a row: gentler, never instant (not published, not yet checked in Studio)
+
+The user: chaining four or five fish too strong for them, "sometimes they hop on and almost instantly get eaten".
+The cause was the 2026-11-22 rule as built: each red fish in a row gave 0.7 times the time of the one before, with no
+floor, so the 4th and 5th gave 0.86 and 0.6 s.
+
+**What changed** (`Config.Oxygen`, both in the sandbox's N panel): `RedShrink` 0.7 -> 0.85 and a new `RedFloor` 1.2 s,
+read by `Config.strainSeconds`, which the server, the ring and the shake already share. Red fish now give 2.5, 2.1, 1.8,
+1.5, 1.3, then 1.2 s for every one after. The break-off (2/3 at once), `StrainTime` and the hop's lock are unchanged.
+
+**What the model says** (`docs/design/progression.md`, "Red fish in a row"): the chain is now a feel, no longer a wall.
+A rider who chains well reaches land 10 in about 28% of dives as a new player, about as before 2026-11-22; red fish are
+still never tamed.
+
+**Still to do:** a Studio check of told against real seconds (every fish red, ten landings, one landing with no
+refill). Studio was the UI chat's at the time. This rides the same publish as the Coral Reef lesson, so that cohort
+carries two gameplay changes.
+
 ## 2026-12-02 · The seahorse lesson on screen: the bar and the goal note (not published)
 
 The UI for the entry below, cut by the user to two pieces ("Yes, just those two"). The reef marker in the water and the

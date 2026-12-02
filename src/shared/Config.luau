@@ -507,7 +507,13 @@ Config.Oxygen = {
 	-- 0.05 (Config.strainSeconds), so past about the eighth it is under Jump.StrainLock and nobody gets off. A fish you
 	-- can hold, or the dock, starts the count again (RideService, RedRun). 1: every red fish StrainTime, as before.
 	-- Try 0.5 (sharper) or 0.8 (softer) in the sandbox. (With endless air on no fish is too strong, so it never shrinks.)
-	RedShrink = 0.7,
+	-- (Softer since 2026-12-02, the user: "sometimes they hop on and almost instantly get eaten ... it should be more
+	-- forgiving and allow the player to get pretty far with enough skill and timing": the 4th and 5th red fish gave
+	-- 0.86 and 0.6 s. 0.85 with RedFloor: 2.5, 2.1, 1.8, 1.5, 1.3, then 1.2 s for every red fish after. 0.7 until then.)
+	RedShrink = 0.85,
+	-- The least a red fish in a row ever gives, seconds (the user, 2026-12-02: "it shouldnt instantly kill them"): above
+	-- a hop's reaction and the server's round trip. 0: no floor but the code's 0.05, as until 2026-12-02.
+	RedFloor = 1.2,
 	-- The low, red part of the meter (Hugo, 2026-11-12: "when the bar turns red"): this share of your max Oxygen and
 	-- under. One number for both sides: the ring turns red here (HudController, Rings) and the fish under you turns
 	-- angry here (Config.Angry, RideService).
@@ -4732,10 +4738,12 @@ function Config.strainTicks(max: number, left: number, seconds: number?): (numbe
 end
 
 -- Seconds the meter lasts on the `run`th fish too strong for you landed on in a row (Oxygen.RedShrink): StrainTime x
--- RedShrink^(run-1), never under 0.05 (only so nothing divides by zero)
+-- RedShrink^(run-1), never under Oxygen.RedFloor (nor StrainTime's own, if that is less), nor 0.05 (only so nothing
+-- divides by zero)
 function Config.strainSeconds(run: number): number
 	local o = Config.Oxygen
-	return math.max(o.StrainTime * (o.RedShrink or 1) ^ math.max(run - 1, 0), 0.05)
+	local floor = math.min(o.RedFloor or 0, o.StrainTime)
+	return math.max(o.StrainTime * (o.RedShrink or 1) ^ math.max(run - 1, 0), floor, 0.05)
 end
 
 -- Seconds on a fish that needs `required` to tame it (Config.Tame): Tame.Time, longer for a fish that needs more (Tame.Grow), and
