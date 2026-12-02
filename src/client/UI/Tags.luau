@@ -2491,7 +2491,7 @@ local function updateAlt(lk: Look, camera: Camera, maxOxygen: number, ridden: Mo
 				if tag.Stk then
 					tag.Stk.Req.state(state)
 				end
-				tag.Name.TextTransparency = if lk.Dim and tooStrong then 0.45 else 0
+				Kit.fadeText(tag.Name, if lk.Dim and tooStrong then 0.45 else 0)
 			end
 			local holdText = if not (isLocked and hopping)
 				then ""

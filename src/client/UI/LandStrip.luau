@@ -53,7 +53,7 @@ local function paint(land: number)
 		faces[i].BackgroundColor3 = body
 		grounds[i].BackgroundColor3 = Kit.darker(body, 0.18)
 		edges[i].BackgroundColor3 = if i == land then Kit.lighter(colour, 0.6) else Kit.darker(colour, 0.4)
-		numbers[i].TextTransparency = if i > land then 0.25 else 0
+		Kit.fadeText(numbers[i], if i > land then 0.25 else 0)
 	end
 	cursor.Visible = land >= 1
 	if land >= 1 then

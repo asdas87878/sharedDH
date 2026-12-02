@@ -3,6 +3,41 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-02 · Text outlines: dimmed words no longer keep a solid dark ring (not published)
+
+The user's report: outlines on text sometimes look wrong, "not overlaid right", with artifacts.
+
+**What was wrong.** Three places dimmed a word's letters but left its outline solid. A UIStroke keeps its own
+Transparency, so the faint letters get a dark ring that shows through them and reads as a smudge or a hollow word.
+Reproduced on a test card in Play (`work/outline/bench.png`).
+
+**Fixed** with a new `Kit.fadeText(label, t)`, which sets the letters and their outline together:
+- **the land strip's locked numbers**, 2 to 10 at the top of the screen (`LandStrip`), seen by every player at every spawn;
+- **the HOP button when it is off** (`HopButton`);
+- **a fish tag's name when the fish is too strong**, in the tag looks that dim it (`Tags`).
+
+**Checked by a new audit, `tools/studio/outline_check.py <studio id> [bench]`.** It plays, walks all 481 outlined labels
+in PlayerGui, then stops and resets the mouse and camera. After the fix it found:
+- no label with two outlines, and no old TextStroke under a UIStroke;
+- no outline more solid than its letters;
+- no outline cut by a CanvasGroup or a clipping frame.
+
+**Facts the Roblox docs left open,** settled on the test card:
+- a UIScale shrinks the outline with the letters;
+- a word at a CanvasGroup's edge was not visibly cut.
+
+The audit leaves one flag on purpose: 60 labels on the dock's upgrade and plot signs. They are shrink-to-fit
+(`TextScaled`) with a fixed 4.5 px outline, so long titles get a heavier outline. That is heavy, not broken, so it was
+left alone.
+
+The four scripts were pushed into Hugo's place in Edit and **not saved**. Not played by hand, not seen on a phone.
+
+**Not covered** (game-code's files, follow-ups):
+- `TankRideController`'s "TO GET OFF" hint uses the old TextStroke, not our UIStroke style.
+- `SubController`'s pop-up words are shrink-to-fit with a fixed 3 px outline under a UIScale.
+
+Both are made at runtime, so the boot audit never saw them.
+
 ## 2026-12-02 · The hub's invisible step gone, the pack icon stays in its corner; a publish noted
 
 **Published:** the user published Hugo's place (94178868733665) just before 18:47 UTC on 2026-12-02 (they said so then).

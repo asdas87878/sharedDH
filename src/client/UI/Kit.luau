@@ -504,6 +504,16 @@ function Kit.text(props: { [string]: any }, parent: Instance, outline: number?):
 	return label
 end
 
+-- Letters and their outline made see-through together. A UIStroke keeps its own Transparency, so dimming only the
+-- letters leaves a solid dark outline round faint letters (it shows through them and reads as a smudge)
+function Kit.fadeText(label: TextLabel, transparency: number)
+	label.TextTransparency = transparency
+	local edge = label:FindFirstChildOfClass("UIStroke")
+	if edge then
+		edge.Transparency = transparency
+	end
+end
+
 ----------------------------------------------------------------------------------------------------------------------
 -- Rarity colours and styled words: rarity gradients, palettes and the fish tags' word style
 

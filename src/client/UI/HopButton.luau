@@ -201,7 +201,7 @@ function HopButton.update(mode: string, hot: boolean)
 	for _, part in arrowParts do
 		part.BackgroundTransparency = faint
 	end
-	word.TextTransparency = faint
+	Kit.fadeText(word, faint)
 	alarm(hot)
 	if touch then
 		word.Visible = true
