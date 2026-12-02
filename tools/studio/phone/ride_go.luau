@@ -1,0 +1,6 @@
+local RS = game:GetService("ReplicatedStorage")
+RS:SetAttribute("ZZRide", nil)
+task.wait()
+RS:SetAttribute("ZZRide", "Clownfish")
+task.wait(4)
+return tostring(RS:GetAttribute("ZZRideSaid")) .. " state " .. tostring(game.Players:GetPlayers()[1]:GetAttribute("State"))

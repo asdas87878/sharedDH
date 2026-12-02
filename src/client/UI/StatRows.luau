@@ -287,10 +287,11 @@ function StatRows.labels(): (GuiObject?, GuiObject?)
 	return if money then money.Text else nil, income
 end
 
-function StatRows.place(touch: boolean)
+function StatRows.place(touch: boolean, scale: number?)
 	if touch then
+		-- (under Roblox's top bar, 58 points on the screen: a HUD drawn under 1, Config.Phone.HudMin, keeps it so)
 		holder.AnchorPoint = Vector2.new(0, 0)
-		holder.Position = UDim2.fromOffset(LEFT, 58)
+		holder.Position = UDim2.fromOffset(LEFT, 58 / math.min(scale or 1, 1))
 		list.VerticalAlignment = Enum.VerticalAlignment.Top
 		size.Scale = ON_TOUCH
 	else

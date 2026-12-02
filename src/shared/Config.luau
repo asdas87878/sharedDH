@@ -1004,9 +1004,9 @@ Config.Phone = {
 	Layout = 0,
 	HudMin = 0.8, -- smaller: the HUD's scale on a phone may go down to this (as before: never under 1)
 	TagSize = 0.85, -- smaller: the fish's tags drawn at this share of the HUD's scale
-	WindowSize = 0.85, -- smaller: the dock's windows at this share of their phone size
+	WindowSize = 0.85, -- smaller: the dock's windows at this share of their phone size (not with clear too: keeping clear already shrinks them)
 	TopBar = 58, -- clear: Roblox's top bar, when GuiService doesn't say (points)
-	HopClear = 118, -- clear: a tag's box keeps out of this many points square at the bottom right (the HOP button's corner)
+	HopClear = 114, -- clear: a tag keeps out of the bottom right corner this many HUD points in from the safe area's edges (HOP's reach, 106 x 110, and a gap)
 }
 
 -- The boost a pack starts for the whole server (PackService; docs/design/starter-packs.md)

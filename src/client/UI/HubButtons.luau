@@ -363,8 +363,9 @@ function HubButtons.sound(on: boolean)
 	soundWord.Text = if on then "SOUND ON" else "SOUND OFF"
 end
 
-function HubButtons.place(touch: boolean)
-	size.Scale = if touch then ON_TOUCH else 1
+function HubButtons.place(touch: boolean, scale: number?)
+	-- (a HUD drawn under 1 on a phone, Config.Phone.HudMin, leaves these two at their size: a thumb's target)
+	size.Scale = if touch then ON_TOUCH / math.min(scale or 1, 1) else 1
 end
 
 -- docked: at the dock, the only place the two buttons show

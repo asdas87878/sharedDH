@@ -879,17 +879,22 @@ local function layout()
 		view = phone
 		touch = true
 	end
+	-- (a phone kept clear: not under Roblox's top bar; a phone's smaller layout: Config.Phone.WindowSize of it)
+	local area, side, top, foot = Kit.windowArea(view, touch)
 	local s = math.clamp(view.Y / (if touch then 430 else 720), 0.5, 1.4)
-	local w = math.min(PANEL_W, view.X / s - 24)
-	local h = math.min(PANEL_H, view.Y / s - 14)
+	if Kit.phoneSmaller(touch) and not Kit.phoneClear(touch) then
+		s *= Config.Phone.WindowSize
+	end
+	local w = math.min(PANEL_W, area.X / s - 24)
+	local h = math.min(PANEL_H, area.Y / s - 14)
 	window.Scale.Scale = s
 	window.Frame.Size = UDim2.fromOffset(w, h)
-	window.Root.Size = UDim2.fromScale(1 / s, 1 / s)
-	window.Root.Position = UDim2.new()
+	window.Root.Size = UDim2.new(1 / s, -2 * side / s, 1 / s, -(top + foot) / s)
+	window.Root.Position = UDim2.fromOffset(side, top)
 	if typeof(phone) == "Vector2" then
 		local whole = camera.ViewportSize
-		window.Root.Size = UDim2.fromOffset(view.X / s, view.Y / s)
-		window.Root.Position = UDim2.fromOffset((whole.X - view.X) / 2, (whole.Y - view.Y) / 2)
+		window.Root.Size = UDim2.fromOffset(area.X / s, area.Y / s)
+		window.Root.Position = UDim2.fromOffset((whole.X - view.X) / 2 + side, (whole.Y - view.Y) / 2 + top)
 	end
 	-- the tray's width: the window's, less its body's padding, the side column and the gap
 	local trayWide = w - (Shop.Pad + 2) * 2 - SIDE - 12

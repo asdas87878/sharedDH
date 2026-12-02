@@ -390,6 +390,24 @@ local function pin(wide: number, high: number, point: Vector3, camera: Camera): 
 	return x, y
 end
 
+-- A phone kept clear (Kit.phoneClear): a tag that would sit on the HOP button's corner is lifted over it
+-- (a phone kept clear, Kit.phoneClear: a tag never over the HOP button. Its corner is HOP's reach in the HUD's points,
+-- Config.Phone.HopClear at the HUD's own scale, out from the safe area's edge: past the notch and the home bar)
+local hopClear = false
+local hopScale = 1
+local function offHop(x: number, y: number, wide: number, camera: Camera): number
+	if not hopClear then
+		return y
+	end
+	local size = camera.ViewportSize
+	local side, foot = Kit.safeInsets(size)
+	local hopReach = Config.Phone.HopClear * hopScale
+	if x + wide / 2 > size.X - side - hopReach and y > size.Y - foot - hopReach then
+		return size.Y - foot - hopReach
+	end
+	return y
+end
+
 -- Each tag over its fish, every frame: the one thing here that runs per frame
 local function follow(camera: Camera)
 	for _, tag in tags do
@@ -398,13 +416,13 @@ local function follow(camera: Camera)
 		if root and tag.Locked then
 			local x, y = pin(tag.Wide, tag.High, camera:WorldToViewportPoint(root.Position + tag.Offset), camera)
 			tag.Frame.Visible = true
-			tag.Frame.Position = UDim2.fromOffset(x, y)
+			tag.Frame.Position = UDim2.fromOffset(x, offHop(x, y, tag.Wide, camera))
 		elseif root and not tag.Crowded then
 			local point = camera:WorldToViewportPoint(root.Position + tag.Offset)
 			local onScreen = point.Z > 0
 			tag.Frame.Visible = onScreen
 			if onScreen then
-				tag.Frame.Position = UDim2.fromOffset(point.X, point.Y)
+				tag.Frame.Position = UDim2.fromOffset(point.X, offHop(point.X, point.Y, tag.Wide, camera))
 			end
 		elseif fish then
 			tag.Frame.Visible = false
@@ -2390,13 +2408,13 @@ local function followAlt(camera: Camera)
 		if root and tag.Locked then
 			local x, y = pin(tag.Wide, tag.High, camera:WorldToViewportPoint(root.Position + tag.Offset), camera)
 			tag.Frame.Visible = true
-			tag.Frame.Position = UDim2.fromOffset(x, y)
+			tag.Frame.Position = UDim2.fromOffset(x, offHop(x, y, tag.Wide, camera))
 		elseif root and not tag.Crowded then
 			local point = camera:WorldToViewportPoint(root.Position + tag.Offset)
 			local onScreen = point.Z > 0
 			tag.Frame.Visible = onScreen
 			if onScreen then
-				tag.Frame.Position = UDim2.fromOffset(point.X, point.Y)
+				tag.Frame.Position = UDim2.fromOffset(point.X, offHop(point.X, point.Y, tag.Wide, camera))
 			end
 		elseif fish then
 			tag.Frame.Visible = false
@@ -2645,6 +2663,12 @@ function Tags.scale(value: number)
 	for _, tag in alts do
 		tag.Drawn = ""
 	end
+end
+
+-- on: tags keep off the HOP button's corner (a phone kept clear: Kit.phoneClear)
+function Tags.clearHop(on: boolean, hud: number)
+	hopClear = on
+	hopScale = hud
 end
 
 function Tags.hide()

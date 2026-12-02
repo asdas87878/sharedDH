@@ -83,6 +83,7 @@ local lines: { { frame: Frame, angle: number, offset: number, length: number } }
 
 local touch = false
 local hudScale = 0
+local laidFor = -1 -- the phone layout (Kit.phoneLayout) the HUD was last laid out for
 local linesAt = 0
 local linesShown = 0
 local linesStep = -1
@@ -250,27 +251,38 @@ local function layout()
 	local camera = workspace.CurrentCamera
 	local height = if camera then camera.ViewportSize.Y else SCALE_HEIGHT
 	local width = if camera then camera.ViewportSize.X else SCALE_WIDTH * 2
-	local wanted = math.clamp(math.min(height / SCALE_HEIGHT, width / SCALE_WIDTH), 1, SCALE_MAX)
+	-- (Studio's phone check, work/phone: the HUD scaled as on the phone size it shows)
+	local phone = if RunService:IsStudio() then workspace:GetAttribute("PanelPhone") else nil
+	if typeof(phone) == "Vector2" then
+		width, height = phone.X, phone.Y
+	end
 	local onTouch = Kit.touch()
+	-- (a phone's smaller layout lets the scale go under 1: Config.Phone.HudMin)
+	local smaller = Kit.phoneSmaller(onTouch)
+	local least = if smaller then Config.Phone.HudMin else 1
+	local wanted = math.clamp(math.min(height / SCALE_HEIGHT, width / SCALE_WIDTH), least, SCALE_MAX)
 	-- (the hotbar fits itself to the width, which can change without the scale: grade issue 4)
 	Slots.fit(width / wanted)
 	-- (Roblox's jump button changes size with the screen's short side, which can change without the scale)
 	RideButton.place(wanted, Vector2.new(width, height))
-	if wanted == hudScale and onTouch == touch then
+	local phoneLayout = Kit.phoneLayout()
+	if wanted == hudScale and onTouch == touch and phoneLayout == laidFor then
 		return
 	end
+	laidFor = phoneLayout
 	hudScale = wanted
 	touch = onTouch
 	scale.Scale = wanted
 	root.Size = UDim2.fromScale(1 / wanted, 1 / wanted)
 	LandStrip.place(onTouch)
-	StatRows.place(onTouch)
-	HubButtons.place(onTouch)
+	StatRows.place(onTouch, wanted)
+	HubButtons.place(onTouch, wanted)
 	PackIcon.place(onTouch)
 	Slots.place(onTouch)
 	Rings.place(onTouch)
 	HopButton.place(onTouch)
-	Tags.scale(wanted)
+	Tags.scale(wanted * (if smaller then Config.Phone.TagSize else 1))
+	Tags.clearHop(Kit.phoneClear(onTouch), wanted)
 end
 
 -- Our button does the hop on a phone, so Roblox's own jump button would be a second one beside it
@@ -608,6 +620,8 @@ function HudController.Start()
 	layout()
 	UserInputService.LastInputTypeChanged:Connect(layout)
 	workspace:GetAttributeChangedSignal("HudTouch"):Connect(layout) -- Studio: see Kit.touch
+	workspace:GetAttributeChangedSignal("PhoneLayout"):Connect(layout) -- Studio: see Kit.phoneLayout
+	workspace:GetAttributeChangedSignal("PanelPhone"):Connect(layout) -- Studio: the phone check
 	local watched: RBXScriptConnection? = nil
 	local function watch()
 		if watched then

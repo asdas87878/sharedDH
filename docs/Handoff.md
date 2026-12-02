@@ -3,6 +3,30 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-02 · The phone layout: four variations behind one dial (nothing changes until the user picks)
+
+The user, through the game-code chat: on a phone the UI overlaps, some of it is too big, and some sits under Roblox's own
+phone buttons; "could we try variations". Measured on a phone drawn in Studio (844 x 390, an iPhone on its side) and
+written up with a picture sheet in [phone layout](design/phone-layout.md).
+
+**Found:** the dock windows run under Roblox's top bar (Index 23,400 px² over its buttons) and into the home bar; the HUD
+never goes under scale 1, so on a phone it is about 1.4 times its laid-out size; the fish tags are big and can cover HOP;
+the Shop / Index / sound buttons sit at the thumbstick's edge.
+
+**What changed:** one dial, `Config.Phone.Layout`, phones only: 0 today (the default, so nothing shows), 1 smaller (the HUD
+down to `HudMin` 0.8, tags `TagSize` 0.85, windows `WindowSize` 0.85), 2 clear (windows out of Roblox's top bar, the
+notch and the home bar; tags kept out of HOP's corner, `HopClear`), 3 both. In "smaller" the coin and air rows stay
+under the top bar and the Shop and Index buttons keep their size. Files: `Kit` (`phoneLayout`, `phoneSmaller`,
+`phoneClear`, `safeInsets`, `windowArea`), `HudController`, `Tags`, `Shop` (every dock window's fit), `TankPanel`,
+`StatRows`, `HubButtons`, `Config.Phone`. In Studio the workspace attribute `PhoneLayout` overrides the dial, and
+`PanelPhone` now also scales the HUD (Studio only).
+
+**Checked:** each layout shot and measured in Play by script (`tools/studio/phone/`, its README); HOP's box sits inside
+the tags' clear corner while riding. StyLua and selene clean. Synced into Hugo's place in Edit, **not saved**.
+
+**Not checked:** a real phone; the tank panel (it did not open in the test); layouts 1 to 3 at sizes but 844 x 390; a
+tag actually lifted off HOP (none came near it in Studio's big window).
+
 ## 2026-12-02 · Red fish in a row: gentler, never instant (not published, not yet checked in Studio)
 
 The user: chaining four or five fish too strong for them, "sometimes they hop on and almost instantly get eaten".

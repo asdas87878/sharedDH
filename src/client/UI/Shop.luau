@@ -33,9 +33,11 @@
 --   Ticks and arrows: the drawn tick, the fat arrow and the sort button
 --   Carousel: a sideways row of cards with arrow buttons at each side
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Anim = require(script.Parent.Anim)
 local Kit = require(script.Parent.Kit)
 
@@ -554,16 +556,23 @@ function Shop.window(props: { [string]: any }): Window
 			view = phone
 			touch = true
 		end
-		-- as big as the screen lets, a phone's points bigger; never past the screen's edges
+		-- as big as the screen lets, a phone's points bigger; never past the screen's edges (a phone kept clear: nor
+		-- under Roblox's top bar, Kit.windowArea; a phone's smaller layout: Config.Phone.WindowSize of that)
+		-- (the smaller layout shrinks it, unless it is kept clear: that already makes it smaller, and the two together
+		-- shrank it twice)
+		local area, side, barTop, foot = Kit.windowArea(view, touch)
 		local s = math.clamp(view.Y / (if touch then 500 else 720), 0.5, 1.4)
-		s = math.min(s, view.Y / (high + 16), view.X / (wide + 24))
+		s = math.min(s, area.Y / (high + 16), area.X / (wide + 24))
+		if Kit.phoneSmaller(touch) and not Kit.phoneClear(touch) then
+			s *= Config.Phone.WindowSize
+		end
 		scale.Scale = s
-		root.Size = UDim2.fromScale(1 / s, 1 / s)
-		root.Position = UDim2.new()
+		root.Size = UDim2.new(1 / s, -2 * side / s, 1 / s, -(barTop + foot) / s)
+		root.Position = UDim2.fromOffset(side, barTop)
 		if typeof(phone) == "Vector2" then
 			local whole = camera.ViewportSize
-			root.Size = UDim2.fromOffset(view.X / s, view.Y / s)
-			root.Position = UDim2.fromOffset((whole.X - view.X) / 2, (whole.Y - view.Y) / 2)
+			root.Size = UDim2.fromOffset(area.X / s, area.Y / s)
+			root.Position = UDim2.fromOffset((whole.X - view.X) / 2 + side, (whole.Y - view.Y) / 2 + barTop)
 		end
 	end
 	-- springs open; collapses shut and only then switches off (unless opened again meanwhile)
@@ -599,6 +608,7 @@ function Shop.window(props: { [string]: any }): Window
 	end
 	if RunService:IsStudio() then
 		workspace:GetAttributeChangedSignal("PanelPhone"):Connect(refit)
+		workspace:GetAttributeChangedSignal("PhoneLayout"):Connect(refit)
 	end
 	return self
 end

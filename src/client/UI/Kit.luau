@@ -21,6 +21,7 @@
 --   Fail words: the bubble letters shown when a run fails
 --   Numbers and touch: big numbers in short, and whether this is a phone
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
@@ -2028,6 +2029,74 @@ function Kit.touch(): boolean
 		return false
 	end
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+-- The phone layout being tried (Config.Phone.Layout, docs/design/phone-layout.md); in Studio the workspace's
+-- "PhoneLayout" (a number) forces it. 0: as before. 1, smaller: the HUD, the tags and the windows drawn smaller on a
+-- phone. 2, clear: the windows kept under Roblox's top bar and the tags off the HOP button. 3: both.
+function Kit.phoneLayout(): number
+	if RunService:IsStudio() then
+		local forced = workspace:GetAttribute("PhoneLayout")
+		if type(forced) == "number" then
+			return forced
+		end
+	end
+	return Config.Phone.Layout
+end
+
+-- Whether a phone's pieces are drawn smaller (layouts 1 and 3); touch: Kit.touch()'s answer, or a Studio phone still's
+function Kit.phoneSmaller(touch: boolean): boolean
+	local layout = Kit.phoneLayout()
+	return touch and (layout == 1 or layout == 3)
+end
+
+-- Whether a phone's pieces keep clear of Roblox's own buttons (layouts 2 and 3)
+function Kit.phoneClear(touch: boolean): boolean
+	local layout = Kit.phoneLayout()
+	return touch and (layout == 2 or layout == 3)
+end
+
+-- A phone's notch and home-bar margins in points (each side, the bottom), from a ScreenGui kept to the device's safe
+-- area; in Studio's phone check (work/phone) the workspace attribute PhoneSafe stands in for them
+local safeProbe: ScreenGui? = nil
+function Kit.safeInsets(view: Vector2): (number, number)
+	if RunService:IsStudio() then
+		local given = workspace:GetAttribute("PhoneSafe")
+		if typeof(given) == "Vector2" then
+			return given.X, given.Y
+		end
+	end
+	if not safeProbe then
+		local player = game:GetService("Players").LocalPlayer
+		local playerGui = player and player:FindFirstChildOfClass("PlayerGui")
+		if not playerGui then
+			return 0, 0
+		end
+		safeProbe = Kit.new("ScreenGui", {
+			Name = "SafeProbe",
+			ResetOnSpawn = false,
+			ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+		}, playerGui)
+	end
+	local safe = (safeProbe :: ScreenGui).AbsoluteSize
+	if safe.X <= 0 or safe.Y <= 0 then
+		return 0, 0
+	end
+	return math.max(0, (view.X - safe.X) / 2), math.max(0, view.Y - safe.Y)
+end
+
+-- What a dock window may cover of a screen this size: all of it, or (a phone kept clear) all but Roblox's top bar, the
+-- notch at each side and the home bar at the foot. Then also the points kept free: each side, the top, the bottom
+function Kit.windowArea(view: Vector2, touch: boolean): (Vector2, number, number, number)
+	if not Kit.phoneClear(touch) then
+		return view, 0, 0, 0
+	end
+	local top = GuiService.TopbarInset.Max.Y
+	if top <= 0 then
+		top = Config.Phone.TopBar
+	end
+	local side, bottom = Kit.safeInsets(view)
+	return Vector2.new(view.X - 2 * side, view.Y - top - bottom), side, top, bottom
 end
 
 return Kit
