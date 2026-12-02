@@ -103,6 +103,10 @@ against a spend this data doesn't show (ask Hugo). Then rerun the same ad at the
 **A proposed stop line (the user's call):** if players on the new build still return under 4% the next day after about
 300 of them and two rounds of fixes, stop paying for ads and decide whether to pivot (Decisions, 2026-11-17).
 
+**Published 2026-12-02, just before 18:47 UTC** (Handoff, c70efb0): main through a64ebf7, the deposit card with its
+shorter wait, the deposit-step equip guard and everything since v27. The next cohort counts from that time; a second small
+publish (spawn step, pack icon) follows.
+
 **Next check:** when the deposit card (and, if ready, the reef fix) is live and about 300 new players have come through the same ad (about three
 days at today's rate). Compare D1, session length and funnel steps 6 and 9 with this entry; D7 for the Nov 26 to 28 cohorts
 from Dec 3.
