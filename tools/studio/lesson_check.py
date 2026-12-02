@@ -78,6 +78,7 @@ local Actions = require(Client:WaitForChild("Lib"):WaitForChild("Actions"))
 local State = require(Client.Lib:WaitForChild("State"))
 local gui = player:WaitForChild("PlayerGui")
 local soundsAdded = {} -- (do sounds: the sounds made since "watch", by name)
+local deTime = "not watched" -- (do detime: the last timing of the end of a dive and the card)
 game:GetService("SoundService").ChildAdded:Connect(function(c)
 	if c:IsA("Sound") then soundsAdded[c.Name] = (soundsAdded[c.Name] or 0) + 1 end
 end)
@@ -512,6 +513,30 @@ local function verb(v, a)
 		for name, by in SC.lastHeard() do table.insert(heard, string.format("%s %.3f", name, by)) end
 		table.sort(heard)
 		return "made " .. table.concat(out, " ") .. " | heard " .. table.concat(heard, ", ")
+	elseif v == "detime" then
+		-- the end of a dive and the deposit card (2026-12-02): "watch" times, from now, how long the dive's end screen is
+		-- up and how long after it the card comes; "read" says so, and what kept the card back if it never came
+		local CatchShow = require(Client:WaitForChild("UI"):WaitForChild("CatchShow"))
+		local DC = require(Client:WaitForChild("UI"):WaitForChild("DepositCard"))
+		if a == "watch" then
+			deTime = "watching"
+			task.spawn(function()
+				local t0, up, gone, card = os.clock(), nil, nil, nil
+				while os.clock() - t0 < 30 do
+					local now = os.clock()
+					if not up and CatchShow.showing() then up = now end
+					if up and not gone and not CatchShow.showing() then gone = now end
+					if not card and DC.isOpen() then card = now break end
+					RunService.Heartbeat:Wait()
+				end
+				deTime = string.format("screen %s, card %s after it went", if up then string.format("%.2f s", (gone or os.clock()) - up) else "never",
+					if card and gone then string.format("%.2f s", card - gone) elseif card then "came with no screen" else "never")
+			end)
+			return "watching"
+		end
+		local Shop = require(Client.UI.Shop)
+		return string.format("%s | mode=%s plot=%s page=%s fade=%.2f fadeText='%s'", deTime, tostring(State.Mode),
+			tostring(player:GetAttribute("Plot")), tostring(Shop.Page), State.Fade, tostring(State.FadeText))
 	elseif v == "cfg" then
 		local section, key, value = string.match(a, "^(%w+)%.(%w+)=(.+)$")
 		require(RS.Shared.Config)[section][key] = tonumber(value)

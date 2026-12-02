@@ -3,7 +3,7 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
-## 2026-12-02 · The end of a dive is about half as long, the deposit card straight after (not checked)
+## 2026-12-02 · The end of a dive is about half as long, the deposit card straight after
 
 The user: "We need the initial UI that pops up to be quite a lot shorter, maybe about half the time, and then the next
 UI pops up." New `Config.DiveEnd`:
@@ -15,7 +15,7 @@ UI pops up." New `Config.DiveEnd`:
 - On paper, with one fish: the screen was up about 4.4 s and the card came about 0.7 s after; now about 2.3 s and
   0.3 s. `Pace` 1, `Stay` 2, `CardAfter` 0.6 put it back as it was.
 - Touches the UI chat's `Banners`, `CatchShow` (the play loop's clock only) and a comment in `DiveScreen`.
-- **Not checked in Studio yet** (the user was playing): `work/dewatch.luau` times the screen and the card in Play.
+- **Checked in Studio by script** (Hugo's place, a real dive home with fish; `lesson_check.py do detime watch|read`): old numbers, screen 4.82 and 4.41 s, card 0.67 and 0.64 s after; new, screen 1.52 and 1.89 s, card 0.22 and 0.30 s after: 5.0 to 5.5 s down to 1.7 to 2.2 s, a little under half. Synced into Hugo's place and saved (version 34); publishing is the user's. Not played by hand.
 
 ## 2026-12-01 · Aim for fish behind and under you; the sounds vary (not published)
 
