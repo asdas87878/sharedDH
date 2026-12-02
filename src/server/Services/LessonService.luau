@@ -210,7 +210,6 @@ local function reefPut(player: Player, r: Record)
 	if s < start - l.ReefBefore then
 		return
 	end
-	r.ReefPut = true
 	local max = attr(player, "MaxOxygen")
 	local kinds = {}
 	for _, fish in reefEasy do
@@ -218,7 +217,12 @@ local function reefPut(player: Player, r: Record)
 			table.insert(kinds, fish)
 		end
 	end
-	for i = 1, if #kinds > 0 then l.ReefPut else 0 do
+	if #kinds == 0 then
+		-- (none they can hold yet: the put waits for a visit when they can, Lesson.ReefPut's "able to hold")
+		return
+	end
+	r.ReefPut = true
+	for i = 1, l.ReefPut do
 		local side = if i % 2 == 1 then 1 else -1
 		-- (the easiest first, then the next: two of the same kind side by side read as a glitch)
 		local kind = kinds[(i - 1) % #kinds + 1]
@@ -226,10 +230,9 @@ local function reefPut(player: Player, r: Record)
 	end
 	if RunService:IsStudio() then
 		print(
-			`[Lesson] the goal land for {player.Name} at s {math.floor(s)} (land from {math.floor(start)}), max {max}: {#kinds} kinds they can hold, {if #kinds
-					> 0
-				then kinds[1].Id
-				else "none"} put {math.floor(l.ReefAhead)} ahead`
+			`[Lesson] the goal land for {player.Name} at s {math.floor(s)} (land from {math.floor(start)}), max {max}: {#kinds} kinds they can hold, {kinds[1].Id} put {math.floor(
+				l.ReefAhead
+			)} ahead`
 		)
 	end
 end
