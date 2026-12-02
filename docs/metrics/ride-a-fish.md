@@ -52,13 +52,23 @@ bought.
 **Actions, by expected effect for the effort** (the team's own plan for both leaks: [funnel](../design/funnel-2026-12-01.md)):
 1. **Publish the deposit card (step 6).** It is on main since 2026-12-01 and not live (Handoff, "The deposit card"): home
    with fish in hand, a card shows what the tank will earn, one press, a first-deposit bonus. 185 of 484 players stop here.
-   A failed dive keeps the catch (`Config.Fail.Safe`), so most of them did have something to deposit.
-2. **The Coral Reef wall (step 9).** 55% of second-divers never tame a reef fish, and nothing on screen names the reef since
-   the goal line was cut on 2026-11-24. The funnel note's section 2: a shorter road (dials, `pacing_sim.py` first), a
-   NEXT: CORAL REEF line in money, a holdable reef fish ahead the first time.
+   How many had nothing to deposit is unknown: a failed dive keeps the catch, but a player who equips their only catch
+   (RIDE FISH or Q during the first dive) comes home with empty hands, gets no card and no next step (confirmed by the
+   game-code chat 2026-12-02, not fixed; `Lesson.HoldCatch` only refuses while the step is Deposit).
+2. **The road to the Coral Reef (step 9).** The first reef fish takes about 5 minutes of play (pacing sim) against
+   4 to 5 minute sessions, and the Train lesson ends after any Oxygen gained, so a player can leave the seahorse at about
+   150 and dive for reef fish that need 525+ (funnel note, 0b). Keep the Train step to `Config.lessonGoal()` and show the
+   number on the seahorse; then section 2's shorter road and a NEXT: CORAL REEF line.
 3. **The controller.** Average session by device (Nov 26 to Dec 2): computer 7.1 min (24 players), phone 4.4, tablet 4.3,
    console 2.1 (88 players). Play the first five minutes with a gamepad first; touch next (the 2026-11-29 publish note:
    tablet not covered).
+
+**Split by date (2026-12-02, through Dec 2):** players who joined from Dec 1 (v27; 243, still counting) deposit at 70%
+and tame in the Coral Reef at 58%, against 61% and 40% for Nov 26 to 29 (312). Both steps are still the weakest.
+
+**Attribution:** the next publish bundles the deposit card (and its faster timing, f84c0b5) with hook rounds 1 and 2,
+the sounds, lag and money fixes and the phone UI (Hugo's place, saved as version 34, not published). The next check reads
+the bundle; write the publish time in Handoff.
 
 **The ad:** pause or cut the running one until a build with the deposit card has been measured. Six days earned 70 Robux
 against a spend this data doesn't show (ask Hugo). Then rerun the same ad at the same budget, so the cohorts compare.
@@ -75,6 +85,23 @@ against a spend this data doesn't show (ask Hugo). Then rerun the same ad at the
 - 2 purchases in 6 days: nothing about prices can be read.
 - Builds changed inside the window (packs and the phone ride button live 2026-11-29, v27 2026-12-01): the numbers pool
   them. D1 by device isn't offered by the API, so the console finding rests on session length alone.
+
+**Everything else that's weak** (funnel order; measured unless marked):
+- Discovery: 91% paid; Roblox recommendations 13, search 2, friends 14. At this D1 and session length Roblox won't
+  recommend it. Unknown: whether the under-16 gate ([Findings](../Findings.md) 1) has been passed; ask the user and Hugo.
+- Coming back: 1 to 8 returning players a day, our own accounts among them. Nothing waits for tomorrow: no daily
+  reward or streak, and nothing at join shows what the tank earned offline (team's notes).
+- Session: US 3.6 min (250 players, our biggest market); iOS 4.0, Android 4.8, Windows 7.2, Xbox 2.8, PlayStation 1.9.
+- Money: 2 buyers; on Dec 1, 31 new players opened the Shop, 21 at the packs, none bought. Not the bottleneck yet; the
+  funnel note's rule fits (no Robux offer before the first deposit).
+- Servers: 1 to 2 at once, nearly always solo, so no social pull. Max players against the 8 plots: not checked (notes).
+- Measurement: no quit event, nothing after step 9, DeepestLand undercounts, our accounts in the data. D1 by device or
+  source isn't offered by the API.
+- Releases: main far ahead of live, the live version and publish times unrecorded, the next publish bundles many changes.
+- Phones: about 59,000 parts, tablet not covered at the last publish (notes, not measured).
+
+**A proposed stop line (the user's call):** if players on the new build still return under 4% the next day after about
+300 of them and two rounds of fixes, stop paying for ads and decide whether to pivot (Decisions, 2026-11-17).
 
 **Next check:** when the deposit card (and, if ready, the reef fix) is live and about 300 new players have come through the same ad (about three
 days at today's rate). Compare D1, session length and funnel steps 6 and 9 with this entry; D7 for the Nov 26 to 28 cohorts

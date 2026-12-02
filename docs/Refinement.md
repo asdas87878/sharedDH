@@ -12,8 +12,8 @@ order", and marked "(studies)" where it touches a stream.
 
 **The live numbers (2026-12-02) put three proposals first.** Read in [the metrics log](metrics/ride-a-fish.md):
 next-day return 2.6% against the genre's 7.8%, 91% of players from one ad. Proposals until the user or Hugo says yes:
-(1) publish the deposit card already on main, for the first deposit where 38% stop; (2) a shorter, visible road to the
-first Coral Reef tame, which 55% of second-divers never make ([funnel](design/funnel-2026-12-01.md), section 2); (3) the
+(1) publish the deposit card already on main, for the first deposit where 38% stop; (2) the Train lesson kept to its goal, then a
+shorter, visible road to the first Coral Reef tame, which 55% of second-divers never make ([funnel](design/funnel-2026-12-01.md), section 2); (3) the
 first five minutes with a gamepad (console sessions 2.1 min against 4.3 on touch), then touch. Pause the ad until the
 deposit card is measured; then the same ad again to compare.
 
