@@ -212,22 +212,30 @@ def fetch_all(c: Client, days: int, now: datetime) -> dict[str, tuple[list, list
     files["funnel"] = (rows, [{"label": "Funnel", "value": onboarding or "none found"}, {"label": "Funnels seen", "value": ", ".join(names) or "none"}])
 
     # The economy: coins and Oxygen, where they come from and go, over the window.
+    # (CurrencyType is filter-only for these metrics: one query per currency, its names from dimension-values)
     econ: dict[tuple, dict] = {}
-    for col, metric in (("amount", "EconomyTransactionAmount"), ("count", "EconomyTransactionCount")):
-        for series in c.metric(metric, start, today, "None", ["CurrencyType", "FlowType", "TransactionType"]) or []:
-            k = (label(series, "CurrencyType"), label(series, "FlowType"), label(series, "TransactionType"))
-            points = series.get("dataPoints") or [{}]
-            econ.setdefault(k, {"currency": k[0], "flow": k[1], "type": k[2]})[col] = points[0].get("value")
+    currencies = c.dimension("EconomyTransactionAmount", "CurrencyType", start, today) or ["Coins", "Oxygen"]
+    for currency in currencies:
+        for col, metric in (("amount", "EconomyTransactionAmount"), ("count", "EconomyTransactionCount")):
+            rows_ = c.metric(metric, start, today, "None", ["FlowType", "TransactionType"], {"CurrencyType": [currency]})
+            for series in rows_ or []:
+                k = (currency, label(series, "FlowType"), label(series, "TransactionType"))
+                points = series.get("dataPoints") or [{}]
+                econ.setdefault(k, {"currency": k[0], "flow": k[1], "type": k[2]})[col] = points[0].get("value")
     files["economy"] = (sorted(econ.values(), key=lambda r: (str(r["currency"]), str(r["flow"]), -(r.get("amount") or 0))), [])
 
     # Custom events: how deep players get, where they fail, the shop, first sale and first purchase.
+    # (CustomEventName is filter-only: one query per event, and only the events Roblox has seen)
     ev: dict[tuple, dict] = {}
-    f = {"CustomEventName": EVENTS}
-    for col, metric in (("count", "CustomEventCount"), ("users", "CustomEventCountUser")):
-        for series in c.metric(metric, start, today, "None", ["CustomEventName", "CustomField1", "IsNewUser"], f) or []:
-            k = (label(series, "CustomEventName"), label(series, "CustomField1"), label(series, "IsNewUser"))
-            points = series.get("dataPoints") or [{}]
-            ev.setdefault(k, {"event": k[0], "field": k[1], "newUser": k[2]})[col] = points[0].get("value")
+    seen = c.dimension("CustomEventCount", "CustomEventName", start, today)
+    names = [n for n in EVENTS if seen is None or n in seen]
+    for name in names:
+        for col, metric in (("count", "CustomEventCount"), ("users", "CustomEventCountUser")):
+            rows_ = c.metric(metric, start, today, "None", ["CustomField1", "IsNewUser"], {"CustomEventName": [name]})
+            for series in rows_ or []:
+                k = (name, label(series, "CustomField1"), label(series, "IsNewUser"))
+                points = series.get("dataPoints") or [{}]
+                ev.setdefault(k, {"event": k[0], "field": k[1], "newUser": k[2]})[col] = points[0].get("value")
     files["events"] = (sorted(ev.values(), key=lambda r: (str(r["event"]), str(r["field"]))), [])
 
     # Benchmarks: Roblox's own comparison group for each metric, the median of the window's days.
