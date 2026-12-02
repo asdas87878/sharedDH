@@ -52,9 +52,9 @@ bought.
 **Actions, by expected effect for the effort** (the team's own plan for both leaks: [funnel](../design/funnel-2026-12-01.md)):
 1. **Publish the deposit card (step 6).** It is on main since 2026-12-01 and not live (Handoff, "The deposit card"): home
    with fish in hand, a card shows what the tank will earn, one press, a first-deposit bonus. 185 of 484 players stop here.
-   How many had nothing to deposit is unknown: a failed dive keeps the catch, but a player who equips their only catch
-   (RIDE FISH or Q during the first dive) comes home with empty hands, gets no card and no next step (confirmed by the
-   game-code chat 2026-12-02, not fixed; `Lesson.HoldCatch` only refuses while the step is Deposit).
+   How many had nothing to deposit is unknown. In live v27 (10:18 UTC 2026-12-01) a player can equip their only catch on
+   the dock at the Deposit step and then gets no card; main closes it (`Config.Lesson.HoldCatch`, c4d3504, 17:09 UTC the
+   same day), so it ends with the next publish (the game-code chat, 2026-12-02).
 2. **The road to the Coral Reef (step 9).** The first reef fish takes about 5 minutes of play (pacing sim) against
    4 to 5 minute sessions, and the Train lesson ends after any Oxygen gained, so a player can leave the seahorse at about
    150 and dive for reef fish that need 525+ (funnel note, 0b). Keep the Train step to `Config.lessonGoal()` and show the
