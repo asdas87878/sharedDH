@@ -228,8 +228,7 @@ local TUNABLES: { { any } } = {
 	{ "Oxygen", "Refill", 0.05 },
 	{ "Oxygen", "KeepUp", 0.25 },
 	{ "Oxygen", "StrainTime", 0.05 },
-	{ "Oxygen", "RedShrink", 0.05 },
-	{ "Oxygen", "RedFloor", 0.1 },
+	-- (the red fish in a row are a list now, Oxygen.RedTimes: set in Config, not here)
 	{ "Tame", "On", 1 },
 	{ "Tame", "Time", 0.25 },
 	{ "Tame", "Carry", 1 },

@@ -346,16 +346,21 @@ fish was back at 2.5.
 
 **Softened 2026-12-02 (the user):** *"sometimes they hop on and almost instantly get eaten. this feature should be in
 place to a lesser extent but it should be more forgiving and allow the player to get pretty far with enough skill and
-timing."* The 4th and 5th red fish gave 0.86 and 0.6 s. Now `RedShrink` 0.85 and a floor, `Oxygen.RedFloor` 1.2 s
-(`Config.strainSeconds`; both in the N panel): 2.5, 2.1, 1.8, 1.5, 1.3, then 1.2 s for every red fish after. The model
-(`tools/balance/model.py`'s `red_chain`, 40 dives a line, a new player at the start max):
+timing."* The 4th and 5th red fish gave 0.86 and 0.6 s. First `RedShrink` 0.85 with a floor (`RedFloor` 1.2 s: 2.5, 2.1,
+1.8, 1.5, 1.3, then 1.2); then the user set the times by hand: *"6th and after should be 1.0 every time, 5th should be
+1.2, others stay the same."* So `Oxygen.RedTimes` { 2.1, 1.8, 1.5, 1.2, 1.0 } from the 2nd red fish (the 1st is
+`StrainTime` 2.5), the last for every one after (`Config.strainSeconds`; with `RedTimes` empty, RedShrink and RedFloor
+as before). The model (`tools/balance/model.py`'s `red_chain`, 40 dives a line, a new player at the start max; it
+knows only a shrink and a floor, so x0.85 with a 1.0 s floor stands in for the list):
 
 | Red time, each after the first | Rider | Into land 2 | Land 3 | Land 5 | Land 6 | Land 10 | Longest run of reds |
 |---|---|---|---|---|---|---|---|
 | x0.7, no floor (until now) | at ease | 75% | 0% | 0% | 0% | 0% | 5 |
 | x0.7, no floor (until now) | Space held | 62% | 0% | 0% | 0% | 0% | 11 |
-| **x0.85, floor 1.2 s** | at ease | 65% | 32% | 32% | 7.5% | 0% | 74 |
-| **x0.85, floor 1.2 s** | Space held | 48% | 32% | 30% | 28% | 28% | 732 |
+| x0.85, floor 1.2 s | at ease | 65% | 32% | 32% | 7.5% | 0% | 74 |
+| x0.85, floor 1.2 s | Space held | 48% | 32% | 30% | 28% | 28% | 732 |
+| **x0.85, floor 1.0 s (near the list)** | at ease | 75% | 45% | 38% | 7.5% | 0% | 72 |
+| **x0.85, floor 1.0 s (near the list)** | Space held | 55% | 42% | 35% | 32% | 22% | 730 |
 | x1 (2.5 s every time, before 2026-11-22) | Space held | 60% | 42% | 40% | 38% | 35% | 720 |
 
 So the run of reds is now a feel (each one quicker, never instant) and no longer a wall: with any floor from about 0.8 s

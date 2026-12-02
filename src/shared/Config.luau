@@ -514,6 +514,10 @@ Config.Oxygen = {
 	-- The least a red fish in a row ever gives, seconds (the user, 2026-12-02: "it shouldnt instantly kill them"): above
 	-- a hop's reaction and the server's round trip. 0: no floor but the code's 0.05, as until 2026-12-02.
 	RedFloor = 1.2,
+	-- The red fish in a row by hand, from the 2nd (the first is StrainTime): the nth one gives RedTimes[n-1] seconds, the
+	-- last for every one after (the user, 2026-12-02: "6th and after should be 1.0 every time, 5th should be 1.2, others
+	-- stay the same": 2.5, 2.1, 1.8, 1.5, 1.2, then 1.0). Set, it takes the place of RedShrink and RedFloor; {}: those.
+	RedTimes = { 2.1, 1.8, 1.5, 1.2, 1.0 },
 	-- The low, red part of the meter (Hugo, 2026-11-12: "when the bar turns red"): this share of your max Oxygen and
 	-- under. One number for both sides: the ring turns red here (HudController, Rings) and the fish under you turns
 	-- angry here (Config.Angry, RideService).
@@ -995,6 +999,14 @@ Config.Phone = {
 	TankSee = 160, -- a tank's fish swim (their joints) only within this many studs (a PC: Aquarium.SeeFrom)
 	Sparkles = 0.5, -- a Gold, Silver or Rainbow fish's sparkles come at this share of their rate (1: as on a PC)
 	Wakes = 0, -- 1: the wild fish's white streaks (Config.Wake) stay on; 0: off on a phone (2026-12-01, the lag hunt: one camera-facing trail a fish)
+	-- The phone layout being tried (2026-12-02, the user: overlaps, pieces too large, pieces under Roblox's own;
+	-- docs/design/phone-layout.md, UI.Kit.phoneLayout). 0: as before. 1: smaller. 2: clear of Roblox's buttons. 3: both
+	Layout = 0,
+	HudMin = 0.8, -- smaller: the HUD's scale on a phone may go down to this (as before: never under 1)
+	TagSize = 0.85, -- smaller: the fish's tags drawn at this share of the HUD's scale
+	WindowSize = 0.85, -- smaller: the dock's windows at this share of their phone size
+	TopBar = 58, -- clear: Roblox's top bar, when GuiService doesn't say (points)
+	HopClear = 118, -- clear: a tag's box keeps out of this many points square at the bottom right (the HOP button's corner)
 }
 
 -- The boost a pack starts for the whole server (PackService; docs/design/starter-packs.md)
@@ -4737,11 +4749,16 @@ function Config.strainTicks(max: number, left: number, seconds: number?): (numbe
 	return math.max(left, 0.001) / count, math.max(time, 0.01) / count
 end
 
--- Seconds the meter lasts on the `run`th fish too strong for you landed on in a row (Oxygen.RedShrink): StrainTime x
+-- Seconds the meter lasts on the `run`th fish too strong for you landed on in a row: Oxygen.RedTimes when set (the 1st
+-- StrainTime); else (Oxygen.RedShrink) StrainTime x
 -- RedShrink^(run-1), never under Oxygen.RedFloor (nor StrainTime's own, if that is less), nor 0.05 (only so nothing
 -- divides by zero)
 function Config.strainSeconds(run: number): number
 	local o = Config.Oxygen
+	local times = o.RedTimes
+	if times and #times > 0 and run > 1 then
+		return math.max(times[math.min(run - 1, #times)], 0.05)
+	end
 	local floor = math.min(o.RedFloor or 0, o.StrainTime)
 	return math.max(o.StrainTime * (o.RedShrink or 1) ^ math.max(run - 1, 0), floor, 0.05)
 end

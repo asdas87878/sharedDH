@@ -9,12 +9,13 @@ The user: chaining four or five fish too strong for them, "sometimes they hop on
 The cause was the 2026-11-22 rule as built: each red fish in a row gave 0.7 times the time of the one before, with no
 floor, so the 4th and 5th gave 0.86 and 0.6 s.
 
-**What changed** (`Config.Oxygen`, both in the sandbox's N panel): `RedShrink` 0.7 -> 0.85 and a new `RedFloor` 1.2 s,
-read by `Config.strainSeconds`, which the server, the ring and the shake already share. Red fish now give 2.5, 2.1, 1.8,
-1.5, 1.3, then 1.2 s for every one after. The break-off (2/3 at once), `StrainTime` and the hop's lock are unchanged.
+**What changed** (`Config.Oxygen`): a new list, `RedTimes` { 2.1, 1.8, 1.5, 1.2, 1.0 }, the user's own times, read by
+`Config.strainSeconds`, which the server, the ring and the shake already share. Red fish now give 2.5 (`StrainTime`),
+2.1, 1.8, 1.5, 1.2, then 1.0 s for every one after. With the list empty, `RedShrink` (now 0.85) and a new `RedFloor`
+(1.2) work as a formula, as first pushed in `0bba7bb`. Neither is in the N panel any more: a list can't be. The break-off (2/3 at once), `StrainTime` and the hop's lock are unchanged.
 
 **What the model says** (`docs/design/progression.md`, "Red fish in a row"): the chain is now a feel, no longer a wall.
-A rider who chains well reaches land 10 in about 28% of dives as a new player, about as before 2026-11-22; red fish are
+A rider who chains well reaches land 10 in about 22% of dives as a new player, about as before 2026-11-22; red fish are
 still never tamed.
 
 **Still to do:** a Studio check of told against real seconds (every fish red, ten landings, one landing with no
