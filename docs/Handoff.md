@@ -3,6 +3,28 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-02 · The hub's invisible step gone, the pack icon stays in its corner; a publish noted
+
+**Published:** the user published Hugo's place (94178868733665) just before 18:47 UTC on 2026-12-02 (they said so then).
+It holds main through `a64ebf7`: the shorter end of a dive, the deposit lesson's equip guard (`c4d3504`, which v27 lacked)
+and everything since v27. The version number is in the place's version history; it wasn't read here. (For the analytics
+chat's split.)
+
+After that publish, not yet published:
+- **The invisible step in the hub** (the user: "an invisible block that players are stepping on in the hub"). It was
+  `Dock.DockSpawn`, the spawn's mark: 14 by 14, unseen, solid, and its top at 1.50 with the hub's floor at 0.50. So
+  everyone stepped up a stud onto nothing round the spawn. RideService now makes it not solid at the start
+  (CanCollide, CanTouch, CanQuery off), in every place. `greybox.py` and `parts.json` build it not solid, so a reload
+  keeps the fix. Checked in Play: the pad isn't solid and the player stands on the floor (feet at 0.50). The
+  TrainerPad in each plot is the solid top of the seahorse's stand you can see, and stays.
+- **The pack icon stays in its corner** (the user: it "shifts over towards the middle while they're playing or at the
+  start"). It stepped 200 px left for Roblox's player list whenever a second player joined or left, or the input
+  switched between touch and mouse. `Config.Packs.IconDodge` 0 now (1: as before). This touches `UI/PackIcon.luau`, a
+  UI chat file. Checked in Play: the icon sits at {1, -34}, {0, 72}.
+- The text outlines' glitches went to the UI chat, on the user's word; that chat pushes its own fix.
+
+Synced into Hugo's place in Edit. Not saved: the next Alt+P publishes it.
+
 ## 2026-12-02 · The end of a dive is about half as long, the deposit card straight after
 
 The user: "We need the initial UI that pops up to be quite a lot shorter, maybe about half the time, and then the next

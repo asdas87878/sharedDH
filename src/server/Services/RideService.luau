@@ -2717,6 +2717,11 @@ function RideService.Start()
 	else
 		-- for the client: where a player is stood on the dock and which way they face (it turns the view to match)
 		Net.Folder:SetAttribute("Dock", dockSpawn.CFrame)
+		-- (only a mark: unseen, and its top a stud over the hub's floor, so solid it was a step nobody could see; the
+		-- user, 2026-12-02: "an invisible block that players are stepping on in the hub")
+		dockSpawn.CanCollide = false
+		dockSpawn.CanTouch = false
+		dockSpawn.CanQuery = false
 		-- Roblox puts a new character on a SpawnLocation first, and the place's own one (Studio's default) sits on a
 		-- grey baseplate thousands of studs from the map. For this run only it is moved onto the dock's spawn and
 		-- made unseen, so a character appears on the dock from its first frame. The place itself is not changed.

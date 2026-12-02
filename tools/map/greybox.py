@@ -1744,7 +1744,7 @@ os.makedirs(OUT, exist_ok=True)
 json.dump(hub_in, open(os.path.join(OUT, "hub_in.json"), "w"), indent=1)
 hub_parts = hub_kit.build(hub_in)
 json.dump({"parts": hub_parts}, open(os.path.join(OUT, "hub.json"), "w"))
-add("DockSpawn", "trim", (0.0, 1.0, -88.0), (14, 1, 14), (255, 255, 255), t=1.0)  # S: 56 studs in from the start, behind the two
+add("DockSpawn", "trim", (0.0, 1.0, -88.0), (14, 1, 14), (255, 255, 255), t=1.0, solid=False)  # S: 56 studs in from the start, behind the two
 # stalls (the user put it between them on 2026-11-17, at -115.2 in the older hub); see-through, as the user hid it under the floor
 add("Figure", "figure", (10, 3.5, -84), (2, 5, 1), (90, 170, 230))
 

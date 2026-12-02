@@ -1012,6 +1012,10 @@ Config.PaidUpgrade = {
 Config.Packs = {
 	Card = 1, -- 1: a pack with a fish is the Shop's big card (UI/ShopScreen); 0: a wide card like the others
 	Icon = 1, -- 1: its icon at the top right at the dock until it is bought (UI/PackIcon); 0: none
+	-- 1: the icon steps 200 px left, out of Roblox's player list's way, while 2+ players are in the server (not on touch);
+	-- 0: it stays in its corner (the user, 2026-12-02: it "shifts over towards the middle while they're playing or at
+	-- the start for no reason": each join or leave across 1 player, and each switch between touch and mouse, moved it)
+	IconDodge = 0,
 }
 
 -- Offline rewards (Hugo, 2026-11-25; NULLROOM task o1; docs/design/offline-rewards.md): what the tank earns while its

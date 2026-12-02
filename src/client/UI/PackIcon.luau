@@ -2,8 +2,8 @@
 -- The Great White pack's icon at the screen's top right (the user, 2026-11-25: "put an icon in the top right ... that
 -- links to this starter pack"; Config.Packs.Icon): at the dock, until the pack is bought, not while a window is open. A
 -- press opens the Shop at the pack (UI/ShopScreen, its first card). Round, as the
--- reference's (its layout, the user: "the icon in the corner should be a circle too"). Under the boost's chip (BoostController); left of
--- Roblox's player list while that can be up. Every word is true when shown: no timer, and the price only once on sale.
+-- reference's (its layout, the user: "the icon in the corner should be a circle too"). Under the boost's chip (BoostController); in its
+-- corner always (Config.Packs.IconDodge 1: left of Roblox's player list while that can be up, as until 2026-12-02). Every word is true when shown: no timer, and the price only once on sale.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,7 +34,7 @@ local next = 0
 
 local function stand()
 	if root then
-		local list = not touch and #Players:GetPlayers() > 1
+		local list = Config.Packs.IconDodge ~= 0 and not touch and #Players:GetPlayers() > 1
 		root.Position = UDim2.new(1, if list then -LIST - SIDE else -SIDE, 0, TOP)
 	end
 end
