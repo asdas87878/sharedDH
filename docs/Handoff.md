@@ -6,18 +6,26 @@ here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 ## 2026-12-03 · Secret events, the phone round: the news line held under anything covering it
 
 A second pass on the phone (the advisor's list after the first push). **Code:** the news line now also waits while a new
-land's plate (`Banners`' "NewLand") or a tame's words (`CaughtText`'s "Caught", or `Banners`' "Catch") are up: found by
-name in the HUD from `SecretController`, no UI file changed for it. A line held is dropped, not kept, and once the screen
-is clear the Secrets still swimming are told again (`SecretNews.holdWhile(check, onRelease)`: a second argument); so the
-tamer sees their own Secret's "CAUGHT!" and the chat line, the others the news line. `UI/SecretNews` (the UI chat's
+land's plate (`Banners`' "NewLand"), a tame's words (`CaughtText`'s "Caught", or `Banners`' "Catch"), `Banners`' plain
+"GreatDive" or "Miss" plates or a fail's words (`State.FadeText`) are up: found by name in the HUD from
+`SecretController`, no UI file changed for it. A line held is dropped, not kept, and once the screen is clear the
+Secrets still swimming are told again, once for each set of them (`SecretNews.holdWhile(check, onRelease)`: a second
+argument); so the tamer sees their own Secret's "CAUGHT!" and the chat line, the others the news line. `UI/SecretNews` (the UI chat's
 folder, mine) changed; no other UI file. **Tools:** `secret_check.py` `cmd tell ID` and `do page NAME`;
 `tools/studio/phone/news_dock.sh`, `news_ride.sh` (mid-ride, one call a layout), `hide_windows.luau`.
 
 **Checked** in Hugo's place by script: mid-ride in layouts 0 to 3 (Riding before, during and after each measure), one
 line, no overlaps; at a tame "CAUGHT!" sat over the line (fixed: now held, and told again after); the new-land plate the
 same; a Secret carried home and put in the tank; the Index opened; the console clean of our scripts; `tell` on a live
-event fish: taken, gone, off the list, "Tamed" heard. One capture: `docs/attachments/secret-news-phone.jpg`. Synced, not
-saved. **Live at the next publish:** `Secrets.On` is 1 (v54 has none of it).
+event fish: taken, gone, off the list, "Tamed" heard; three holds in a row with one Secret swimming: the line came on
+twice (told, then told again once), not four times. One capture: `docs/attachments/secret-news-phone.jpg`. Synced, not
+saved. **Not checked:** the plate and CAUGHT holds in layouts 1 to 3 (layout 0 only), a real Secret tame under the new
+hold (the test rider's hop grabbed nearby fish), DockNotes (judged from its places in code: mid and low screen), the
+fail-words hold (code only). **Live at the next publish:** `Secrets.On` is 1 (v54 has none of it).
+
+**For the UI chat (found, not touched):** at any tame in layout 0 on the phone the "CAUGHT!" card (CaughtText look 3,
+283 x 156 at the top left) sits over the land strip and the stat rows: "BEST 218 m" under "CAUGHT!", "224 m" under
+"NEW!", 17 word clashes (`work/secret/tame2_L0.txt` on this PC).
 
 ## 2026-12-03 · Secret events: a land's Secret now and then, for the whole server, told on screen and in the chat
 

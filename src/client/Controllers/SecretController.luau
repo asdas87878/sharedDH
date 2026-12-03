@@ -2,8 +2,9 @@
 -- Secret events on screen (docs/design/secret-events.md; SecretService, Config.Secrets): the news line (UI/SecretNews)
 -- and a line in the chat for each Secret that comes and each one tamed, and on joining the ones swimming already. The
 -- line is held while the player's first-minutes lesson runs (its prompts have the top of the screen then), and while
--- the catch screen, the catch card, a new land's plate or a tame's words are up; after, the Secrets still swimming are
--- told (so a tamer sees their own Secret's "CAUGHT!", not the line, which the others see). The chat line is never held.
+-- the catch screen, the catch card, a new land's plate, a tame's or a fail's words are up; after, the Secrets still
+-- swimming are told, once (so a tamer sees their own Secret's "CAUGHT!", not the line, which the others see). The chat
+-- line is never held.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -41,8 +42,9 @@ local function lessonOn(): boolean
 end
 
 -- Whether a plate the HUD puts near the top is up where the line goes (UI/Banners' new-land plate "NewLand", 300 x 44
--- at 88 points; the tame's words: UI/CaughtText's "Caught", or Banners' own "Catch" plate when no look is picked).
--- Studio's phone check, 2026-12-03: "CAUGHT!" over the line at the tame of a Secret.
+-- at 88 points; the tame's words: UI/CaughtText's "Caught", or Banners' own "Catch" plate when no look is picked; and
+-- Banners' plain "GreatDive" and "Miss" plates, when no animated look takes their place). Studio's phone check,
+-- 2026-12-03: "CAUGHT!" over the line at the tame of a Secret.
 local hudRoot: Instance? = nil
 local function plateUp(): boolean
 	if not (hudRoot and hudRoot.Parent) then
@@ -55,7 +57,7 @@ local function plateUp(): boolean
 	if not root then
 		return false
 	end
-	for _, name in { "NewLand", "Catch" } do
+	for _, name in { "NewLand", "Catch", "GreatDive", "Miss" } do
 		local plate = root:FindFirstChild(name)
 		if plate and plate:IsA("GuiObject") and plate.Visible then
 			return true
@@ -116,14 +118,27 @@ local function swimming()
 	end
 end
 
+-- After a hold that cut a line short: the Secrets swimming, told again, but each set of them once only (a rider tames
+-- every few seconds, and each "CAUGHT!" holds the line: told again every time, the same line came back all event long)
+local retold: string? = nil
+local function again()
+	local list = Net.Folder:GetAttribute("Secrets")
+	if type(list) ~= "string" or list == retold then
+		return
+	end
+	retold = list
+	swimming()
+end
+
 function SecretController.Start()
 	-- (no line while the lesson runs, its prompts have the top of the screen, nor under the end of a dive's catch screen
 	-- or the catch card, which cover it: Studio's phone check, 2026-12-03, had it over "GREAT DIVE!"; nor while a new
-	-- land's plate or a tame's words are up, in the same place. A line held back is dropped, and once the screen is
-	-- clear the Secrets still swimming are told again; a "tamed" line dropped is in the chat still)
+	-- land's plate, a tame's words or a fail's words are up, in the same place. A line held back is dropped, and once
+	-- the screen is clear the Secrets still swimming are told again, once for each set of them; a "tamed" line dropped
+	-- is in the chat still)
 	SecretNews.holdWhile(function()
-		return lessonOn() or CatchShow.showing() or DepositCard.isOpen() or plateUp()
-	end, swimming)
+		return lessonOn() or State.FadeText ~= "" or CatchShow.showing() or DepositCard.isOpen() or plateUp()
+	end, again)
 	Net.News.OnClientEvent:Connect(function(kind: any, id: any, land: any, who: any)
 		if type(id) ~= "string" or type(land) ~= "number" then
 			return

@@ -176,6 +176,8 @@ function pump()
 	if dropped then
 		dropped = false
 		if released then
+			-- (what came in meanwhile is in what released() tells, if it tells: not told twice)
+			table.clear(queue)
 			released()
 			return
 		end
