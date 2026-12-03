@@ -116,6 +116,11 @@ export type Wild = {
 	Swim: LinearVelocity,
 	Turn: AlignOrientation,
 	Saddle: Attachment,
+	-- a Secret of a Secret event (SecretService, Config.Secrets): the herd never takes it away or feeds it to a hunter, and
+	-- past its own land, out of sight, it comes round to that land's start again
+	Secret: boolean?,
+	SecretLeave: boolean?, -- its event is over: it goes once nobody sees it (and nobody rides it)
+	SecretTaken: Player?, -- tamed and kept by this player: it goes when they leave it
 }
 
 -- (`Stock`: a slice of the endless Underworld's laps, Shared/Endless: how many fish it holds while someone is near it.
@@ -1201,7 +1206,7 @@ local cameCount = 0
 local WRAP_SLICES = 3
 local function wrapHome(w: Wild, per: { [number]: number }): boolean
 	local sp = Config.Spawn
-	if sp.WrapHome == 0 or not w.Parked or w.Grand or w.Variant ~= "" then
+	if sp.WrapHome == 0 or not w.Parked or w.Grand or w.Variant ~= "" or w.Secret then
 		return false
 	end
 	-- (plain for its own land: a rarity that is a good share of what that land holds, Config.ZoneMix)
@@ -1241,6 +1246,62 @@ local function wrapHome(w: Wild, per: { [number]: number }): boolean
 	end
 	return false
 end
+
+-- A Secret's land, the stretches of it nobody sees: its first such slice from the land's start (in the endless
+-- Underworld, before the laps), or nil while someone is near every stretch of it
+local function hiddenSliceOf(land: number): number?
+	local first = zoneSlice[land]
+	if not first then
+		return nil
+	end
+	for index = first, #slices do
+		local slice = slices[index]
+		if slice.Zone ~= land or slice.Stock then
+			break
+		end
+		if alongClear(slice.Start, slice.End, Config.Spawn.SightClear) then
+			return index
+		end
+	end
+	return nil
+end
+
+-- A Secret past its own land (out of sight) comes round to it again, like the reference's held in its zone: put back
+-- in the first stretch of that land nobody sees, out of the water (parked) until a player comes near
+local function loopSecret(w: Wild, per: { [number]: number }): boolean
+	local index = hiddenSliceOf(w.Type.Home)
+	if not index then
+		return false
+	end
+	park(w, true)
+	local home, _, u, lift = placeFor(index, w.Body, 0, w.Dodge, w.Pace, nil)
+	local old = w.Slice
+	if old then
+		per[old] = (per[old] or 0) - 1
+	end
+	per[index] = (per[index] or 0) + 1
+	w.S, w.Home, w.U, w.Lift = home, home, u, lift
+	w.A = Stream.across(stream, home, u, 0, w.Dodge, w.Body.X / 2)
+	w.Slice = index
+	w.Zone = w.Type.Home
+	return true
+end
+
+-- A Secret at the top-up (nobody rides it): whether it goes now. Only when its event is over and nobody sees it;
+-- else, past its land or the stocked stream, out of sight, it loops (above)
+local function secretStep(w: Wild, per: { [number]: number }): boolean
+	local clear = Config.Spawn.SightClear
+	local hidden = alongClear(w.S, w.S, clear) and (w.Parked or not nearAPlayer(w.Root.Position, clear))
+	if w.SecretLeave then
+		return hidden
+	end
+	local past = not w.Slice or w.Zone ~= w.Type.Home or (loopAt ~= nil and w.S >= loopAt)
+	if past and hidden then
+		loopSecret(w, per)
+	end
+	return false
+end
+
 -- Whether a slice and its neighbours in the same land hold more fish of the lands before it than Spawn.StrayMost of
 -- what they should hold
 local function strayed(strays: { [number]: number }, index: number): boolean
@@ -1317,7 +1378,7 @@ local function topUp(limit: number, anywhere: boolean?)
 	if sp.StrayMost < 1 then
 		for _, w in wild do
 			local slice = w.Slice
-			if slice and w.Zone > w.Type.Home and not w.Rider then
+			if slice and w.Zone > w.Type.Home and not w.Rider and not w.Secret then
 				strays[slice] = (strays[slice] or 0) + 1
 			end
 		end
@@ -1337,7 +1398,7 @@ local function topUp(limit: number, anywhere: boolean?)
 				gone = around > wanted + math.max(2, wanted * sp.OverBy)
 				over = gone
 			end
-			local astray = slice ~= nil and w.Zone > w.Type.Home
+			local astray = slice ~= nil and w.Zone > w.Type.Home and not w.Secret
 			if slice and astray and not gone and sp.StrayMost < 1 then
 				gone = strayed(strays, slice)
 			end
@@ -1352,6 +1413,10 @@ local function topUp(limit: number, anywhere: boolean?)
 					seen = not w.Parked and nearAPlayer(w.Root.Position, sp.BackClear)
 				end
 				gone = not seen
+			end
+			-- (a Secret goes by its own rule, never the herd's)
+			if w.Secret then
+				gone = secretStep(w, per)
 			end
 			if gone and slice and astray then
 				strays[slice] = math.max((strays[slice] or 0) - 1, 0)
@@ -1611,6 +1676,11 @@ function FishService.release(w: Wild, handBack: number?)
 	w.Rider = nil
 	w.Model:SetAttribute("Rider", 0)
 	if not w.Model.Parent then
+		return
+	end
+	-- (a Secret its rider tamed and kept is theirs now: it leaves the sea with them)
+	if w.Secret and w.SecretTaken then
+		w.Model:Destroy()
 		return
 	end
 	w.Home = (Stream.project(stream, w.Root.Position))
@@ -1913,6 +1983,7 @@ function FishService.prey(hunter: Wild, nose: Vector3, reach: number, longest: n
 		if
 			w ~= hunter
 			and not w.Parked
+			and not w.Secret
 			and not w.Rider
 			and not w.Reserved
 			and not w.CoastToken
@@ -1956,7 +2027,7 @@ local function huntersOf(zone: number): { Config.FishType }
 	local list: { Config.FishType } = {}
 	local nearest: Config.FishType? = nil
 	for _, fish in Config.Fish do
-		if Config.paceOf(fish) == "Hunt" and fish.Reach >= 0 then
+		if Config.paceOf(fish) == "Hunt" and fish.Reach >= 0 and fish.Tier ~= "Secret" then
 			if zone >= fish.Home and zone <= fish.Home + fish.Reach then
 				table.insert(list, fish)
 			end
@@ -2208,6 +2279,40 @@ function FishService.put(fishType: Config.FishType, s: number, share: number, li
 	local w = make(fishType, "", at, point, Stream.along(stream, at), zone, sliceAt(at))
 	park(w, false)
 	return w
+end
+
+-- A Secret of a Secret event (SecretService): its kind, Normal and plain, in the first stretch of its own land nobody
+-- sees (out of the water until a player comes near). nil while someone is near every stretch of that land: try later
+function FishService.putSecret(fishType: Config.FishType): Wild?
+	local index = hiddenSliceOf(fishType.Home)
+	if not index then
+		return nil
+	end
+	local pace = Config.paceOf(fishType)
+	local dodge = rollDodge(fishType.Size)
+	local home, at, u, lift = placeFor(index, fishType.Size, 0, dodge, pace, nil)
+	local w =
+		make(fishType, "", home, at, Stream.along(stream, home), fishType.Home, index, u, lift, dodge, "Normal", pace)
+	w.Secret = true
+	w.Model:SetAttribute("Secret", true)
+	park(w, true)
+	return w
+end
+
+-- That Secret's event is over: it goes once nobody sees it, or at once if it is out of the water already
+function FishService.endSecret(w: Wild)
+	w.SecretLeave = true
+	if w.Parked and not w.Rider and not w.Reserved and w.Model.Parent then
+		w.Model:Destroy()
+	end
+end
+
+-- That Secret was tamed and kept by this player: it goes when they leave it (FishService.release), or now if they have
+function FishService.takeSecret(w: Wild, player: Player)
+	w.SecretTaken = player
+	if not w.Rider and w.Model.Parent then
+		w.Model:Destroy()
+	end
 end
 
 -- That fish, given back to the herd (the drop went wrong) or taken out of the water (the trip was given up)

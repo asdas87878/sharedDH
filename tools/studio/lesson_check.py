@@ -40,7 +40,7 @@ local function cmd(verb, a)
 	elseif verb == "give" then
 		RideService.giveCarried(p, { Id = a, Size = "Normal", Variant = "" })
 	elseif verb == "tamed" then
-		RideService.OnTamed(p, { Type = require(RS.Shared.Config).FishById[a] } :: any)
+		RideService.tellTamed(p, { Type = require(RS.Shared.Config).FishById[a] } :: any, true)
 	elseif verb == "sold" then
 		while #RideService.carried(p) > 0 do
 			RideService.takeCarried(p, 1)

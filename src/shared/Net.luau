@@ -113,7 +113,7 @@ if RunService:IsServer() then
 		folder.Name = "Remotes"
 		folder.Parent = ReplicatedStorage
 	end
-	for _, name in { "Action", "Ride", "Fx", "Sandbox", "Index" } do
+	for _, name in { "Action", "Ride", "Fx", "Sandbox", "Index", "News" } do
 		if not folder:FindFirstChild(name) then
 			local remote = Instance.new("RemoteEvent")
 			remote.Name = name
@@ -130,5 +130,7 @@ Net.Ride = folder:WaitForChild("Ride") :: RemoteEvent
 Net.Fx = folder:WaitForChild("Fx") :: RemoteEvent
 Net.Sandbox = folder:WaitForChild("Sandbox") :: RemoteEvent
 Net.Index = folder:WaitForChild("Index") :: RemoteEvent
+-- Server news to everyone (SecretService): ("Spawn" | "Tamed", fish id, land, the tamer's name)
+Net.News = folder:WaitForChild("News") :: RemoteEvent
 
 return Net

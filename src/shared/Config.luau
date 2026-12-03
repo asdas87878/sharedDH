@@ -3285,6 +3285,21 @@ Config.Lesson = {
 	Count = 1, -- 1: each step reached is counted with Roblox's onboarding funnel (in Studio: printed)
 }
 
+-- Secret events (the user, 2026-12-03: "id like to add those, and make sure the mobile ui for it works";
+-- docs/design/secret-events.md; SecretService, SecretController, UI/SecretNews). Now and then a land's own Secret swims in
+-- that land for the whole server, the first to tame it keeps it, and everyone is told: the reference's Secrets
+-- (docs/reference/ride-a-dino.md), with the marker it lacks. DRAFT numbers for the user: Every, Chance and Most.
+Config.Secrets = {
+	On = 1, -- 0: no draws, and the ten Secrets never swim (as before)
+	First = 90, -- seconds from the server's start to the first draw
+	Every = 300, -- seconds between draws (the reference: a five-minute day). At a draw the last one's untamed Secrets leave
+	-- each land's chance at a draw that its Secret comes (Coral Reef first; the deeper, the rarer)
+	Chance = { 0.3, 0.3, 0.25, 0.25, 0.2, 0.2, 0.15, 0.15, 0.1, 0.1 },
+	Most = 2, -- at most this many Secrets in the sea at once
+	News = 7, -- seconds the news line stays on screen (UI/SecretNews)
+	Chat = 1, -- 1: the news also as a line in the chat
+}
+
 -- Whether a fish may be a player's first (RideService, and the client's lock): Normal, plain, and one they can hold
 function Config.firstFish(fish: any, sizeTier: string?, variant: string?, max: number): boolean
 	return (sizeTier or "Normal") == "Normal" and (variant or "") == "" and max >= Config.requiredOf(fish, "Normal", "")

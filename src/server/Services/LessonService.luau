@@ -14,7 +14,7 @@
 --   doesn't run, and it can't be hopped off; and one is put ahead of them as they go in when none is in reach. It lets go by
 --   itself: Lesson.HoldMost in the water, Lesson.RideMost on one fish. Never off the submarine or on their own fish.
 --   What happened is read from the attributes the other services already keep (State, TankFish, Training, MaxOxygen) and
---   from each tame (RideService.OnTamed). Each step is counted once (Roblox's onboarding funnel), in one fixed order.
+--   from each tame (RideService.onTamed). Each step is counted once (Roblox's onboarding funnel), in one fixed order.
 -- That it is over is saved (SaveParts, part "Lesson"), so it is a player's first visits' only. Off (Config.Lesson.On 0) nothing here hooks anything.
 -- In Studio: the workspace's "LessonTest" attribute, true before Play, switches it on, the movement sandbox or not.
 -- Between dives (NULLROOM lessons, 2026-11-30): once the opening lesson is over, short lessons, one at a time, each with
@@ -670,7 +670,7 @@ function LessonService.Init()
 		return Config.requiredOf(a, "Normal", "") < Config.requiredOf(b, "Normal", "")
 	end)
 	RideService.FirstFish = holding
-	RideService.OnTamed = onTamed
+	RideService.onTamed(onTamed)
 	AquariumService.Sold = function(player: Player)
 		local r = records[player]
 		if r then

@@ -3,6 +3,32 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-03 · Secret events: a land's Secret now and then, for the whole server, told on screen and in the chat
+
+The user, through the game-code chat: "are the secret events in the game yet? id like to add those, and make sure the
+mobile ui for it works". Rules, numbers and the checks in [secret events](design/secret-events.md).
+
+**What's in:** every 300 s (`Config.Secrets.Every`; the first at 90 s) the last draw's Secrets leave and each land rolls
+its `Chance`, at most `Most` 2 at once. A Secret is one fish for the server, held in its land (past the end, out of sight,
+it comes round to the start). The first to tame it and keep it has it and everyone is told; with a full hold the tame
+stops at 97% with "Full". The news is a line under the land strip and a line in the chat (old and new Roblox chat both);
+the line waits for the lesson, the end-of-dive catch screen and the catch card. `Secrets.On` 0 turns it all off.
+
+**Code:** new `Services/SecretService`, `Controllers/SecretController`, `UI/SecretNews`; `FishService.putSecret`,
+`endSecret`, `takeSecret`, Secrets kept out of the strays, prey and the hunters' visit (that was a leak: The Devourer
+could be sent on a visit); `Net.News`. **Changed for others:** `RideService.OnTamed` (one slot) is now
+`RideService.onTamed(hook)` (any number) with `tellTamed` for checks: LessonService (the first-minutes chat's) uses it,
+and `tools/studio/lesson_check.py`'s `tamed` verb calls `tellTamed`. `UI/SecretNews` is new in the UI chat's folder; no
+existing UI file was touched.
+
+**Checked** by script in Hugo's place (`tools/studio/secret_check.py`): all ten made in their lands, the draw, the loop,
+the leaving, a tame kept and taken, the full hold, the release, the news on the HUD and in the legacy chat; on an
+844 x 390 phone in layouts 0 to 3, dock and riding, one line, no overlaps, clear of Roblox's controls. **Not checked:** a
+second player hearing it, a real phone. Synced into Hugo's place, not saved.
+
+**For the user:** the draft numbers (`Every`, `Chance`, `Most`); Secrets earn 2 to 12.5 times their land's next best by
+the existing income rule.
+
 ## 2026-12-02 · The phone layout: four variations behind one dial (nothing changes until the user picks)
 
 The user, through the game-code chat: on a phone the UI overlaps, some of it is too big, and some sits under Roblox's own

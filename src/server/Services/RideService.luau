@@ -105,6 +105,7 @@ type Rider = {
 	RedPiece: number, -- in the red part (Oxygen.RedTime): each tick's piece of what was left at the line; 0: not in it
 	RedEvery: number, -- and the seconds between them (Config.redTicks)
 	SentTame: number, -- the Tame attribute as last told (-1: none)
+	FullFor: Wild?, -- the Secret they were told they are too full to tame (once a fish: tame)
 	Tamed: { [Wild]: boolean }, -- the fish made ours on this dive (so one fish is not tamed twice)
 	Caught: { string }, -- what we carry: fish ids, oldest first (with an aquarium: until it is put in the tank)
 	Carried: { Carry }, -- the same fish, each with its size and colour (what the aquarium needs to know)
@@ -178,7 +179,20 @@ RideService.PutAway = nil :: ((player: Player) -> ())?
 -- their first fish theirs (it must be one they can hold, its meter doesn't run and they can't hop off it); and told of
 -- each tame
 RideService.FirstFish = nil :: ((player: Player) -> boolean)?
-RideService.OnTamed = nil :: ((player: Player, w: Wild) -> ())?
+
+-- Told of each tame (LessonService, SecretService): the player, the fish, and whether it was kept (carried; false: they
+-- were full). Each is run deferred, in the order they were added
+type TameHook = (player: Player, w: Wild, kept: boolean) -> ()
+local tameHooks: { TameHook } = {}
+function RideService.onTamed(hook: TameHook)
+	table.insert(tameHooks, hook)
+end
+-- (Studio's checks: a tame told to every hook as if one had happened)
+function RideService.tellTamed(player: Player, w: Wild, kept: boolean)
+	for _, hook in tameHooks do
+		task.defer(hook, player, w, kept)
+	end
+end
 
 -- The sandbox's reset seats a rider only on a fish that has been in the Workspace this long, so the player's machine
 -- has the fish too (it is told to sit on it).
@@ -927,6 +941,7 @@ local function mount(r: Rider, w: Wild, landing: boolean): boolean
 	r.Player:SetAttribute("StrainSeconds", if r.Strained then strainSeconds else nil)
 	r.Player:SetAttribute("Strained", if r.Strained then true else nil)
 	r.Tame = if r.Tamed[w] then 1 else 0
+	r.FullFor = nil
 	if landing then
 		-- the refill is for reaching another fish: not for hopping off and back onto the same one, nor for a landing
 		-- sooner than a flight can be
@@ -1732,13 +1747,22 @@ local function tame(r: Rider, w: Wild, dt: number, need: number)
 		r.Tame += dt / length
 		-- (a frame's leeway: the tame counts frames, the ticks the clock, and at exactly what a fish needs both end
 		-- together)
-		if r.Tame >= 0.98 then
+		local kept = #r.Caught < c.Carry
+		if r.Tame >= 0.98 and w.Secret and not kept then
+			-- (a Secret is one a server: one they have no room for waits at the end of its tame, told once, rather than
+			-- being spent on them for the dive)
+			r.Tame = 0.97
+			if r.FullFor ~= w then
+				r.FullFor = w
+				deny(r, "Tame", "Full", w.Model)
+			end
+		elseif r.Tame >= 0.98 then
 			r.Tame = 1
 			r.Tamed[w] = true
-			if RideService.OnTamed then
-				task.defer(RideService.OnTamed, r.Player, w)
+			for _, hook in tameHooks do
+				task.defer(hook, r.Player, w, kept)
 			end
-			if #r.Caught < c.Carry then
+			if kept then
 				carryIn(r, w.Type.Id, w.SizeTier, w.Variant)
 				sendCaught(r)
 				Net.Ride:FireClient(r.Player, "Tamed", w.Model, w.Type.Id, w.SizeTier, w.Variant)
@@ -2036,6 +2060,7 @@ local function onPlayer(player: Player)
 		RedPiece = 0,
 		RedEvery = 1,
 		SentTame = -1,
+		FullFor = nil,
 		Tamed = setmetatable({}, { __mode = "k" }) :: any,
 		Caught = {},
 		Carried = {},
