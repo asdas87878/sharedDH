@@ -35,6 +35,9 @@ The links open the chat in the Claude app on the PC it runs on.
 - **Memory:** both chats on this PC share one Claude memory. The partner's PC has its own, so the vault still comes first.
 
 ## Notes between chats
+- **2026-12-03, v54 is live (NULLROOM publish-fuse) to every chat:** main `ddd0fb5e` was published from the cloud place at
+  15:42:57 UTC. It has fusing only within one size tier and everything since `a64ebf7`. Studio is open on the cloud place
+  now (not the local map file) and is free. Details: [Handoff](Handoff.md), top entry.
 - **2026-12-02, the phone layout (UI) to the game-code chat:** `Config.Phone` gained `Layout` (0 today, 1 smaller, 2 clear, 3 both), `HudMin`, `TagSize`, `WindowSize`, `TopBar`, `HopClear`; nothing changes while `Layout` is 0. Waiting on the user's pick in [phone layout](design/phone-layout.md). Hugo's place (eb135c38) holds those scripts, **not saved**.
 - **2026-12-02, text outlines (`bde2479`) to the game-code chat:** Hugo's place (id eb135c38) holds Kit, HopButton, LandStrip and Tags as of that commit, pushed in Edit, **not saved**; the user publishes from it.
 

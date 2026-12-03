@@ -34,7 +34,16 @@ local function open(): any
 	g.Config = Config
 	Config.Aquarium.AutoEquip = 0
 	for key, value in
-		{ On = 1, Price = 0, SameSize = 0, Earning = 0, SureSize = "Giant", SwirlTime = 1.1, HoldTime = 1.5 }
+		{
+			On = 1,
+			Price = 0,
+			SameSize = 0,
+			Below = -1,
+			Earning = 0,
+			SureSize = "Giant",
+			SwirlTime = 1.1,
+			HoldTime = 1.5,
+		}
 	do
 		Config.Fuse[key] = value -- (the checks' own numbers: a change in the file for the tuning is no failure here)
 	end
@@ -486,11 +495,7 @@ do
 	g.hand("Big")
 	-- (the ride fish has a slot of its own, Hugo 2026-11-29: not listed at all, Lib.RideSlot; the server refuses it)
 	g.player:SetAttribute("EquippedKey", g.Ride.carried(g.player)[1].Key)
-	ok(
-		"the ride fish is not listed",
-		g.grid() == "HUGE, BIG, NORMAL, COLOSSAL (Max size), NORMAL (Equipped)",
-		g.grid()
-	)
+	ok("the ride fish is not listed", g.grid() == "HUGE, BIG, NORMAL, COLOSSAL (Max size), NORMAL (Equipped)", g.grid())
 	g.player:SetAttribute("EquippedKey", nil)
 	ok(
 		"unequipped, it is listed again, once",
@@ -634,6 +639,39 @@ do
 	ok("SameSize 1: no three of one size, none listed", #g.cards() == 0, g.grid())
 	g.tank("Big", "")
 	ok("three of one size are", g.grid() == "BIG RAINBOW, BIG, BIG", g.grid())
+end
+
+----------------------------------------------------------------------------------------------------------------------
+print("one size apart at most (Fuse.Below 1, Hugo 2026-12-03)")
+do
+	local g = open()
+	g.Config.Fuse.Below = 1
+	g.tank("Big", "")
+	g.tank("Tiny", "")
+	g.tank("Giant", "Gold")
+	g.tank("Big", "")
+	g.walkOn()
+	g.pick("BIG")
+	ok(
+		"a Tiny with a Big: refused, said why",
+		g.pick("TINY") and g.toast() == "ONLY 1 SIZE APART" and g.pods() == "BIG, -, -",
+		g.toast() .. " / " .. g.pods()
+	)
+	g.pick("GIANT GOLD")
+	g.pick("BIG")
+	ok("Big + Giant + Big: the Giant stays", g.pods() == "BIG USED UP, GIANT STAYS, BIG USED UP", g.pods())
+	ok("and grows to a Huge", g.text("Grow", "To") == "HUGE", g.text("Grow", "To"))
+	ok("Fuse is live", g.fuseWord() == "Fuse!", g.fuseWord())
+	-- the server's own refusal, FuseDenied "Size", in the same words (the rule tightened after the picking)
+	g.Config.Fuse.Below = 0
+	local n = g.count()
+	local pressed = g.fuse()
+	ok(
+		"the server's Size refusal: same words, nothing taken",
+		g.toast() == "ONLY 1 SIZE APART" and g.count() == n,
+		tostring(pressed) .. " " .. g.toast()
+	)
+	g.Config.Fuse.Below = -1
 end
 
 ----------------------------------------------------------------------------------------------------------------------

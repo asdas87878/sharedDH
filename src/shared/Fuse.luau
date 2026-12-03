@@ -48,7 +48,7 @@ function Fuse.biggest(list: { Fish }): number?
 end
 
 -- Why `fish` can't go in with `list` (those put in already; none: the first), or nil. "Kind": not the same kind;
--- "Size": not the same size (only with Fuse.SameSize); "Top": it can't grow, so nothing with it can ("Full": three are in)
+-- "Size": not the same size (only with Fuse.SameSize), or more than Fuse.Below sizes apart; "Top": it can't grow, so nothing with it can ("Full": three are in)
 function Fuse.refuses(list: { Fish }, fish: Fish): string?
 	if not Config.FishById[fish.Id] or Fuse.rank(fish.Size) == 0 then
 		return "Gone"
@@ -62,6 +62,17 @@ function Fuse.refuses(list: { Fish }, fish: Fish): string?
 	end
 	if first and Config.Fuse.SameSize ~= 0 and first.Size ~= fish.Size then
 		return "Size"
+	end
+	-- (Hugo, 2026-12-03: a fish at most Config.Fuse.Below sizes under the biggest, so Big + Big + Giant fuses but
+	-- Giant + Tiny + Tiny doesn't. Checked against every one in already, so the order they go in doesn't matter.)
+	local below = Config.Fuse.Below
+	if below >= 0 then
+		local at = Fuse.rank(fish.Size)
+		for _, other in list do
+			if math.abs(Fuse.rank(other.Size) - at) > below then
+				return "Size"
+			end
+		end
 	end
 	if #list >= Fuse.Count then
 		return "Full"

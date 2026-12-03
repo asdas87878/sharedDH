@@ -4402,6 +4402,9 @@ Config.Fuse = {
 	On = 1, -- 0: no fusing: the ring opens nothing, the stall says COMING SOON, the server refuses. Read live
 	Price = 0, -- coins one fusing costs
 	SameSize = 0, -- 1: the three must be the same size too (0: any three of a kind, as the reference: two Tinies raise a Huge)
+	-- how many sizes apart the three may be (Hugo, 2026-12-03: 1, so Big + Big + Giant makes a Huge, and a Giant with two
+	-- Tinies is refused; -1: any sizes, as the reference)
+	Below = 1,
 	Earning = 0, -- 1: a fish earning in the tank may be fused too (0: it must be unequipped first, as for selling)
 	SureSize = "Giant", -- a fish used up that is this big or bigger is asked about first, as one with a colour always is
 	Near = 30, -- the machine works within this many studs of its ring (Dock.Stations.Fuse), as the sub's stand
