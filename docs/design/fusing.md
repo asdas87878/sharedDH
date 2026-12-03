@@ -7,8 +7,10 @@ dino. The biggest dino grows in size and doesnt inherit traits, but it keeps its
 to the fuse machine as well, same standing on circle mechanic." (with a picture of the reference's fuse window: function
 and flow taken, not its look)
 
-**State (2026-11-25, NULLROOM u1): built, merged on the branch `merge-finished-2026-11-25`, checked offline (261 checks). Not seen
-in Studio, not played.** Off switch: `Config.Fuse.On` 0 (read live: the ring opens nothing, the stall says COMING SOON, the server refuses).
+**State (2026-12-03): live in v54 with the one-size-tier rule (`Fuse.Below` 1).** Checked offline (`fuse_test` 174, `panel_test`
+102). Seen in a Studio playtest through the client's real ask, by `tools/studio/fuse_check.py all` (9/9): a fusing within one tier
+is made, one across two sizes is refused "Size", and the biggest grows one size keeping its Key and colour. The panel's
+words were checked offline only, and nobody has played it by hand. (Built 2026-11-25, NULLROOM u1.) Off switch: `Config.Fuse.On` 0 (read live: the ring opens nothing, the stall says COMING SOON, the server refuses).
 
 ![the window, drawn from the game's own code, not Studio](../attachments/fuse-window.png)
 

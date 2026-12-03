@@ -10,9 +10,10 @@ here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 (File > Recent > Ride a Fish, edit version 51), with src = main at `ddd0fb5e`. Before the publish, `full_check.py place` found
 167 of 167 script files with the same bytes, 83 of 83 creature data equal and 2 of 2 map scripts. The place has 4,689
 MeshParts, the same as v27, and no `ZZ*`. The sync changed only `Config`, `Fuse`, `FusePanel` and `SandboxController`:
-the place already held the rest of main, with the red-fish change one commit behind. This PC's Studio logs show v29 as the
-last publish (2026-12-01 16:17 UTC). The user's 2026-12-02 ~18:47 publish was not made here, so v54 is the first publish
-with everything after `a64ebf7`. The pieces below were checked by script but not played by hand:
+the place already held the rest of main, with the red-fish change one commit behind. v54 = main at `ddd0fb5e`. This PC's
+Studio logs show v29 (2026-12-01 16:17 UTC) as their last publish before it. The user's 2026-12-02 ~18:47 publish was not
+made here, and whether later commits went live through the partner's PC can't be seen from here (versions 30 to 53 are cloud
+saves and that publish). So from v54 on, at the latest, the following are live. They were checked by script but not played by hand:
 the seahorse lesson to the Coral Reef and its bar, the reef put wait, the red fish in a row times (`RedTimes`), text
 outlines, the hub's invisible step, the pack icon, and the phone layout dial (at 0, so no change).
 
