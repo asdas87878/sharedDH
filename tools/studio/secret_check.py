@@ -3,12 +3,14 @@ On Windows, through the direct client (C:/Users/blast/RpgGame/tools/studio/studi
     python tools/studio/secret_check.py install | remove   (in Edit, before Play: a server Script and a LocalScript)
     python tools/studio/secret_check.py play | stop        (stop also gives the mouse and the camera back)
     python tools/studio/secret_check.py cmd VERB [A]       (the server: now ID|draw, state, push ID, ten, ride ID[,max],
+                                                            tell ID (a tame of the live event fish told to the hooks),
                                                             full N, home, cfg Section.Key=n)
     python tools/studio/secret_check.py do VERB [A]        (the client: log (News, Denied and Tame heard), show TEXT~SECONDS,
                                                             rect (the news line's box and what it meets), close (the dock
-                                                            windows), cfg Section.Key=n)
-    The phone sweep (an 844 x 390 phone, layouts 0-3, the longest lines): tools/studio/phone/sim.luau and measure.luau
-    with this script's show; the 2026-12-03 run is in docs/design/secret-events.md.
+                                                            windows), page NAME (open one), cfg Section.Key=n)
+    The phone sweep (an 844 x 390 phone, layouts 0-3, the longest lines): tools/studio/phone/news_dock.sh (on the dock)
+    and news_ride.sh (mid-ride, one call a layout), on sim.luau and measure.luau; the 2026-12-03 run is in
+    docs/design/secret-events.md.
 """
 import json
 import os
@@ -30,6 +32,7 @@ local Services = game:GetService("ServerScriptService"):WaitForChild("Server"):W
 local RideService = require(Services:WaitForChild("RideService"))
 local FishService = require(Services:WaitForChild("FishService"))
 local Config = require(RS.Shared.Config)
+local Net = require(RS.Shared.Net)
 workspace:SetAttribute("Sandbox", false)
 local function secrets()
 	local out = {}
@@ -100,6 +103,17 @@ local function cmd(verb, a)
 			end
 		end
 		return "no test fish came"
+	elseif verb == "tell" then
+		-- a tame of the live event fish told to every hook, as RideService's checks do (no ride needed)
+		for _, w in secrets() do
+			if w.Type.Id == a and not w.SecretTaken then
+				RideService.tellTamed(p, w, true)
+				task.wait(0.5)
+				return "told: " .. describe(w) .. " model " .. tostring(w.Model.Parent ~= nil) .. " attr "
+					.. tostring(Net.Folder:GetAttribute("Secrets"))
+			end
+		end
+		return "no live " .. a
 	elseif verb == "full" then
 		for _ = 1, tonumber(a) or 3 do
 			RideService.giveCarried(p, { Id = "Clownfish", Size = "Normal", Variant = "" })
@@ -188,6 +202,10 @@ local function cmd(verb, a)
 	elseif verb == "close" then
 		require(Client.UI.Shop).go(nil)
 		return "closed"
+	elseif verb == "page" then
+		-- a dock window opened as its button does (Shop, Index, Deposit, ...)
+		require(Client.UI.Shop).go(a)
+		return "page " .. a
 	elseif verb == "cfg" then
 		local section, key, value = string.match(a, "^(%w+)%.(%w+)=(.+)$")
 		Config[section][key] = tonumber(value)

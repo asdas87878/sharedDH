@@ -5,7 +5,8 @@
 -- clear of the notch, at the strip's size; a dock window (drawn over the HUD) covers it. It takes at most WIDE of the
 -- HUD's width, and a long line wraps to two.
 --   SecretNews.show(text, seconds)   rich text; one after another, never two at once
---   SecretNews.holdWhile(check)       while check() is true no line shows (one showing leaves)
+--   SecretNews.holdWhile(check, onRelease)   while check() no line shows (one showing leaves, those waiting
+--                                            are dropped); after, onRelease() if any was
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -29,6 +30,8 @@ local queue: { { Text: string, Seconds: number } } = {}
 local busy = false
 local retrying = false
 local hold: (() -> boolean)? = nil
+local released: (() -> ())? = nil
+local dropped = false -- a line dropped while held
 
 local function root(): Frame?
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -141,23 +144,48 @@ local function fade(see: number, time: number)
 	end
 end
 
-local function pump()
+local pump: () -> ()
+
+-- One retry a second, while a line waits (the HUD not up yet, or the screen held)
+local function later()
+	if not retrying then
+		retrying = true
+		task.delay(1, function()
+			retrying = false
+			pump()
+		end)
+	end
+end
+
+function pump()
 	if busy then
 		return
+	end
+	if hold and hold() then
+		-- (held: the lines waiting are dropped, as they may be old by the time the screen is clear; then released()
+		-- says again what is still true)
+		if #queue > 0 then
+			table.clear(queue)
+			dropped = true
+		end
+		if dropped then
+			later()
+		end
+		return
+	end
+	if dropped then
+		dropped = false
+		if released then
+			released()
+			return
+		end
 	end
 	if #queue == 0 then
 		return
 	end
-	local frame = if hold and hold() then nil else build()
+	local frame = build()
 	if not frame then
-		-- (the HUD is not up yet, or a full-screen moment is: the line waits, one retry at a time)
-		if not retrying then
-			retrying = true
-			task.delay(1, function()
-				retrying = false
-				pump()
-			end)
-		end
+		later()
 		return
 	end
 	local item = table.remove(queue, 1) :: { Text: string, Seconds: number }
@@ -171,9 +199,13 @@ local function pump()
 		Position = UDim2.new(0.5, 0, 0, y),
 	}):Play()
 	task.spawn(function()
-		-- (its time, or less if a full-screen moment comes up meanwhile)
+		-- (its time, or less if the screen is held meanwhile: then it counts as dropped)
 		local from = os.clock()
-		while os.clock() - from < item.Seconds and not (hold and hold()) do
+		while os.clock() - from < item.Seconds do
+			if hold and hold() then
+				dropped = true
+				break
+			end
 			task.wait(0.25)
 		end
 		fade(0, 0.3)
@@ -188,9 +220,11 @@ local function pump()
 	end)
 end
 
--- What the line waits for (and leaves early for): SecretController's full-screen moments
-function SecretNews.holdWhile(check: () -> boolean)
+-- What holds the line (no line shows, and one showing leaves), and what to say once the hold is over if a line was
+-- dropped meanwhile (SecretController: the lesson, the catch screen, the catch card; then the Secrets still swimming)
+function SecretNews.holdWhile(check: () -> boolean, onRelease: () -> ())
 	hold = check
+	released = onRelease
 end
 
 function SecretNews.show(text: string, seconds: number)

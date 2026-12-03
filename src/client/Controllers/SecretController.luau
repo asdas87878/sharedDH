@@ -1,8 +1,9 @@
 --!strict
 -- Secret events on screen (docs/design/secret-events.md; SecretService, Config.Secrets): the news line (UI/SecretNews)
 -- and a line in the chat for each Secret that comes and each one tamed, and on joining the ones swimming already. The
--- line waits while the player's first-minutes lesson runs (its prompts have the top of the screen then), and while the
--- catch screen or the catch card is up; the chat line does not.
+-- line is held while the player's first-minutes lesson runs (its prompts have the top of the screen then), and while
+-- the catch screen, the catch card, a new land's plate or a tame's words are up; after, the Secrets still swimming are
+-- told (so a tamer sees their own Secret's "CAUGHT!", not the line, which the others see). The chat line is never held.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -19,7 +20,6 @@ local SecretController = {}
 
 local GOLD = "#FFD650"
 local player = Players.LocalPlayer
-local waiting = false -- a line held back by the lesson
 
 local function landName(land: number): string
 	for _, zone in State.Zones do
@@ -38,6 +38,30 @@ end
 local function lessonOn(): boolean
 	local step = player:GetAttribute("Lesson")
 	return type(step) == "string" and step ~= ""
+end
+
+-- Whether a plate the HUD puts near the top is up where the line goes (UI/Banners' new-land plate "NewLand", 300 x 44
+-- at 88 points; the tame's words: UI/CaughtText's "Caught", or Banners' own "Catch" plate when no look is picked).
+-- Studio's phone check, 2026-12-03: "CAUGHT!" over the line at the tame of a Secret.
+local hudRoot: Instance? = nil
+local function plateUp(): boolean
+	if not (hudRoot and hudRoot.Parent) then
+		local gui = player:FindFirstChildOfClass("PlayerGui")
+		local hud = gui and gui:FindFirstChild("RideHud")
+		local plate = hud and hud:FindFirstChild("NewLand", true)
+		hudRoot = plate and plate.Parent
+	end
+	local root = hudRoot
+	if not root then
+		return false
+	end
+	for _, name in { "NewLand", "Catch" } do
+		local plate = root:FindFirstChild(name)
+		if plate and plate:IsA("GuiObject") and plate.Visible then
+			return true
+		end
+	end
+	return root:FindFirstChild("Caught") ~= nil
 end
 
 local function chat(text: string)
@@ -62,10 +86,6 @@ local function chat(text: string)
 end
 
 local function line(text: string)
-	if lessonOn() then
-		waiting = true
-		return
-	end
 	SecretNews.show(text, Config.Secrets.News)
 end
 
@@ -97,11 +117,13 @@ local function swimming()
 end
 
 function SecretController.Start()
-	-- (the line waits out the end of a dive's catch screen and the catch card on the dock, which cover the top of the
-	-- screen; Studio's phone check, 2026-12-03, had it over "GREAT DIVE!")
+	-- (no line while the lesson runs, its prompts have the top of the screen, nor under the end of a dive's catch screen
+	-- or the catch card, which cover it: Studio's phone check, 2026-12-03, had it over "GREAT DIVE!"; nor while a new
+	-- land's plate or a tame's words are up, in the same place. A line held back is dropped, and once the screen is
+	-- clear the Secrets still swimming are told again; a "tamed" line dropped is in the chat still)
 	SecretNews.holdWhile(function()
-		return CatchShow.showing() or DepositCard.isOpen()
-	end)
+		return lessonOn() or CatchShow.showing() or DepositCard.isOpen() or plateUp()
+	end, swimming)
 	Net.News.OnClientEvent:Connect(function(kind: any, id: any, land: any, who: any)
 		if type(id) ~= "string" or type(land) ~= "number" then
 			return
@@ -116,13 +138,6 @@ function SecretController.Start()
 			local text = `{who} tamed the <font color="{GOLD}">Secret</font> {bare}!`
 			chat(text)
 			line(text)
-		end
-	end)
-	-- (a line the lesson held back: the ones still swimming once it ends)
-	player:GetAttributeChangedSignal("Lesson"):Connect(function()
-		if waiting and not lessonOn() then
-			waiting = false
-			swimming()
 		end
 	end)
 	-- (on joining: the ones swimming already, once the lands' names are in)

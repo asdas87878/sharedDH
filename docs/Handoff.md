@@ -3,6 +3,22 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-03 · Secret events, the phone round: the news line held under anything covering it
+
+A second pass on the phone (the advisor's list after the first push). **Code:** the news line now also waits while a new
+land's plate (`Banners`' "NewLand") or a tame's words (`CaughtText`'s "Caught", or `Banners`' "Catch") are up: found by
+name in the HUD from `SecretController`, no UI file changed for it. A line held is dropped, not kept, and once the screen
+is clear the Secrets still swimming are told again (`SecretNews.holdWhile(check, onRelease)`: a second argument); so the
+tamer sees their own Secret's "CAUGHT!" and the chat line, the others the news line. `UI/SecretNews` (the UI chat's
+folder, mine) changed; no other UI file. **Tools:** `secret_check.py` `cmd tell ID` and `do page NAME`;
+`tools/studio/phone/news_dock.sh`, `news_ride.sh` (mid-ride, one call a layout), `hide_windows.luau`.
+
+**Checked** in Hugo's place by script: mid-ride in layouts 0 to 3 (Riding before, during and after each measure), one
+line, no overlaps; at a tame "CAUGHT!" sat over the line (fixed: now held, and told again after); the new-land plate the
+same; a Secret carried home and put in the tank; the Index opened; the console clean of our scripts; `tell` on a live
+event fish: taken, gone, off the list, "Tamed" heard. One capture: `docs/attachments/secret-news-phone.jpg`. Synced, not
+saved. **Live at the next publish:** `Secrets.On` is 1 (v54 has none of it).
+
 ## 2026-12-03 · Secret events: a land's Secret now and then, for the whole server, told on screen and in the chat
 
 The user, through the game-code chat: "are the secret events in the game yet? id like to add those, and make sure the
@@ -28,6 +44,7 @@ second player hearing it, a real phone. Synced into Hugo's place, not saved.
 
 **For the user:** the draft numbers (`Every`, `Chance`, `Most`); Secrets earn 2 to 12.5 times their land's next best by
 the existing income rule.
+
 ## 2026-12-03 · v54 published: fuse only within one size tier (NULLROOM publish-fuse, Ren; Hugo's "yes publish")
 
 **Published 2026-12-03 15:42:57 UTC as place version 54** (Studio's log: "Publish succeeded for placeId 94178868733665",
