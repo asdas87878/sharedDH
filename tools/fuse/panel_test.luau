@@ -642,6 +642,39 @@ do
 end
 
 ----------------------------------------------------------------------------------------------------------------------
+print("one size apart at most (Fuse.Below 1, Hugo 2026-12-03)")
+do
+	local g = open()
+	g.Config.Fuse.Below = 1
+	g.tank("Big", "")
+	g.tank("Tiny", "")
+	g.tank("Giant", "Gold")
+	g.tank("Big", "")
+	g.walkOn()
+	g.pick("BIG")
+	ok(
+		"a Tiny with a Big: refused, said why",
+		g.pick("TINY") and g.toast() == "ONLY 1 SIZE APART" and g.pods() == "BIG, -, -",
+		g.toast() .. " / " .. g.pods()
+	)
+	g.pick("GIANT GOLD")
+	g.pick("BIG")
+	ok("Big + Giant + Big: the Giant stays", g.pods() == "BIG USED UP, GIANT STAYS, BIG USED UP", g.pods())
+	ok("and grows to a Huge", g.text("Grow", "To") == "HUGE", g.text("Grow", "To"))
+	ok("Fuse is live", g.fuseWord() == "Fuse!", g.fuseWord())
+	-- the server's own refusal, FuseDenied "Size", in the same words (the rule tightened after the picking)
+	g.Config.Fuse.Below = 0
+	local n = g.count()
+	local pressed = g.fuse()
+	ok(
+		"the server's Size refusal: same words, nothing taken",
+		g.toast() == "ONLY 1 SIZE APART" and g.count() == n,
+		tostring(pressed) .. " " .. g.toast()
+	)
+	g.Config.Fuse.Below = -1
+end
+
+----------------------------------------------------------------------------------------------------------------------
 print("fusing, and the show")
 do
 	local g = open()
