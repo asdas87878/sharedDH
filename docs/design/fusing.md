@@ -25,6 +25,8 @@ in Studio, not played.** Off switch: `Config.Fuse.On` 0 (read live: the ring ope
     Never the fish you ride with.
   - It costs nothing (`Fuse.Price` 0; any price is taken in the same step).
   - Sizes may be mixed, as in the reference (`Fuse.SameSize` 0). 1: all three must be the same size too.
+  - **At most one size apart** (Hugo, 2026-12-03; `Fuse.Below` 1): Big + Big + Giant makes a Huge, but a Giant with two Tinies
+    is refused ("ONLY 1 SIZE APART"). -1 lets any sizes mix again. This also closes the Colossal loophole below.
   - "Sure?" is asked when a fish that would be used up has a colour or is a Giant or bigger (`Fuse.SureSize`).
 
 ## What it does to the economy

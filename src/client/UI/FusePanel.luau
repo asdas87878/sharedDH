@@ -80,6 +80,13 @@ local DENIED: { [string]: string } = {
 	Coins = "NOT ENOUGH COINS",
 	Three = "PICK 3 FISH",
 }
+-- The words for a refusal ("Size" means one size apart at most, unless all three must be the same: Config.Fuse)
+local function denied(why: string): string?
+	if why == "Size" and Config.Fuse.SameSize == 0 then
+		return "ONLY 1 SIZE APART"
+	end
+	return DENIED[why]
+end
 -- What is written across a fish that can't go in, and said when it is pressed
 local BANDS: { [string]: string } = { Equipped = "Equipped", Ride = "Riding", Top = "Max size" }
 
@@ -540,7 +547,7 @@ local function pressFish(f: Fish)
 			say("THE MACHINE IS FULL", false)
 			return
 		elseif why then
-			say(DENIED[why] or "IT CAN'T GO IN", false)
+			say(denied(why) or "IT CAN'T GO IN", false)
 			return
 		end
 		for i = 1, Fuse.Count do
@@ -894,7 +901,7 @@ local function answered(kind: string, what: any)
 		update()
 	elseif kind == "FuseDenied" and three then
 		asking = nil
-		say(DENIED[what] or "IT DIDN'T WORK", false)
+		say(denied(what) or "IT DIDN'T WORK", false)
 		update()
 	end
 end

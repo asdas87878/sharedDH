@@ -34,7 +34,16 @@ local function open(): any
 	g.Config = Config
 	Config.Aquarium.AutoEquip = 0
 	for key, value in
-		{ On = 1, Price = 0, SameSize = 0, Earning = 0, SureSize = "Giant", SwirlTime = 1.1, HoldTime = 1.5 }
+		{
+			On = 1,
+			Price = 0,
+			SameSize = 0,
+			Below = -1,
+			Earning = 0,
+			SureSize = "Giant",
+			SwirlTime = 1.1,
+			HoldTime = 1.5,
+		}
 	do
 		Config.Fuse[key] = value -- (the checks' own numbers: a change in the file for the tuning is no failure here)
 	end
@@ -486,11 +495,7 @@ do
 	g.hand("Big")
 	-- (the ride fish has a slot of its own, Hugo 2026-11-29: not listed at all, Lib.RideSlot; the server refuses it)
 	g.player:SetAttribute("EquippedKey", g.Ride.carried(g.player)[1].Key)
-	ok(
-		"the ride fish is not listed",
-		g.grid() == "HUGE, BIG, NORMAL, COLOSSAL (Max size), NORMAL (Equipped)",
-		g.grid()
-	)
+	ok("the ride fish is not listed", g.grid() == "HUGE, BIG, NORMAL, COLOSSAL (Max size), NORMAL (Equipped)", g.grid())
 	g.player:SetAttribute("EquippedKey", nil)
 	ok(
 		"unequipped, it is listed again, once",

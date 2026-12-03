@@ -32,6 +32,7 @@ for _, s in { Ride, Tank, Index, Service } do
 	end
 end
 Config.Aquarium.AutoEquip = 0 -- (a fish put in is stored, unless a check equips it)
+Config.Fuse.Below = -1 -- (the checks below mix sizes freely; the one-size-apart rule has its own, further down)
 
 local KIND, OTHER = "Clownfish", "Pufferfish"
 for _, id in { KIND, OTHER } do
@@ -166,6 +167,24 @@ ok("SameSize 1: not the same size", out == nil and why == "Size", why)
 out = Fuse.outcome({ fish("Big"), fish("Big", "Gold"), fish("Big") })
 ok("SameSize 1: the colours may differ", out and out.To == "Giant")
 Config.Fuse.SameSize = 0
+Config.Fuse.Below = 1
+out = Fuse.outcome({ fish("Big"), fish("Big"), fish("Giant") })
+ok("Below 1: Big + Big + Giant makes a Huge", out and out.Keep == 3 and out.To == "Huge")
+out = Fuse.outcome({ fish("Giant"), fish("Big"), fish("Giant") })
+ok("Below 1: Giant + Big + Giant makes a Huge", out and out.Keep == 1 and out.To == "Huge")
+out, why = Fuse.outcome({ fish("Giant"), fish("Tiny"), fish("Tiny") })
+ok("Below 1: Giant + two Tinies refused", out == nil and why == "Size", why)
+out, why = Fuse.outcome({ fish("Tiny"), fish("Tiny"), fish("Giant") })
+ok("Below 1: two Tinies then a Giant refused too", out == nil and why == "Size", why)
+out, why = Fuse.outcome({ fish("Normal"), fish("Big"), fish("Giant") })
+ok("Below 1: Normal + Big + Giant refused (the Normal is two under)", out == nil and why == "Size", why)
+ok("Below 1: a Tiny can't join a Big", Fuse.refuses({ fish("Big") }, fish("Tiny")) == "Size")
+ok("Below 1: a Normal can join a Big", Fuse.refuses({ fish("Big") }, fish("Normal")) == nil)
+ok(
+	"Below 1: a Giant can't join a Big and a Normal",
+	Fuse.refuses({ fish("Big"), fish("Normal") }, fish("Giant")) == "Size"
+)
+Config.Fuse.Below = -1
 ok("special: any colour", Fuse.special(fish("Tiny", "Silver")) and Fuse.special(fish("Normal", "Rainbow")))
 ok("special: big, plain", Fuse.special(fish("Giant")) and Fuse.special(fish("Colossal")))
 ok("not special: small, plain", not Fuse.special(fish("Tiny")) and not Fuse.special(fish("Big")))
@@ -326,6 +345,9 @@ refused("a Colossal among them", p, { a, b, d }, "Top")
 Config.Fuse.SameSize = 1
 refused("SameSize 1: sizes mixed", p, { a, b, c }, "Size")
 Config.Fuse.SameSize = 0
+Config.Fuse.Below = 1
+refused("Below 1: a Tiny with a Big (two sizes apart)", p, { a, b, c }, "Size")
+Config.Fuse.Below = -1
 Config.Fuse.On = 0
 refused("switched off", p, { a, b, c }, "Off")
 Config.Fuse.On = 1
