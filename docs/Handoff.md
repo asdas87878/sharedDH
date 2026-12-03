@@ -3,6 +3,40 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-03 · v54 published: fuse only within one size tier (NULLROOM publish-fuse, Ren; Hugo's "yes publish")
+
+**Published 2026-12-03 15:42:57 UTC as place version 54** (Studio's log: "Publish succeeded for placeId 94178868733665",
+"Add publish notes to v54"; the public game's `updated` is 15:42:56). Published from the cloud place opened in Studio
+(File > Recent > Ride a Fish, edit version 51), with src = main at `ddd0fb5e`. Before the publish, `full_check.py place` found
+167 of 167 script files with the same bytes, 83 of 83 creature data equal and 2 of 2 map scripts. The place has 4,689
+MeshParts, the same as v27, and no `ZZ*`. The sync changed only `Config`, `Fuse`, `FusePanel` and `SandboxController`:
+the place already held the rest of main, with the red-fish change one commit behind. This PC's Studio logs show v29 as the
+last publish (2026-12-01 16:17 UTC). The user's 2026-12-02 ~18:47 publish was not made here, so v54 is the first publish
+with everything after `a64ebf7`. The pieces below were checked by script but not played by hand:
+the seahorse lesson to the Coral Reef and its bar, the reef put wait, the red fish in a row times (`RedTimes`), text
+outlines, the hub's invisible step, the pack icon, and the phone layout dial (at 0, so no change).
+
+**The rule** (`6ca3605d`): `Config.Fuse.Below` 1. A fish more than one size from any already in is refused "Size", and the
+panel says ONLY 1 SIZE APART. -1 lets any sizes mix again. Notes in [fusing](design/fusing.md).
+
+**Checked:**
+- Offline: `fuse_test` 174/0 and `panel_test` 102/0. `ddd0fb5e` adds the panel's words, both on a pick and on the server's
+  `FuseDenied "Size"`. StyLua is clean, selene shows 0 errors, and luau-lsp gives the same 26 type errors as before the change.
+- In Studio on the cloud place, a new `tools/studio/fuse_check.py all` went through the client's Action "Fuse" and passed 9/9:
+  - Big + Big + Giant Gold fused. The Giant Gold kept its Key, Clownfish and Gold, became a Huge, and the two Bigs are gone.
+  - Giant + Tiny + Tiny was refused "Size", and all three stayed in the tank.
+  - There were no error lines on the server or the client, and saves were the mock (no `SaveReal`).
+  - An earlier run with the keys in the tank's own order had Giant Gold + Giant + Big fuse to a Huge, and Big + Tiny + Tiny refused.
+- `full_check.py all` passed every step but one: the seahorse, the sub trip, the dive, the fail and no errors. The one fail is
+  the check's own: the pens line wants a local `ridefish/Trainer1/` mesh path, and the cloud place has the uploaded
+  `rbxassetid://` meshes (all 8 pens at level 1 with 9 meshes).
+
+**Not checked:** the panel's words seen on screen in Studio (offline only), a live join after the publish, and a phone.
+`ServerStorage.HandMapBackup` (366 map props, no scripts; not ours) is in the place and so in v54. It is harmless on the
+server, and the map side can take it out.
+**Studio now:** open on the cloud place in Edit, helpers removed, mouse and camera reset. The old local
+`ride-a-fish-map.rbxl` window was closed with Don't Save, and the file is unchanged (2026-11-25).
+
 ## 2026-12-02 · The phone layout: four variations behind one dial (nothing changes until the user picks)
 
 The user, through the game-code chat: on a phone the UI overlaps, some of it is too big, and some sits under Roblox's own
