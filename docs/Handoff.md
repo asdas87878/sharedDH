@@ -3,6 +3,23 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-03 · The dock's spawn put back in Hugo's place, not solid (place only, not saved)
+
+- **What was wrong** (the user: "spawnpoint is messed up"): Hugo's open place (v54) had no `Dock.DockSpawn` and no
+  `SpawnLocation` anywhere, so RideService found no dock spawn and every join stood in open sea at the origin, 3,000
+  studs from the map. `hub_contract.luau` said only "no DockSpawn" (and "no station Index", known). Nothing renamed or
+  moved was found. Who removed it isn't known.
+- **Now, in the place:** `Workspace.ClaudeBlockout.Dock.DockSpawn` made again as the loader builds it: a plain Part,
+  14 x 1 x 14 at (3000, 1, -88), facing the start strip, white, unseen. **CanCollide, CanTouch and CanQuery off and
+  no shadow in the place itself** (the user: "make sure the spawnpoint object has no collisions"), not only at runtime.
+  Made in Edit as one undo step.
+- **Checked in Play:** no "no dock Spawn found" warning; the `Dock` attribute is set; a join stands on the hub floor
+  inside the pad (feet 0.50, state Dock), the same after a respawn; the first plot handed out is the nearest. One server
+  frame of a respawn is at the origin before the move onto the dock (there is no SpawnLocation): left as it is.
+- **Not changed:** no code; `greybox.py` and `parts.json` already build it not solid.
+- **Not saved.** The place, not `src/`, holds it: the user's next save or publish keeps it. If live v54 lacks it too,
+  joins there land in open sea until that publish (not checked).
+
 ## 2026-12-03 · Secret events, the phone round: the news line held under anything covering it
 
 A second pass on the phone (the advisor's list after the first push). **Code:** the news line now also waits while a new
