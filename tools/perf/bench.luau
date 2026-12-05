@@ -436,7 +436,24 @@ local function client()
 	end
 
 	-- one measured window: settle, then sample; `moving(u)` moves the camera along a path (u 0 to 1 over the sample)
+	-- the tank fish's own counts (Config.Perf, TankRideController.perfCounts; absent before the perf fixes)
+	local function tankCounts(): { [string]: number }
+		local ok, got = pcall(function()
+			local scripts = game:GetService("Players").LocalPlayer:WaitForChild("PlayerScripts")
+			return require(scripts.Client.Controllers.TankRideController).perfCounts()
+		end)
+		local out = {}
+		if ok and type(got) == "table" then
+			for k, v in got do
+				out[k] = v
+			end
+		end
+		return out
+	end
+
 	local function measure(label: string, at: CFrame?, settle: number, sample: number, moving: ((number) -> CFrame)?)
+		-- (counted from before the camera's cut to this stop, so a fish drawn stale by the cut is counted too)
+		local tank0 = tankCounts()
 		if at then
 			wanted = at
 		end
@@ -475,6 +492,11 @@ local function client()
 		s.memory = memory()
 		s.memoryStart = mem0
 		s.cameraDrift = drift
+		local tank1 = tankCounts()
+		s.tank = {}
+		for k, v in tank1 do
+			s.tank[k] = v - (tank0[k] or 0)
+		end
 		-- the per-second engine numbers, averaged
 		local avg = {}
 		for _, row in stats do
@@ -670,6 +692,32 @@ local function client()
 		end,
 	}
 
+	-- "cfg:Section.Key=value" (several joined by ";"): sets numbers in the client's own Config (the game reads it live)
+	-- for the window and puts them back after. Used to split a cost (cfg:TankRide.Swim=0) and to switch the
+	-- Config.Perf fixes off one at a time (cfg:Perf.TankCull=0).
+	local function cfgToggle(name: string)
+		if name:sub(1, 4) ~= "cfg:" then
+			return nil
+		end
+		return function()
+			local Config = require(ReplicatedStorage.Shared.Config)
+			local undo = {}
+			for part in name:sub(5):gmatch("[^;]+") do
+				local section, key, value = part:match("^(%w+)%.(%w+)=(.+)$")
+				local t = section and Config[section]
+				if type(t) == "table" then
+					table.insert(undo, { t, key, t[key] })
+					t[key] = tonumber(value) or value
+				end
+			end
+			return function()
+				for _, u in undo do
+					u[1][u[2]] = u[3]
+				end
+			end
+		end
+	end
+
 	local function census()
 		local c = {
 			instances = 0,
@@ -743,6 +791,8 @@ local function client()
 
 	local busy = false
 	local soloUndo: (() -> ())? = nil
+	local holdCfgUndo: (() -> ())? = nil
+	local frozenEmitters: { [ParticleEmitter]: number }? = nil
 	local function run(cmd)
 		local out = { id = cmd.id, kind = cmd.kind }
 		if cmd.kind == "stops" then
@@ -761,7 +811,7 @@ local function client()
 			wanted = STOPS[cmd.at]
 			task.wait(cmd.settle or 5)
 			for _, name in cmd.list do
-				local toggle = TOGGLES[name]
+				local toggle = TOGGLES[name] or cfgToggle(name)
 				if toggle then
 					local on = measure(name .. ":on", nil, cmd.settle or 3, cmd.sample or 12)
 					local undo = toggle()
@@ -780,6 +830,40 @@ local function client()
 				soloUndo()
 				soloUndo = nil
 			end
+			if holdCfgUndo then
+				holdCfgUndo()
+				holdCfgUndo = nil
+			end
+			-- the A/B stills (bench.py ab): the tank clock held (Lib.TankLap's Studio "TankClock") at one time for both
+			-- shots, every particle paused, the ring and the hero hidden (they move on the server's clock); and the
+			-- Config switches given ("cfg:Perf.TankCull=0;..."), so the same frozen scene is shot with a fix off and on
+			if cmd.freeze then
+				if workspace:GetAttribute("TankClock") == nil then
+					workspace:SetAttribute("TankClock", workspace:GetServerTimeNow())
+				end
+				if not frozenEmitters then
+					frozenEmitters = {}
+					for _, d in workspace:GetDescendants() do
+						if d:IsA("ParticleEmitter") then
+							frozenEmitters[d] = d.TimeScale
+							d.TimeScale = 0
+						end
+					end
+				end
+			end
+			if cmd.cfg then
+				local toggle = cfgToggle(cmd.cfg)
+				holdCfgUndo = toggle and toggle()
+			end
+			if cmd.tanksOnly then
+				local f = workspace:FindFirstChild(FOLDER)
+				local undoRing = reparent(f and f:FindFirstChild("Ring"))
+				local undoHero = reparent(f and f:FindFirstChild("Hero"))
+				soloUndo = function()
+					undoRing()
+					undoHero()
+				end
+			end
 			if cmd.solo then
 				-- a still of the hero alone: the other bench fish hidden on this client until the next hold or release
 				local f = workspace:FindFirstChild(FOLDER)
@@ -796,6 +880,19 @@ local function client()
 			if soloUndo then
 				soloUndo()
 				soloUndo = nil
+			end
+			if holdCfgUndo then
+				holdCfgUndo()
+				holdCfgUndo = nil
+			end
+			workspace:SetAttribute("TankClock", nil)
+			if frozenEmitters then
+				for e, v in frozenEmitters do
+					if e.Parent then
+						e.TimeScale = v
+					end
+				end
+				frozenEmitters = nil
 			end
 			wanted = nil
 			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom

@@ -112,10 +112,19 @@ python3 tools/perf/bench.py report --label after       # markdown tables
 Parts of a run on their own (the playtest up, the bench installed):
 
 ```sh
-python3 tools/perf/bench.py toggles --label after --at lobby --only auras,emitters --suffix -2   # toggles-lobby-2.json
+python3 tools/perf/bench.py toggles --label after --at lobby --only auras,emitters --suffix=-2   # toggles-lobby-2.json
 python3 tools/perf/bench.py shots --prefix after --only tanks
 python3 tools/perf/bench.py cmd '{"kind":"census"}'
+# any Config number as a switch: "cfg:Section.Key=value;Section.Key=value" (set while "off", put back after)
+python3 tools/perf/bench.py toggles --label explore --at lobby --only 'cfg:Perf.TankCull=0' --suffix=-x
+# the frozen A/B: each camera with the Config.Perf fixes off, then on (tank clock held, particles paused), diffed
+python3 tools/perf/bench.py ab        # ab-<camera>-off/on/diff.png in the stills folder, numbers in results/after/ab.json
 ```
+
+`--suffix` takes `--suffix=-x` (a value that starts with "-" is read as an option otherwise). The window lines also
+show the tank counts from `TankRideController.perfCounts` (placed, culled, caught, stale; stale must stay 0). To know
+what the A/B's noise floor is, shoot one camera twice with the fixes on: the moving water and a jaw differ by
+themselves (about 47k pixels at the lobby, 3k at `side`).
 
 `report` reads `toggles-lobby`, `toggles-lobby-2` and `toggles-glow`. Each runner call is kept under the runner's
 ~300 s HTTP limit, so the switches go three at a time.

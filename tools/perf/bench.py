@@ -9,6 +9,7 @@
   python3 tools/perf/bench.py stop             # end the playtest
   python3 tools/perf/bench.py remove           # Edit: take the scripts out again, reset mouse and camera
   python3 tools/perf/bench.py cmd '{"kind":"stops","stops":["lobby"],"sample":10}'   # one command by hand
+  python3 tools/perf/bench.py ab               # the A/B stills: each camera, the Perf fixes off then on, frozen, diffed
 
 Never save the place with the scripts in (it is the published cloud place): `remove` before anything else.
 """
@@ -297,6 +298,12 @@ def line(w, eng):
         f"cpu {e.get('cpuMsFrame', 0):5.1f} (main {e.get('cpu_main', 0):4.1f} render {e.get('cpu_render', 0):4.1f} "
         f"workers {e.get('cpu_workers', 0):4.1f})  gpu {e.get('gpuUtil', 0):3.0f}% {e.get('gpuMsFrame', 0):4.1f} ms  "
         f"lua {w['memory'].get('LuaHeap', 0):.0f}  mem {w['memory']['Total']:.0f} MB  rss {e.get('rssMb', 0):.0f}"
+        + (
+            f"  tank placed {w['tank'].get('placed', 0)} culled {w['tank'].get('culled', 0)} "
+            f"caught {w['tank'].get('caught', 0)} stale {w['tank'].get('stale', 0)}"
+            if w.get("tank")
+            else ""
+        )
     )
 
 
@@ -331,7 +338,8 @@ def toggles(label: str, only=None, at_only=None, name_suffix=""):
         if at_only and at != at_only:
             continue
         if only:
-            names = [n for n in names if n in only]
+            # (a "cfg:Section.Key=value" switch sets the client's Config for the window: bench.luau's cfgToggle)
+            names = [n for n in only if n in names or n.startswith("cfg:")]
         print(f"toggles at the {at}")
         merged = {"client": {"windows": []}, "engine": {}}
         for i in range(0, len(names), 3):
@@ -387,6 +395,40 @@ def shots(prefix: str, only: str | None = None):
         shot(SHOTS / f"{prefix}-{name}.png")
         save(prefix, f"census-shot-{name}", info["client"])
     cmd({"kind": "release"}, 30)
+
+
+# The Config.Perf switches the A/B stills turn off and on (bench.luau's cfgToggle syntax)
+PERF_OFF = "cfg:Perf.TankOnePass=0;Perf.TankBulk=0;Perf.TankCull=0"
+PERF_ON = "cfg:Perf.TankOnePass=1;Perf.TankBulk=1;Perf.TankCull=1"
+AB_LIST = [s for s in SHOT_LIST if s[0] in ("lobby", "tanks")] + [
+    # looking away from most tanks, so the cull leaves many out and the catch-up has work: the east tanks at the edge
+    ("side", [3000, 40, -100, 3117, 10, -96], False),
+]
+
+
+def ab():
+    """Each camera shot twice in one frozen scene (tank clock held, particles paused, ring and hero hidden): with the
+    Perf fixes off, then on. Any pixel that differs is a real change. Diff images and numbers in SHOTS/ab-*."""
+    from PIL import Image, ImageChops
+
+    rows = []
+    for name, cf, _solo in AB_LIST:
+        pair = []
+        for state, cfg in (("off", PERF_OFF), ("on", PERF_ON)):
+            cmd({"kind": "hold", "cf": cf, "settle": 6, "freeze": True, "tanksOnly": True, "cfg": cfg}, 60)
+            path = SHOTS / f"ab-{name}-{state}.png"
+            shot(path)
+            pair.append(Image.open(path).convert("RGB"))
+        diff = ImageChops.difference(pair[0], pair[1])
+        px = diff.load()
+        w, h = diff.size
+        changed = sum(1 for y in range(0, h) for x in range(0, w) if max(px[x, y]) > 8)
+        worst = max(max(c) for c in diff.getdata())
+        diff.point(lambda v: min(255, v * 8)).save(SHOTS / f"ab-{name}-diff.png")
+        rows.append({"shot": name, "pixels": w * h, "changed_gt8": changed, "worst": worst})
+        print(f"  ab {name}: {changed} of {w * h} pixels differ by more than 8 (worst {worst})")
+    cmd({"kind": "release"}, 30)
+    save("after", "ab", rows)
 
 
 def report(label: str):
@@ -446,7 +488,7 @@ def report(label: str):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("verb", choices=["install", "remove", "play", "stop", "suite", "toggles", "shots", "report", "cmd"])
+    ap.add_argument("verb", choices=["install", "remove", "play", "stop", "suite", "toggles", "shots", "report", "cmd", "ab"])
     ap.add_argument("arg", nargs="?")
     ap.add_argument("--label", default="before")
     ap.add_argument("--prefix", default="before")
@@ -472,6 +514,8 @@ def main():
         shots(a.prefix, a.only)
     elif a.verb == "report":
         report(a.label)
+    elif a.verb == "ab":
+        ab()
     elif a.verb == "cmd":
         data = cmd(json.loads(a.arg))
         if data["client"].get("windows"):

@@ -1009,6 +1009,22 @@ Config.Phone = {
 	HopClear = 114, -- clear: a tag keeps out of the bottom right corner this many HUD points in from the safe area's edges (HOP's reach, 106 x 110, and a gap)
 }
 
+-- Performance fixes that must not change the look (NULLROOM perf mission o1, 2026-12-05; docs/perf/benchmark-after.md).
+-- Each is a switch: 0 puts back exactly what was there before. Read live, so the perf bench can turn them off one at a
+-- time (tools/perf/bench.luau, "cfg:Perf.TankCull=0").
+Config.Perf = {
+	-- the tanks' fish are put on their lap in the same step as their joints are turned (TankRideController, before
+	-- the physics step) instead of in a second loop after it (AquariumController): each fish is moved once a frame
+	TankOnePass = 1,
+	-- and all their Roots in one workspace:BulkMoveTo
+	TankBulk = 1,
+	-- a tank's fish whose whole lap is out of the camera's view (its sides widened by CullMargin degrees) is neither
+	-- placed nor turned. Its place is worked out from the clock (Lib.TankLap), so nothing is lost; and before every
+	-- frame is drawn, one that has come into the real view since is placed at once (no fish is ever drawn stale)
+	TankCull = 1,
+	CullMargin = 20,
+}
+
 -- The boost a pack starts for the whole server (PackService; docs/design/starter-packs.md)
 Config.Boost = {
 	On = 1, -- 0: a running boost multiplies nothing

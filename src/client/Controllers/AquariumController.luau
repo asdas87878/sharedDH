@@ -20,6 +20,7 @@ local Players = game:GetService("Players")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local State = require(script.Parent.Parent.Lib.State)
+local TankLap = require(script.Parent.Parent.Lib.TankLap)
 local Slots = require(script.Parent.Parent.UI.Slots)
 local TankPanel = require(script.Parent.Parent.UI.TankPanel)
 local TankPrompt = require(script.Parent.Parent.UI.TankPrompt)
@@ -28,31 +29,14 @@ local AquariumController = {}
 
 local TAG = "TankFish"
 
-type Swimmer = { root: BasePart, centre: Vector3, reach: Vector3, phase: number, pace: number }
-
-local swimmers: { [Instance]: Swimmer } = {}
+-- (the lap and its sums: Lib.TankLap. Since the perf mission, Config.Perf.TankOnePass 1, TankRideController places
+-- the fish in the same step as it turns their joints, and the loop below stands aside)
+local swimmers: { [Instance]: TankLap.Lap } = {}
 
 local function add(model: Instance)
-	if not model:IsA("Model") then
-		return
-	end
-	local root = model.PrimaryPart
-	local centre, reach = model:GetAttribute("TankCentre"), model:GetAttribute("TankReach")
-	local phase, pace = model:GetAttribute("TankPhase"), model:GetAttribute("TankPace")
-	if
-		root
-		and typeof(centre) == "Vector3"
-		and typeof(reach) == "Vector3"
-		and type(phase) == "number"
-		and type(pace) == "number"
-	then
-		-- A tank's fish is its real size (task b4, Config.Aquarium.ShowShare 1), so one longer than its lap is wide
-		-- would whirl on the spot: it comes round slower instead, its nose going no faster than a small fish swims.
-		-- (TankRideService.lapOf works out the same lap: change both)
-		local kind = Config.FishById[tostring(model:GetAttribute("FishType"))]
-		local long = if kind then kind.Size.Z * Config.sizeScale(Config.sizeTierOf(model), kind) else 0
-		pace *= math.min(1, math.max((reach.X + reach.Z) / 2, 1) / math.max(long / 2, 1))
-		swimmers[model] = { root = root, centre = centre, reach = reach, phase = phase, pace = pace }
+	local lap = TankLap.of(model)
+	if lap then
+		swimmers[model] = lap
 	end
 end
 
@@ -131,21 +115,17 @@ function AquariumController.Start()
 		if not camera or not next(swimmers) then
 			return
 		end
+		local onePass = Config.Perf.TankOnePass ~= 0
 		local eye = camera.CFrame.Position
 		local far = Config.Aquarium.SeeFrom
-		local now = workspace:GetServerTimeNow()
+		local now = TankLap.now()
 		for model, s in swimmers do
 			if not model.Parent then
 				swimmers[model] = nil
-			elseif (s.centre - eye).Magnitude < far then
-				-- round its lap, rising and sinking a little, nose first
-				local angle = s.phase + now * s.pace
-				local cos, sin = math.cos(angle), math.sin(angle)
-				local at = s.centre
-					+ Vector3.new(cos * s.reach.X, math.sin(now * 0.6 + s.phase) * s.reach.Y, sin * s.reach.Z)
-				local way = Vector3.new(-sin * s.reach.X, 0, cos * s.reach.Z) * (if s.pace < 0 then -1 else 1)
-				if way.Magnitude > 0.01 then
-					s.root.CFrame = CFrame.lookAt(at, at + way)
+			elseif not onePass and (s.centre - eye).Magnitude < far then
+				local cf = TankLap.at(s, now)
+				if cf then
+					s.root.CFrame = cf
 				end
 			end
 		end
