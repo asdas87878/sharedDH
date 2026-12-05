@@ -118,6 +118,8 @@ python3 tools/perf/bench.py cmd '{"kind":"census"}'
 # any Config number as a switch: "cfg:Section.Key=value;Section.Key=value" (set while "off", put back after)
 python3 tools/perf/bench.py toggles --label explore --at lobby --only 'cfg:Perf.TankCull=0' --suffix=-x
 # the frozen A/B: each camera with the Config.Perf fixes off, then on (tank clock held, particles paused), diffed
+# a camera of your own as a stop (the tank counts show the cull: culled, caught, stale)
+python3 tools/perf/bench.py cmd '{"kind":"stops","sample":8,"stops":["awaySea","tanks"],"at":{"awaySea":[3000,30,150,3000,20,700]}}'
 python3 tools/perf/bench.py ab        # ab-<camera>-off/on/diff.png in the stills folder, numbers in results/after/ab.json
 ```
 

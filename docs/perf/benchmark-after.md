@@ -15,9 +15,11 @@ Studio and quality level, run again after the fixes below. Hugo's rule was **no 
   however the Lua gets there. The split below pins it down. The only invisible lever left (moving the parts while the
   roots stay still) is worth at most about 5 ms. It needs every reader of a tank fish's place changed, and it is not
   built (see "Not done").
-- **The view cull pays only when tanks are off screen.** At the bench's stops every tank reaches into view, so it left
-  out 0 fish there. It is there for real play (a player on the dock looking out to sea, or anyone below the dock), and
-  it is proven not to pop: the stale count is 0 in every one of the suite's 50 windows.
+- **The view cull is the one real win, and it pays where players spend their time: on the dock looking out to sea.**
+  It pays nothing at the bench's five stops, which all look at the tanks. With the tanks behind the camera (on the
+  dock, looking out to sea), the heavy scene costs **26.5 → 18.8 ms CPU a frame (-29 %), main thread 9.7 → 6.1 ms
+  (-37 %)**. It does not pop: on each cut from there back to the tanks, all 136 fish were caught up before the frame
+  was drawn, with stale 0 (table below).
 
 ## What changed (each a switch in `Config.Perf`; 0 puts back exactly what was there)
 
@@ -105,6 +107,25 @@ As the before doc says, quote the steady tags. None moved, and none was expected
 The other rows (trails, beams, shadows, bloom, textures, and the glow stop's four) are still within noise, as before.
 Full tables: `python3 tools/perf/bench.py report --label after`.
 
+## The cull at work (cameras facing away from the tanks)
+
+The bench's own stops all look at the tanks, so three more cameras were held near the dock and within the 450 studs
+the tanks swim to. Each was held 3 s to settle, then measured for 8 s, with the cut to the `tanks` camera straight
+after. Heavy scene, same session, once each (`bench.luau` stops with `at`; the first sequence is in
+`tools/perf/results/after/cull-cut.json`):
+
+| Camera (eye → target) | Fixes off: CPU ms (main) | Cull off, one-pass and bulk on | All on: CPU ms (main) | Change | Culled / caught / stale |
+|---|---|---|---|---|---|
+| awaySea, dock looking out to sea (3000,30,150 → 3000,20,700) | 26.5 (9.7) | 26.5 (9.6) | **18.8 (6.1)** | **-29 % (main -37 %)** | 89,896 fish-frames / 0 / 0 |
+| cut back to `tanks` | 44.7 (14.6) | 45.2 (14.8) | 43.7 (14.5) | within noise | 136 / **136** / **0** |
+| awayLane, mid-tanks looking along the lane (3000,15,-60 → 3000,15,600) | 33.0 (12.5) | 33.3 (12.7) | 35.9 (12.6) | within noise (+9 %, workers) | 11,101 / 653 / 0 |
+| awayEast, mid-tanks looking east (3000,40,-110 → 3400,10,-110) | 42.3 (14.5) | 41.5 (14.1) | 42.7 (14.0) | within noise | 1,841 / 17 / 0 |
+
+Only the first camera has the tanks wholly behind it; from among the tanks some lap is always in view, so little is
+left out. Before, the joints of a fish behind the camera were already left still, but its root was still moved every
+frame; now neither is. The first sequence (seen in `cull-cut.json`) also cut sea → tanks → lane → lobby → east →
+tanks: every cut back was caught up (136, 534, 17, 3) with stale 0.
+
 ## Where the tank fish's 26 ms goes (the split the before doc asked for)
 
 Each a 12 s switch at the heavy lobby (`tools/perf/results/explore/`):
@@ -140,8 +161,10 @@ again.
 
    The off/on differences are no bigger than the noise floor, and they sit where the scene moves by itself, never on
    a fish's place or pose. The diff pictures are `ab-*-diff.png`.
-2. **Stale count:** 0 in all 50 windows of the suite (stop cuts, the orbit and the switches included). No frame drew a
-   culled fish at an old place.
+2. **Stale count:** a fish the cull left out that the real camera could see when a frame was drawn is counted (Studio
+   only). It was 0 in all 50 windows of the suite, but there the cull left nothing out, so those windows prove nothing
+   about the cull. The proof is the facing-away runs above: 103,000+ fish-frames left out, 1,000+ caught up on cuts,
+   and stale 0 in every window.
 3. **The stills** from the before doc's cameras: `after-lobby.png`, `after-tanks.png`, `after-rainbow.png`,
    `after-glow.png`, side by side with the before ones in `compare.png`. Same look, same aura, same glow. The fish sit
    elsewhere in the lobby and tanks shots only because they swim (a different moment); the frozen A/B above is the
@@ -169,7 +192,11 @@ All in `/home/hugo/Pictures/Ride a Fish/perf/`.
   was not measured on its own: in a Studio playtest the server shares the process, `Stats.PerformanceStats` reads 0 in
   a playtest's server, and a game script can't read script activity % (`ScriptProfilerService` needs plugin rights,
   the MicroProfiler key presses).
-- The cull's win is not in these numbers: the bench never stands where tanks are out of view.
+- The cull's win is not in the suite's numbers (the bench never stands where tanks are out of view). It is in "The cull
+  at work", from single 8 s windows.
+- **Server Heartbeat:** the before doc has no server number, so there is no % change to give. No server code changed.
+- Getting on a tank fish (the mount) was not played in these checks: `full_check` has no step for it. The fish being
+  ridden is left out of the lap pass, and its tag comes off on the mount, so its lap is dropped.
 
 ## How to run it again
 

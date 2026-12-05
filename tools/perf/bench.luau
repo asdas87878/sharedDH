@@ -53,7 +53,8 @@ local RING_CENTRE = Vector3.new(3000, 0, -105)
 local RING_RADIUS = 75
 local RING_SPEED = 18 -- studs a second
 local AURA_TIERS = { 12, 11, 10, 9 }
-local HERO = { Kind = "MoltenMegalodon", Size = "Huge", Variant = "Rainbow", At = Vector3.new(2950, 22, -100), Aura = 12 }
+local HERO =
+	{ Kind = "MoltenMegalodon", Size = "Huge", Variant = "Rainbow", At = Vector3.new(2950, 22, -100), Aura = 12 }
 
 -- the fixed cameras (also the stills' cameras)
 local STOPS = {
@@ -223,7 +224,12 @@ local function server()
 			local y = 12 + (i % 3) * 6
 			local at = RING_CENTRE + Vector3.new(math.cos(phase) * RING_RADIUS, y, math.sin(phase) * RING_RADIUS)
 			local way = Vector3.new(-math.sin(phase), 0, math.cos(phase))
-			local model = wildSized(pick(KINDS, i), pick({ "Huge", "Giant", "Colossal" }, i), pick(VARIANTS, i), CFrame.lookAt(at, at + way))
+			local model = wildSized(
+				pick(KINDS, i),
+				pick({ "Huge", "Giant", "Colossal" }, i),
+				pick(VARIANTS, i),
+				CFrame.lookAt(at, at + way)
+			)
 			if model then
 				rider(model, pick(AURA_TIERS, i), "Rider" .. i)
 				model.Parent = ringFolder
@@ -236,7 +242,8 @@ local function server()
 			task.wait()
 		end
 		-- the hero, held still for the stills
-		local hero = wildSized(HERO.Kind, HERO.Size, HERO.Variant, CFrame.lookAt(HERO.At, HERO.At + Vector3.new(1, 0, 0)))
+		local hero =
+			wildSized(HERO.Kind, HERO.Size, HERO.Variant, CFrame.lookAt(HERO.At, HERO.At + Vector3.new(1, 0, 0)))
 		if hero then
 			hero.Name = "Hero"
 			hero.PrimaryPart.Anchored = true
@@ -773,9 +780,11 @@ local function client()
 		c.tankFish = #CollectionService:GetTagged("TankFish")
 		c.fishTagged = #CollectionService:GetTagged("Fish")
 		c.auraRigs = #CollectionService:GetTagged("AuraRig")
-		c.quality = (pcall(function()
-			return UserSettings().GameSettings.SavedQualityLevel.Name
-		end) and UserSettings().GameSettings.SavedQualityLevel.Name) or "?"
+		c.quality = (
+			pcall(function()
+				return UserSettings().GameSettings.SavedQualityLevel.Name
+			end) and UserSettings().GameSettings.SavedQualityLevel.Name
+		) or "?"
 		c.viewport = tostring(workspace.CurrentCamera.ViewportSize)
 		c.engineReadable = engineNow({}).gpuMs ~= nil
 		return c
@@ -799,7 +808,11 @@ local function client()
 			out.windows = {}
 			for _, name in cmd.stops do
 				local s
-				if name == "orbit" then
+				local own = if type(cmd.at) == "table" then cmd.at[name] else nil -- a camera of its own: {eye xyz, target xyz}
+				if own then
+					local cf = CFrame.lookAt(Vector3.new(own[1], own[2], own[3]), Vector3.new(own[4], own[5], own[6]))
+					s = measure(name, cf, cmd.settle or 5, cmd.sample or 30)
+				elseif name == "orbit" then
 					s = measure(name, orbitAt(0), cmd.settle or 5, cmd.sample or 30, orbitAt)
 				else
 					s = measure(name, STOPS[name], cmd.settle or 5, cmd.sample or 30)
@@ -823,7 +836,10 @@ local function client()
 			end
 		elseif cmd.kind == "hold" then
 			wanted = if cmd.cf
-				then CFrame.lookAt(Vector3.new(cmd.cf[1], cmd.cf[2], cmd.cf[3]), Vector3.new(cmd.cf[4], cmd.cf[5], cmd.cf[6]))
+				then CFrame.lookAt(
+					Vector3.new(cmd.cf[1], cmd.cf[2], cmd.cf[3]),
+					Vector3.new(cmd.cf[4], cmd.cf[5], cmd.cf[6])
+				)
 				elseif cmd.at == "orbit" then orbitAt(0)
 				else STOPS[cmd.at]
 			if soloUndo then
