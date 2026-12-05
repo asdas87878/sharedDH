@@ -9,7 +9,7 @@ Raw numbers: `tools/perf/results/before/*.json`.
 
 - **The heavy lobby costs CPU, not GPU.** Studio's CPU time a frame goes from 17.8 ms (empty lobby) to 47.3 ms (heavy
   lobby), and FPS drops from the 60 cap to 54 (1% low 51 → 43, p99 frame 18.4 → 22.3 ms). The GPU stays flat at 38-39 %.
-- **About 80 % of that is the tank fish.** Hiding the 136 tank fish takes CPU from 48.8 to 22.5 ms a frame and the 1% low
+- **Nearly 90 % of that is the tank fish** (26.3 of the 29.5 ms added). Hiding the 136 tank fish takes CPU from 48.8 to 22.5 ms a frame and the 1% low
   from 38 to 52 FPS. The engine's physics step goes from 0.7 ms to 5.6 ms and moving parts from 325 to 4,566 when the
   tanks are full and in view.
 - **The VFX are a small share:** auras about 1.5 ms of main thread, particle emitters about 1.9 ms, trails and beams
@@ -17,14 +17,16 @@ Raw numbers: `tools/perf/results/before/*.json`.
 - **The glowing blocks cost nothing measurable** at Hugo's quality level under the 60 FPS cap: hiding them, or turning
   them from Neon into plastic, changed nothing (5.5 ms main, 39 % GPU either way). They are all 2,000+ studs from the dock,
   in the lane.
-- **Memory:** the heavy scene adds 117 MB (Lua heap +18, parts +24, textures +8, particles +2, engine internal +35).
-  The whole lane, loaded at once because streaming is off, holds about 326 MB.
+- **Memory:** the heavy scene adds little that this bench can see: parts +24 MB, engine internal +33, textures +12,
+  graphics parts +7, signals +5, particles +2 (medians of three passes). Total and Lua heap swing by ±130 MB between
+  identical windows (garbage collection), so they can't show it. The lane, loaded on every client because streaming is
+  off, holds at least 325 MB: taking it out of the Workspace freed 159 MB of render geometry and 145 MB of engine memory.
 
 ## Method
 
 | | |
 |---|---|
-| Place | The published cloud place (universe 10778557502, start place 94178868733665), opened in Studio from the cloud, PlaceVersion 72. Not saved, not published. |
+| Place | The cloud place (universe 10778557502, start place 94178868733665), opened in Studio from the cloud: PlaceVersion 72, the latest cloud save, which may be newer than the build players have. Not saved, not published. |
 | Studio | Roblox Studio on Hugo's Linux PC under Vinegar (Wine + DXVK), NVIDIA GPU |
 | Run | Studio solo Play: the editor, the server and the client in one process |
 | Frame cap | 60 FPS, from Hugo's Vinegar FFlag `DFIntTaskSchedulerTargetFps = 60` (left as it is) |
@@ -93,26 +95,34 @@ tank fish are only swum within `Config.Aquarium.SeeFrom` (450 studs) of the came
 
 ## Memory by tag (client, lobby stop)
 
-| Tag | Empty MB | Heavy MB | Change |
-|---|---|---|---|
-| Total | 5773 | 5890 | +117 |
-| Internal | 3340 | 3375 | +35 |
-| LuaHeap | 906 | 924 | +18 |
-| BaseParts | 540 | 563 | +24 |
-| Script | 288 | 288 | 0 |
-| GraphicsTexture | 220 | 229 | +8 |
-| GraphicsParts | 165 | 172 | +7 |
-| Instances | 118 | 120 | +3 |
-| Signals | 90 | 95 | +5 |
-| Gui | 71 | 71 | 0 |
-| GraphicsSpatialHash | 22 | 22 | 0 |
-| GraphicsParticles | 15.5 | 17.5 | +2 |
-| Sounds | 7 | 7.5 | 0 |
-| Animation | 7.5 | 7.5 | 0 |
-| GraphicsMeshParts | 5.8 | 6.5 | +0.7 |
+Heavy is the median of the three heavy passes, with their range; empty is one pass.
 
-A Studio playtest is one process, so these totals include the editor and the server (Studio's RSS ≈ 5.8 GB). Read the
-change, not the totals. A phone client holds much less than this.
+| Tag | Empty MB | Heavy MB (median) | Heavy range | Change |
+|---|---|---|---|---|
+| Total | 5773 | 5793 | 5793-5890 | +20 (noise, see below) |
+| Internal | 3340 | 3373 | 3373-3375 | +33 |
+| LuaHeap | 906 | 884 | 871-924 | -22 (noise) |
+| BaseParts | 540 | 563 | 563-564 | +24 |
+| Script | 288 | 288 | 288 | 0 |
+| GraphicsTexture | 220 | 232 | 229-232 | +12 |
+| GraphicsParts | 165 | 172 | 172 | +7 |
+| Instances | 118 | 120 | 120 | +2.5 |
+| Signals | 90 | 95 | 95 | +5 |
+| Gui | 71 | 67 | 62-71 | -4 |
+| GraphicsSpatialHash | 22 | 22 | 22 | 0 |
+| GraphicsParticles | 15.5 | 17.4 | 17.4-17.5 | +2 |
+| Sounds | 7 | 7 | 7-7.5 | 0 |
+| Animation | 7.5 | 7.5 | 7.5 | 0 |
+| GraphicsMeshParts | 5.8 | 6.3 | 6.3-6.5 | +0.5 |
+
+- **Total and LuaHeap are noisy:** across all 15 heavy windows Total reads 5790-5921 MB and LuaHeap 871-948 MB, in
+  jumps, as the Lua garbage collector runs. Quote the steady tags (BaseParts, GraphicsParts, GraphicsTexture,
+  GraphicsParticles, Signals, Internal) for before and after.
+- **The lane:** switched out of the Workspace (the lane switch, below), within 30 s: GraphicsParts 173 → 14 MB,
+  Internal 3401 → 3257, Signals 96 → 80, GraphicsSpatialHash 23 → 15, Total 5662 → 5336 (-325 MB). The switch keeps the
+  lane's instances alive for its undo (BaseParts only 563 → 557), so streaming it out would free more than this.
+- A Studio playtest is one process, so these totals include the editor and the server (Studio's RSS ≈ 5.8 GB). Read
+  the change, not the totals. A phone client holds much less than this.
 
 ## What the place holds (Edit census, `tools/perf/census.luau`)
 
@@ -187,10 +197,10 @@ quality level (where Neon glows), which this PC under the 60 cap at QualityLevel
 | 3 | **Particle emitters**: 214 on, 3,784 particles/s (aura particles and the Rainbow/Gold sparkles), from 11 and 12/s in the empty lobby. | Emitters off: main 14.9 → 13.0 ms, CPU 47.2 → 45.2 | ~2 ms CPU |
 | 4 | **Auras** (`AuraController`, 428 effect instances on 13 rigs) | Auras off: main -1.5 ms in both runs, CPU -1.5 to -2.5 ms; overlaps with #3 (auras own some emitters) | ~1.5 ms main |
 | 5 | **Tank fish shown at full size** (`ShowMost` 1000): a Colossal fish is ~190 studs in a 57-stud tank. | Seen in the stills (`before-tanks.png`, `before-lobby.png`); bigger fish mean more parts on screen and in the spatial hash | Part of #1 and of the GPU's load |
-| 6 | **StreamingEnabled off:** every client loads the whole lane, 100k+ parts. | Lane removed: client memory -326 MB, main -1 ms, GPU 38 → 36 % | **~326 MB RAM** |
+| 6 | **StreamingEnabled off:** every client loads the whole lane, 100k+ parts. | Lane out of the Workspace: GraphicsParts -159 MB, Internal -145 MB, Signals -16 MB, main -1 ms, GPU 38 → 36 %. The instances stayed alive, so BaseParts (~540 MB in this process, nearly all lane) is on top. | **325 MB RAM or more** |
 | 7 | **74,692 collidable, touchable static parts**, 4,469 of them decoration in the lane | Census; cost is in the physics broadphase and memory (BaseParts 540 MB in this process) | Not separately measured |
-| 8 | **54,002 Texture instances** | Census; made clear: no frame cost seen | Memory only (part of Instances/GraphicsTexture) |
-| 9 | **~55 per-frame client connections** (controllers and UI on RenderStepped/Heartbeat) | Code read; Lua heap ~900 MB in this process, Heartbeat 0.5 ms empty | Small; part of the 5.8 ms main in the empty lobby |
+| 8 | **54,002 Texture instances** | Census; made clear: no frame cost seen | No frame cost seen; memory not measured (making them clear frees none) |
+| 9 | **~55 per-frame client connections** (controllers and UI on RenderStepped/Heartbeat) | Code read; Heartbeat time 0.5 ms in the empty lobby | Small; part of the 5.8 ms main in the empty lobby (which also holds the editor and the server) |
 | 10 | **Glow blocks** (9,650 Neon parts, 1.37 million stud²) | Hidden or made plastic: no change at all | **None measurable** |
 
 Also found: the Rainbow colour cycle in `Variants.apply` only runs when `RunService:IsClient()`, but `Variants.apply`
@@ -222,5 +232,8 @@ The AFTER stills come from the same cameras (`bench.py shots --prefix after`).
 - **GPU % is system-wide** (the desktop shares it) and was flat at 38-39 % throughout: this PC is not GPU-bound here. A
   phone GPU may be, which these numbers can't show.
 - **Quality level 1 only** (Hugo's saved setting). Higher levels turn on more effects, Neon glow among them.
+- **The tank fish's cost is not split** between `AquariumController` moving the roots, `AnimController` turning the
+  joints and the physics that follows. Switching the tank fish off removes all three at once. The next step is to
+  switch each alone.
 - **Riders are stand-ins** with an aura, not avatars with accessories.
 - **The glow stop moves the camera only:** the player stays on the dock, so that land's own fog and look may not be on.
