@@ -21,19 +21,24 @@ dive behind Portal B. **Off on main** (`Config.SecondDive.On` 0); nothing publis
 - **Water:** `SECOND=1 python tools/map/water_luau.py` bakes the dive's water in; without SECOND the bake is
   byte-identical.
 - **Studio (cloud place, 2026-12-06):** checked with the dive off first: `full_check.py all` boots, dives, fails home,
-  no errors (one pen-model step failed, not this work). Then the map loaded (68 files; 39,437 parts; its `99_check`
+  no errors (one pen-model step failed: outside m1's files, not investigated). Then the map loaded (68 files; 39,437 parts; its `99_check`
   wants a Dock and errors, the parts are all in). `second_dive_check.py tour 12` (HellfinShark, 60 fps on this PC):
-  lands 11 to 15, Riding all through, HUD land and metres right (2,670 m to 4,150 m), 2 to 7 wild fish within 300
+  each of lands 11 to 15 entered by a sandbox seat and ridden 12 s (no join between lands ridden, the dive's end not
+  reached), Riding all through, HUD land and metres right (2,670 m to 4,150 m), 2 to 7 wild fish within 300
   studs, worst frame 44.5 ms in the Golden Core (2 frames over 33 ms), no errors. `portal_check.py run 1600`: pull
   2.0 s, hold 0.02 s, cut into the second dive, same fish Riding, 4 fish within 300 studs 3 s after. (The first
-  portal run of that Play sat still at its seat and failed: the seat at lap 2 wasn't streamed yet; the rerun was clean.)
+  portal run of that Play sat still about 15 s and failed; not explained (that Play was sent while the one before was
+  still stopping); the rerun was clean.)
 - **The place:** the map is **still in** for Aki's (m2) and Shiro's (f3) checks, with the combined water. The last of
   them deletes `Workspace.PortalAreas` and runs `tools/studio/greybox/98_water.luau` again, so no publish ships it.
   Nothing saved by hand (it is a Team Create place).
 - **Open:** the land strip shows the main ten tiles (stays at tile 10 in the second dive); no server wall at the
   portal face and no came-through-the-portal check (best depth +2,654 m from a client teleport); subs, more seahorse
-  levels and auras for lands 11-15 not built; Studio frame rate measured on this PC only, not a phone.
-- **Check:** `python tools/studio/second_dive_check.py install`, Play, `tour 12`; `remove` after.
+  levels and auras for lands 11-15 not built; Studio frame rate measured on this PC only, not a phone; the joins
+  between lands and the dive's closed end not ridden (`second_dive_check.py through` does it, not run yet); with the
+  portal on, a client can ask "PortalStream" every `Portal.Again` and keep the second dive stocked without going (the
+  server should check the player is near the portal first); the Index window with 15 lands not looked at.
+- **Check:** `python tools/studio/second_dive_check.py install`, Play, `tour 12` and `through 100`; `remove` after.
 
 ## 2026-12-06 · The partner's 36 new fish in the game, behind the second dive's switch (NULLROOM m2, Aki)
 

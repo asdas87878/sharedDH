@@ -42,7 +42,13 @@ it was (the Zones attribute is byte for byte the same: a zone's `Dive` is only w
 2. No server wall at the portal's face, and no check that a player at x -12,000 came through the portal (best depth
    +2,654 m from a client teleport).
 3. The second dive's props are not breakable (PropService reads ClaudeBlockout only); Course skips them as it does the main map's.
-4. Studio (2026-12-06, cloud place, Hugo's PC at 60 fps): `second_dive_check.py tour 12` rode lands 11-15, Riding
+4. Studio (2026-12-06, cloud place, Hugo's PC at 60 fps): `second_dive_check.py tour 12` rode each of lands 11-15 for
+   12 s from a sandbox seat at its start (no join between lands ridden, the end not reached), Riding
    all through, HUD land and metres right (2,670 to 4,150 m), 2 to 7 wild fish within 300 studs, worst frame 44.5 ms
    in the Golden Core; `portal_check.py run 1600` cut into the second dive with the same fish, 4 fish near 3 s after.
    Not measured on a phone.
+5. Not ridden yet: the joins between lands (the land change, the banner, the water blend) and the dive's closed end
+   (no endless lap there): `second_dive_check.py through 100` rides it in one go.
+6. With the portal on, a client can ask "PortalStream" every `Config.Portal.Again` and keep the second dive stocked
+   without going: `PortalService` should check the player is near Portal B first.
+7. The Index window with 15 lands has not been looked at.
