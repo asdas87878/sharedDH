@@ -1,6 +1,6 @@
 -- The 3D auras' own numbers for the offline pictures (tools/auras/volume_shots.py): Shared/AuraVolume's spec, places and
 -- ribbons, written as JSON, so a picture is drawn from what the game draws.
--- usage: lune run tools/auras/volume_dump.luau <place.rbxl> <out.json> <times, comma separated> [Config.Aura.Small]
+-- usage: lune run tools/auras/volume_dump.luau <place.rbxl> <out.json> <times, comma separated> [Config.Aura.Small] [more]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -34,10 +34,24 @@ local function mount(id: string): any
 	return { Id = id, Body = body, Seat = Vector3.new(at[1] * k, at[2] * k + Config.Ride.SeatHeight, at[3] * k) }
 end
 local scenes: { any } = {}
-for tier = 1, 12 do
+-- "more" (a 5th argument): only Leviathan beside tiers 13 and 14 in each version (NULLROOM a1), on foot and on a shark
+local more = process.args[5] == "more"
+for tier = 1, if more then 0 else 12 do
 	table.insert(scenes, { Name = `foot{tier}`, Tier = tier })
 end
-for _, id in { "Clownfish", "HammerheadShark", "Livyatan" } do
+if more then
+	-- (volume_scene.py copies the Clownfish as the next fish ahead)
+	table.insert(scenes, { Name = "Clownfish12", Tier = 12, Mount = mount("Clownfish") })
+	for _, t in { { 12, 0 }, { 13, 1 }, { 13, 2 }, { 14, 1 }, { 14, 2 } } do
+		local tag = if t[2] > 0 then `{t[1]}v{t[2]}` else `{t[1]}`
+		table.insert(scenes, { Name = `foot{tag}`, Tier = t[1], Look = t[2] })
+		for _, id in { "HammerheadShark", "Livyatan" } do
+			table.insert(scenes, { Name = `{id}{tag}`, Tier = t[1], Look = t[2], Mount = mount(id) })
+			table.insert(scenes, { Name = `{id}{tag}own`, Tier = t[1], Look = t[2], Mount = mount(id), Eye = 17.7 })
+		end
+	end
+end
+for _, id in if more then {} else { "Clownfish", "HammerheadShark", "Livyatan" } do
 	for _, tier in { 1, 6, 12 } do
 		-- (as another player sees it, and as its rider does)
 		table.insert(scenes, { Name = `{id}{tier}`, Tier = tier, Mount = mount(id) })
@@ -48,7 +62,7 @@ end
 
 local out = {}
 for _, scene in scenes do
-	local spec = V.spec(scene.Tier)
+	local spec = V.spec(scene.Tier, if scene.Look and scene.Look > 0 then scene.Look else nil)
 	local m = scene.Mount
 	local c = table.clone(Config.Aura)
 	c.Small = small
@@ -132,7 +146,7 @@ for _, scene in scenes do
 	})
 end
 fs.writeFile(process.args[2], serde.encode("json", out))
-for tier = 1, 12 do
+for tier = 1, if more then 0 else 12 do
 	local d = out[tier]
 	print(tier, table.concat(d.Draws, " "), string.format("%.0f %.0f %.0f", d.Alive[1], d.Alive[2], d.Alive[3]))
 end

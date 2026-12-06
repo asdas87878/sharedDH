@@ -1,0 +1,41 @@
+give: given
+front: front of Plot2
+sizes: water=41.79999923706055, 13.920000076293945, 56.79999923706055 ; Mosasaurus/Colossal real=200.0 scaleOfBuilt=-1.000 wantScale=2.583 longest=200.0 ; Dunkleosteus/Giant real=94.2 scaleOfBuilt=-1.000 wantScale=1.800 longest=94.2 ; ReefShark/Normal real=36.3 scaleOfBuilt=-1.000 wantScale=1.000 longest=36.3 ; SeaTurtle/Big real=30.3 scaleOfBuilt=-1.000 wantScale=1.210 longest=33.5 ; YellowTang/Normal real=13.7 scaleOfBuilt=-1.000 wantScale=1.000 longest=13.7 ; Clownfish/Tiny real=7.4 scaleOfBuilt=-1.000 wantScale=0.700 longest=7.4
+state0: state=Dock riding=false attr=nil oxygen=100 max=100 shown=6 tagged=6 fromFront=2.3 stand=false
+swim: Clownfish joints=6 turn=0.508 moved=0.037 beat=0.89 ; YellowTang joints=3 turn=0.000 moved=0.000 beat=-1.00 ; ReefShark joints=6 turn=0.000 moved=0.000 beat=-1.00 ; SeaTurtle joints=6 turn=0.602 moved=0.000 beat=0.18 ; Dunkleosteus joints=9 turn=0.000 moved=0.000 beat=-1.00 ; Mosasaurus joints=24 turn=0.000 moved=0.000 beat=-1.00
+look sky: target=point aimed=Mosasaurus ring=0.00 mark=true
+pick 1: onScreen=true target=Clownfish aimed=Clownfish ring=0.00 mark=true
+pick 2: onScreen=true target=YellowTang aimed=YellowTang ring=0.00 mark=true
+pick 3: onScreen=true target=ReefShark aimed=ReefShark ring=0.00 mark=true
+pick 4: onScreen=true target=SeaTurtle aimed=SeaTurtle ring=0.00 mark=true
+pick 5: onScreen=true target=Dunkleosteus aimed=Dunkleosteus ring=0.00 mark=true
+pick 6: onScreen=true target=Mosasaurus aimed=Mosasaurus ring=0.00 mark=true
+look 2: onScreen=true target=YellowTang aimed=YellowTang ring=0.00 mark=true
+hold 0.25 (let go early): ring=[0.00 0.23 0.44] riding=false answers=[]
+state after early: state=Dock riding=false attr=nil oxygen=100 max=100 shown=6 tagged=6 fromFront=2.3 stand=false
+decoy: decoy in Plot6
+look decoy: onScreen=true target=Mosasaurus aimed=Dunkleosteus ring=0.00 mark=true
+fire decoy: riding=false answers=[Denied:TankRide:NotYours]
+state after decoy: state=Dock riding=false attr=nil oxygen=100 max=100 shown=6 tagged=6 fromFront=2.3 stand=false
+undecoy: decoy gone
+away: away
+look 2 from afar: onScreen=true target=YellowTang aimed=nil ring=0.00 mark=false
+front: front of Plot2
+look 3: onScreen=true target=ReefShark aimed=ReefShark ring=0.00 mark=true
+hold 0.9: ring=[0.00 0.20 0.43 0.63 0.84] riding=false answers=[]
+mounted: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+hud: [Analytics] LogEconomyEvent 8607502680 Source Coins 521660510 521660510 Gameplay TankIncome
+mark=false hint=false zoom=33..400 answers=[]
+float: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+swim yaw 0: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+swim yaw 90: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+swim yaw 180: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+swim yaw 270: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+up: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+down: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+back: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+stopped: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+swim ridden: Clownfish joints=6 turn=0.606 moved=0.142 beat=0.89 ; YellowTang joints=3 turn=0.184 moved=0.178 beat=0.61 ; SeaTurtle joints=6 turn=0.894 moved=0.032 beat=0.18 ; Dunkleosteus joints=9 turn=0.638 moved=0.110 beat=0.22 ; Mosasaurus joints=24 turn=2.247 moved=0.045 beat=0.22
+off: riding=false answers=[]
+after off: state=Dock riding=false attr=nil oxygen=100 max=100 shown=5 tagged=5 fromFront=10.6 stand=false
+hud: mark=true hint=false zoom=33..400 answers=[]

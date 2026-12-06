@@ -1,0 +1,23 @@
+{
+ "rigid": {
+  "census": {
+   "fish": 136,
+   "bones": 0,
+   "welds": 1482,
+   "motors": 2206,
+   "parts": 3824,
+   "skinned": 0
+  }
+ },
+ "skin": {
+  "swapped": 136,
+  "census": {
+   "fish": 136,
+   "bones": 2206,
+   "welds": 136,
+   "motors": 136,
+   "parts": 408,
+   "skinned": 136
+  }
+ }
+}

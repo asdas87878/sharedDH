@@ -136,7 +136,9 @@ local AuraService = world.require(world.find("ServerScriptService.Server.Service
 local prices: { number } = Config.Aura.Prices
 
 print("The prices")
-ok("twelve auras, twelve prices", #Auras.Tiers == 12 and #prices == 12, #prices)
+-- (Config.Aura.More 1 sells tiers 13 and 14 too: every count below follows it)
+local top = if Config.Aura.More ~= 0 then 14 else 12
+ok(`{top} auras, {top} prices`, #Auras.Tiers == top and #prices == top, #prices)
 ok("the first is 100 (the user's)", prices[1] == 100, prices[1])
 local expected = {
 	100,
@@ -156,20 +158,51 @@ local ascending = true
 for i = 2, #prices do
 	ascending = ascending and prices[i] > prices[i - 1]
 end
+if top > 12 then
+	table.insert(expected, 120000000000000)
+	table.insert(expected, 400000000000000)
+end
 ok("coin prices match the approved ladder", table.concat(prices, ",") == table.concat(expected, ","))
 ok("each tier costs more than the one before", ascending)
 local under, whole = true, true
 for i, p in prices do
-	under = under and (i == 1 or p < Config.Train.Levels[i].Price)
+	-- (no seahorse level past 12: progression-2 leaves seahorse 13 and 14 out)
+	under = under and (i == 1 or i > #Config.Train.Levels or p < Config.Train.Levels[i].Price)
 	whole = whole and p % 1 == 0
 end
 ok("every aura costs less than the seahorse level of its number", under)
 ok("whole coins", whole)
 local climbing = true
-for i = 2, 12 do
+for i = 2, top do
 	climbing = climbing and Auras.Tiers[i].Mult > Auras.Tiers[i - 1].Mult
 end
 ok("every aura multiplies by more than the one before", climbing)
+
+print("Tiers 13 and 14 (off until Hugo picks)")
+ok("the switch sells 12, or 14 with Config.Aura.More", #Auras.Tiers == top and #Auras.All == 14)
+local more = Config.Aura.MorePrices
+ok("Hadal $120T, Maelstrom $400T (progression-2)", more[1] == 120e12 and more[2] == 400e12)
+ok("each over the one before", more[1] > prices[12] and more[2] > more[1])
+local h, m = Auras.All[13], Auras.All[14]
+local function rgb(c: any): string
+	return string.format(
+		"%d,%d,%d",
+		math.floor(c.R * 255 + 0.5),
+		math.floor(c.G * 255 + 0.5),
+		math.floor(c.B * 255 + 0.5)
+	)
+end
+ok(
+	"Hadal x14 emerald, Maelstrom x16 gold",
+	h.Mult == 14 and m.Mult == 16 and rgb(h.Main) == "0,230,118" and rgb(m.Main) == "255,196,0"
+)
+local pale = true
+for _, t in { h, m } do
+	for _, k in { "R", "G", "B" } do
+		pale = pale and math.abs(t.Second[k] - (t.Main[k] + (1 - t.Main[k]) * 0.4)) < 1.5 / 255
+	end
+end
+ok("their Second is 40% toward white", pale)
 
 print("The flame (draft 4's numbers)")
 local BEAMS = { 10, 10, 18, 23, 23, 25, 25, 25, 25, 25, 32, 42 }
@@ -311,7 +344,7 @@ kind, why = press(ann, 12)
 ok("the twelfth: refused, Order", why == "Order" and is(ann, 0))
 local quiet = true
 spends = 0
-for _, odd_ in { 0, -1, 13, 1.5, 0 / 0, math.huge, -math.huge, "1", true, {}, 1e300 } :: { any } do
+for _, odd_ in { 0, -1, top + 1, 1.5, 0 / 0, math.huge, -math.huge, "1", true, {}, 1e300 } :: { any } do
 	if press(ann, odd_) ~= nil then
 		quiet = false
 	end
@@ -371,7 +404,7 @@ ok("Aura.On 0: refused, Off", why == "Off")
 Config.Aura.On = 1
 local paid = 2100
 coins[ann] = 3e16
-for tier = 3, 12 do
+for tier = 3, top do
 	clock += 1
 	local had = coins[ann]
 	kind, why = press(ann, tier)
@@ -380,22 +413,22 @@ for tier = 3, 12 do
 		ok(`tier {tier} bought for its price`, false, `{kind} {why}`)
 	end
 end
-ok("all twelve in order, each for its own price", is(ann, 12) and AuraService.multOf(ann) == 12)
+ok(`all {top} in order, each for its own price`, is(ann, top) and AuraService.multOf(ann) == Auras.Tiers[top].Mult)
 clock += 1
-kind = press(ann, 13)
-ok("nothing after the twelfth", kind == nil and is(ann, 12))
+kind = press(ann, top + 1)
+ok("nothing after the last", kind == nil and is(ann, top))
 local bob = newPlayer("Bob")
 kind = press(bob, 1)
 ok("a player it doesn't have: dropped", kind == nil and bob:GetAttribute("Aura") == nil)
 joined.fire(bob)
-ok("another player has their own", is(bob, 0) and is(ann, 12))
+ok("another player has their own", is(bob, 0) and is(ann, top))
 remote.fire(bob, "SubBuy", 1)
 remote.fire(bob, 5, 1)
 ok("other actions are not its own", is(bob, 0))
 
 print("Saving (tierOf, setTier)")
 ok("given back, worn, no coins taken", AuraService.setTier(bob, 7) and is(bob, 7) and AuraService.multOf(bob) == 5)
-ok("clamped and whole", AuraService.setTier(bob, 99.9) and is(bob, 12) and AuraService.setTier(bob, -3) and is(bob, 0))
+ok("clamped and whole", AuraService.setTier(bob, 99.9) and is(bob, top) and AuraService.setTier(bob, -3) and is(bob, 0))
 ok(
 	"a number that is none, or not a number: refused",
 	not AuraService.setTier(bob, 0 / 0) and not AuraService.setTier(bob, "3" :: any) and is(bob, 0)

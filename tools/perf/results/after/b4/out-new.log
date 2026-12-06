@@ -1,0 +1,47 @@
+give: given
+front: front of Plot2
+client Out=1 server Out=1
+before: {"equippedIndex": false, "tank": 3, "tankRide": false, "income": 45.8, "facing": -1, "hands": 0, "equipped": [false, false, false], "platform": false, "floor": "Plastic", "state": "Dock", "belly": false, "pastFace": 7.998437881469727, "across": 0, "ridden": false, "land": false, "riding": false, "mounted": false}
+PASS no tank ride: an Out changes nothing and says nothing  [riding=false answers=[]]
+look 1: onScreen=true target=YellowTang aimed=YellowTang ring=0.00 mark=true
+riding: {"equippedIndex": 1, "tank": 2, "tankRide": false, "income": 43.55, "facing": -1, "hands": 1, "equipped": ["YellowTang", "Normal", "Normal"], "platform": false, "floor": "Plastic", "state": "Dock", "belly": -0.4002741724252701, "pastFace": 7.998437881469727, "across": 0, "ridden": false, "land": ["YellowTang", "Normal", "Normal"], "riding": false, "mounted": true}
+FAIL on a fish of the tank (tank ride, state Dock)  [ring=[0.00 0.20 0.43 0.67 0.87] riding=false answers=[]]
+fill: hands=100
+FAIL hands full: refused Hands; tank, hands and the ride unchanged  [riding=false answers=[]]
+empty: hands=0
+server Out=0
+FAIL server dial 0: refused Off, unchanged  [riding=false answers=[]]
+server Out=1
+client Out=0
+to gate in 0.5 aside 0.0 pushing=-1.00
+FAIL client dial 0: two seconds pushing at the gate asks nothing  [pushing=-1.00 riding=false answers=[]]
+client Out=1
+to gate in 0.5 aside 0.0 pushing=-1.00
+bumped 0.25
+PASS a bump at the gate (0.25 s) does nothing  [pushing=-1.00 riding=false answers=[]]
+to gate in 0.5 aside 10.0 pushing=-1.00
+FAIL pushing beside the gate (10 studs off its middle) does nothing  [pushing=-1.00 riding=false answers=[]]
+to gate in 0.5 aside 0.0 pushing=-1.00
+pushed: pushing=-1.00 riding=false answers=[]
+after: {"equippedIndex": false, "tank": 2, "tankRide": false, "income": 43.55, "facing": -1, "hands": 0, "equipped": [false, false, false], "platform": false, "floor": "Plastic", "state": "Dock", "belly": false, "pastFace": 7.998437881469727, "across": 0, "ridden": false, "land": false, "riding": false, "mounted": false}
+FAIL the client asked and was let go (TankDismounted Out)  [pushing=-1.00 riding=false answers=[]]
+FAIL tank one fewer  [2 -> 2]
+FAIL hands one more  [0 -> 0]
+FAIL the income dropped (the ridden fish was an earning one)  [43.55 -> 43.55]
+PASS no tank ride left (server, attribute, PlatformStand)
+FAIL riding on land (state Dock, LandMounted)
+FAIL the land fish is the ridden one: kind, size, colour  [False / False]
+FAIL it is the equipped ride fish, the newest in the hands  [[False, False, False] at False of 0]
+PASS outside the fence: 3.6 studs or more past the water's front (the fence is at 1.6)  [7.998437881469727]
+FAIL in front of the gate: within 6 studs of its middle  [0]
+FAIL facing out  [-1]
+FAIL on the ground: the land fish's belly within 1.5 studs of the plot's floor  [belly False (floor as the server sees it: Plastic)]
+hud: mark=false hint=false zoom=0..400 answers=[]
+PASS a second Out after riding out does nothing  [riding=false answers=[]]
+front: front of Plot2
+look 1: onScreen=true target=ReefShark aimed=ReefShark ring=0.00 mark=true
+FAIL on a fish of the tank again  [ring=[0.00 0.20 0.40 0.63 0.84] riding=false answers=[]]
+twice: riding=false answers=[] {"equippedIndex": 1, "tank": 1, "tankRide": false, "income": 3.0500000000000003, "facing": -1, "hands": 1, "equipped": ["ReefShark", "Normal", "Gold"], "platform": false, "floor": "Plastic", "state": "Dock", "belly": -0.3993033319711685, "pastFace": 7.998437881469727, "across": 0, "ridden": false, "land": ["ReefShark", "Normal", "Gold"], "riding": false, "mounted": true}
+FAIL two asks 0.4 s apart: out once (tank -1, hands +1, on land)  [riding=false answers=[]]
+client Out=0 server Out=0
+5/22 PASS

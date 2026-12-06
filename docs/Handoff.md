@@ -3,6 +3,115 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-06 · The partner's new fish: not found in git, the cloud place or either account's Roblox inventory (NULLROOM f0, Oki; Hugo's "pull all the changes and then integrate the new fishes")
+
+**Result: there is nothing of the partner's to integrate yet.** No new fish, rig, animation or script from the partner is in
+any place this PC can see. The fish are most likely only on the partner's PC: a Blender or Studio file, or vault work
+that hasn't been pushed. **Fish -> land 11-15 -> rarity: no rows**, because no fish were found. Nothing was changed or
+saved, and no `partner-sync-2026-12-06` branch was made, since there was nothing to copy.
+
+What was checked (all read-only, Studio in Edit, nothing pushed or saved):
+- **git:** `git pull origin main` was already up to date at `d2571b37`. The partner's PC appears to commit as `blastmanv2` (+0000,
+  "Hugo's place" in the wording), and its last commits are 12-03 (Secret news holds, the dock spawn) and 12-05 (`tools/sounds/find.py`). No fish files, no
+  `art/creatures` changes. No other remote branch has commits after 11-29.
+- **The cloud place** (94178868733665, open in Hugo's Studio since 11:07 UTC as a Team Create session, `NetworkClient` present).
+  Partner edits made after it opened show up only if that link is still live, which wasn't checked independently: the window
+  has stopped redrawing. After a Studio restart, re-run the two read-only probes on the freshly loaded place to close this
+  (`node ~/Projects/studio-runner/studio-run.mjs /var/tmp/agent-scratch/claude-52a71e324ddd4089aa01/f0/fish.luau`, then
+  `.../f0/scan.luau`). What they found in this session:
+  - `ReplicatedStorage.FishModels` holds 87 models: the 83 creatures in `src/shared/Creatures`, plus the four old reef fish
+    that `Config.luau` already uses (BlueChromis, Boxfish, Butterflyfish, FlyingFish). `FishVariants` Rainbow and Gold hold
+    the same 87.
+  - In all 174,968 instances there are 0 Animation, AnimationController, Humanoid, Bone, KeyframeSequence, Sound or
+    PackageLink. The only MeshPart whose mesh no fish, sub or trainer uses is our own `Surface.WaterKit`.
+  - `full_check.py place`: 9 scripts differ from main and 2 are missing (StreamService, TankThin). Each differing script is
+    identical (apart from the runner's trailing newline) to one of our own earlier commits (`Config` = `2dc7084c`, `TankRideController` = `1de7d84d`, `Auras` =
+    `2244681a`, ...). That is today's NULLROOM work not yet synced, not the partner's.
+  - Versions 95-113 are cloud saves of this session, as the v114 entry below says. The version jump isn't the partner.
+- **Roblox accounts** (public inventory API):
+  - The partner, TheSyurpyPancake (165352993): the last Ride a Fish uploads are from 2026-11-25. That is six fish (Great
+    White, Whale Shark, Ginsu, Otodus, Ringbearer, Totality), the subs and the trainers, all already in the game. Since then
+    there are only Duck and forest models (12-03, 12-04, 12-06), and 0 MeshPart, Animation, Package or Decal since 12-01.
+  - Hugo (8607502680): no assets since 12-01.
+  - The universe 10778557502 has one place. No Discord channel the room can read is about Ride a Fish.
+  - **Not checked:** group uploads. The partner is a Developer in group 7034032 ("The classic group."), and models
+    uploaded to a group don't appear in a user's inventory. Private group models can't be seen from here.
+
+**To move on, Hugo needs from the partner either:** the asset ids of the uploaded fish models (shared with Hugo's user
+8607502680, as for the 82 fish before), or the files (`.rbxm` / `.blend`, or pushed into `art/creatures/`). Also each fish's
+intended land (11 Starfall Trench, 12 Clockwork Deep, 13 Inside the Beast, 14 Glitch Sea, 15 Golden Core) and rarity.
+
+## 2026-12-06 · v114 published: perf round 2 r1, the tank fish roots still (NULLROOM, Juno; Hugo's "did u publish it? can you do it")
+
+**Published 2026-12-06 12:45:15.522 UTC as place version 114** (Studio's log: "Publish succeeded for placeId
+94178868733665", "Add publish notes to v114", publishType=1). It went out with File > Publish (not Publish As) from the cloud
+place open in Studio. **Source: main `1de7d84d`**, which is v94 (`99567fc8`) plus r1: `Config.Perf.TankRootStill = 1`,
+`TankRideController`, `Lib/TankLap` (new), `UI/TankPanel`. **Rollback: v94** (00:18:27 UTC). Versions 95 to 113 are cloud saves.
+
+**Checked before the publish** (from a clean worktree of `1de7d84d`, after Echo's portal filming was cleaned up):
+- `readback.luau`: 4,680 hosted meshes, StreamingEnabled false, Dock not a Model, no StreamService, no Config.Streaming, no
+  PortalTest/PortalA-C, no ZZ*, TankRootStill "1", in Edit. No PS_* attributes on Lighting.
+- `full_check.py place`: 172 of 172 script files the same bytes as `1de7d84d`, plus 83 of 83 creature data and 2 of 2 map
+  scripts. That is 257 scripts, with no extra script. r1 was already in the place, so no sync was needed. Only
+  `ServerStorage.HandMapBackup` was flagged, and it was in v54 and v94 too.
+- `tools/perf/census.luau`: 0 differences from `census-edit.json`.
+- Products, PurchaseService and PackService are unchanged since v94: `src/` differs only in the four files above.
+- `full_check.py all`: every step passed except the known pen line (it expects a local mesh path), with no errors on the server
+  or the client.
+
+**Live smoke:** server `e9df490c` (RCC started 12:49:36 UTC, after the publish) was joined by `gameInstanceId` at
+12:58:37 UTC. The dock, the HUD, the stalls and the boards came up, along with the offline-earnings window ("Your tank worked
+20 min", left unclaimed). The client log has **no script errors** (0 `Script '` lines). **Not checked live:** the fish in
+the tanks and mounting a tank fish. Sober is a Wayland window and can't be clicked without taking Hugo's real mouse. Both
+were checked in Studio for r1 (tank-ride check 63/63, docs/perf/round2.md).
+
+Evidence: `~/Pictures/ride-a-fish/perf-r1-live-2026-12-06/`. Studio was handed to Wren for s1 afterwards. **Its File menu now
+reads "Publish latest version"**, so don't publish while s1's streaming changes are in the place.
+
+## 2026-12-06 · v94 published: the tank-fish perf work, and with it the Secret events (NULLROOM perf mission, Saki; Hugo's "publish changes when finished")
+
+**Published 2026-12-06 00:18:27.574 UTC as place version 94** (Studio's log: "Publish succeeded for placeId
+94178868733665", "Add publish notes to v94"). Published with File > Publish (not Publish As) from the cloud place opened in
+Studio (launched `task:EditPlace+placeId:94178868733665`, edit version 72), so v94 = main at `99567fc8`. **Rollback: v54**
+(2026-12-03 15:42:57 UTC), the last publish in this PC's Studio logs. Versions 55 to 93 are cloud saves; a publish from the
+partner's PC would not show here.
+
+**Checked before the publish:**
+- `full_check.py place`: 172 of 172 script files the same bytes, 83 of 83 creature data, 2 of 2 map scripts; no `ZZ*`.
+- 4,689 MeshParts, 4,680 of them hosted `rbxassetid://` (the other 9 are Studio's own CoreGui view cube), the same as v22 to v54.
+- `tools/perf/census.luau` in Edit gave the same counts as Kuro's before census (`census-edit.json`), with 0 differences.
+  So the bench's switches (Neon, emitters, shadows, lights) left nothing behind.
+- `Products`, `PurchaseService` and `PackService` are unchanged since v54. No product was made or changed.
+- `full_check.py all` passed every step except the known pen line, which expects a local mesh path; the place holds the
+  hosted ids. No errors on the server or the client.
+- The gate: o1's review passed. CPU went 26.5 → 18.8 ms a frame (−29 %) with the tanks behind the camera, with no change at
+  the bench's own cameras, and the compare sheet showed no visible change.
+
+**Live from v94, besides the perf work (`Config.Perf`):**
+- **The Secret events are ON for everyone** (`Secrets.On` 1, still with draft `Every`, `Chance` and `Most` numbers), with
+  the phone round and the news-line holds.
+- Still known: on the phone the CAUGHT card sits over the land strip in layout 0.
+- `ServerStorage.HandMapBackup` is still in the place, as in v54.
+
+**Live smoke: v94 seen live, with no input.**
+- **The first join was not v94.** Sober joined at 00:19:38 UTC, about 70 s after the publish, and landed on server
+  `020ed74e`. It was the only public server, and it was already running before the publish, so it runs v54.
+- **The v94 join:** at 00:38:57 UTC Sober joined server `02b5561b` (RCC started 00:38:00 UTC), picked by
+  `gameInstanceId`.
+- What was seen there:
+  - the news line "SECRET! A Coral Dragon swims in CORAL REEF", which only v94 has;
+  - the dock, the HUD, the stalls, the boards and the seahorses on the pens;
+  - the offline-earnings window, left unclaimed (it stays owed).
+- The client log has no script errors.
+- Evidence: `~/Pictures/ride-a-fish/perf-live-2026-12-06/` (`v94-live-secret-news.png`, `v94-join-log.txt`,
+  `studio-publish-log.txt`).
+- Not checked live: fish in the tanks, client FPS, and the view cull's catch-up when turning to the tanks. The window covered
+  the view, and Sober can't be driven here without taking over Hugo's real mouse.
+- Players already on `020ed74e` stay on v54 until it empties, unless "Migrate to Latest Update" is used.
+
+**Studio now:** in Edit on the cloud place, helpers removed, mouse Default, camera Fixed, menu closed. Its Rojo pane offers to
+connect to `shared-qh` (Duck Hunters' project on port 34872): never press Connect there.
+
 ## 2026-12-03 · The dock's spawn put back in Hugo's place, not solid (place only, not saved)
 
 - **What was wrong** (the user: "spawnpoint is messed up"): Hugo's open place (v54) had no `Dock.DockSpawn` and no

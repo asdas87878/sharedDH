@@ -2,7 +2,10 @@
 pictured in a playtest.
     python tools/studio/b4_tank_ride_check.py install | remove   (in Edit, before Play: a server Script and a LocalScript)
     node ~/Projects/studio-runner/studio-run.mjs play
-    python tools/studio/b4_tank_ride_check.py run                (in the playtest: the checks; log work/b4/check.log)
+    python tools/studio/b4_tank_ride_check.py run                (in the playtest: the checks as it ships, Direct 1, with
+                                                                  Config.Perf.TankRootStill 0 then 1; pass bars;
+                                                                  log work/b4/check.log)
+    python tools/studio/b4_tank_ride_check.py run0               (the old in-tank ride, Direct 0: logs only)
     python tools/studio/b4_tank_ride_check.py shots              (in a fresh playtest: the stills)
     python tools/studio/b4_tank_ride_check.py out                (in a fresh playtest: riding a fish out through the
                                                                   gate, Config.TankRide.Out; switched on in the playtest
@@ -19,6 +22,7 @@ Needs Studio open with the studio-runner plugin and this repo's code in the plac
 studio_mcp.py, the Studio in STUDIO_ID), and Play is started and stopped with `play` / `stop`; `shots` needs studio-runner.
 """
 import json
+import re
 import os
 import subprocess
 import sys
@@ -145,6 +149,13 @@ RS:GetAttributeChangedSignal("B4Cmd"):Connect(function()
 			copy.Parent = folder
 			folder.Parent = other
 			return "decoy in " .. other.Name
+		elseif verb == "reshow" then
+			-- the tank built again (as a plot upgrade, a fish put in or taken out, a ride out does): every shown fish
+			-- destroyed and made anew
+			AquariumService.reshow(player)
+			return "reshown"
+		elseif verb == "direct" then
+			return "Direct=" .. tostring(Config.TankRide.Direct)
 		elseif verb == "dial" then
 			-- riding out on or off (this playtest only: the file keeps 0)
 			Config.TankRide.Out = tonumber(arg) or 0
@@ -227,7 +238,42 @@ local Client = player:WaitForChild("PlayerScripts"):WaitForChild("Client")
 local TankRide = require(Client:WaitForChild("Controllers"):WaitForChild("TankRideController"))
 local Net = require(RS:WaitForChild("Shared"):WaitForChild("Net"))
 local Config = require(RS.Shared:WaitForChild("Config"))
+local TankLap = require(Client:WaitForChild("Lib"):WaitForChild("TankLap"))
 local report = RS:WaitForChild("ZZB4Report", 60)
+-- errors the tank ride controller logs on this client (verb "errs"; "errs|reset" counts from now)
+local errs, lastErr = 0, ""
+game:GetService("LogService").MessageOut:Connect(function(message, kind)
+	if
+		kind == Enum.MessageType.MessageError
+		and (
+			string.find(message, "TankRideController", 1, true)
+			or string.find(message, "TankRideMark", 1, true)
+			or string.find(message, "is locked", 1, true)
+		)
+	then
+		errs += 1
+		lastErr = message
+	end
+end)
+-- Where a tank fish is DRAWN, read off its visible body only: its first segment (the one joint off the Root) put back
+-- through that joint at rest. Never its Root: with Config.Perf.TankRootStill the Root stays still and the joint carries
+-- the fish (so a look at the Root would aim at nothing). Off by the swim's own small turn of that joint at most
+local function drawnRoot(model)
+	local root = model.PrimaryPart
+	if not root then
+		return nil
+	end
+	for _, d in root:GetChildren() do
+		if d:IsA("Motor6D") and d.Part0 == root and d.Part1 then
+			return d.Part1.CFrame * d.C1 * d.C0:Inverse()
+		end
+	end
+	return root.CFrame
+end
+local function lengthOf(model)
+	local kind = Config.FishById[tostring(model:GetAttribute("FishType"))]
+	return if kind then kind.Size.Z * Config.sizeScale(Config.sizeTierOf(model), kind) else 14
+end
 local answers = {}
 Net.Ride.OnClientEvent:Connect(function(what, a, b)
 	if what == "Denied" or what == "TankMounted" or what == "TankDismounted" then
@@ -270,8 +316,8 @@ local target, push, held, lookYaw, lookPitch = nil, nil, false, nil, nil
 -- the controller, which looks first in a frame, dropped the hold)
 local function lookNow()
 	local camera = workspace.CurrentCamera
-	if typeof(target) == "Instance" and target.PrimaryPart then
-		local v = camera:WorldToViewportPoint(target.PrimaryPart.Position)
+	if typeof(target) == "Instance" and target.Parent and target.PrimaryPart then
+		local v = camera:WorldToViewportPoint(drawnRoot(target).Position)
 		return Vector2.new(v.X, v.Y)
 	elseif typeof(target) == "Vector2" then
 		return target
@@ -329,16 +375,41 @@ workspace:GetAttributeChangedSignal("B4Do"):Connect(function()
 		if not TankRide.riding() then
 			local root = player.Character.HumanoidRootPart
 			camera.CFrame = CFrame.lookAt(root.Position + way * 24 + Vector3.new(0, 10, 0), water.Position)
+			-- (the sky: straight up from high over our head. A tank's fish goes real size now, and a 200-stud one's
+			-- aim box takes in the whole view on the tank, and where we stand)
+			-- (its own camera for that: the player's camera script puts back any other each frame)
+			if a == "sky" then
+				camera.CameraType = Enum.CameraType.Scriptable
+				camera.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 120, 0), root.Position + Vector3.new(0, 200, 0.01))
+			end
 		end
 		task.wait(0.5)
 		local aimed, fraction = TankRide.aimed()
-		if typeof(target) == "Instance" then
-			local v, on = camera:WorldToViewportPoint(target.PrimaryPart.Position)
-			said = string.format("onScreen=%s ", tostring(on))
+		if a == "sky" then
+			camera.CameraType = Enum.CameraType.Custom
 		end
-		said = said .. string.format("target=%s aimed=%s ring=%.2f mark=%s", tostring(target and (typeof(target) == "Instance" and target:GetAttribute("FishType") or "point")),
-			tostring(aimed and aimed:GetAttribute("FishType")), fraction,
-			tostring(player.PlayerGui:FindFirstChild("TankRideMark") and player.PlayerGui.TankRideMark.Enabled))
+		if typeof(target) == "Instance" then
+			local v, on = camera:WorldToViewportPoint(drawnRoot(target).Position)
+			said = string.format("onScreen=%s ", tostring(on))
+			-- (another fish picked over the one looked at is right when it is nearer: the aim takes the first box the
+			-- ray meets, and a fish swimming in front covers the one behind)
+			if aimed and aimed ~= target then
+				local eye = camera.CFrame.Position
+				local near = (TankLap.placeOf(aimed).Position - eye).Magnitude < (drawnRoot(target).Position - eye).Magnitude
+				said = said .. string.format("nearer=%s ", tostring(near))
+			end
+		end
+		-- the ring hangs where the fish is shown (its adornee against TankLap.placeOf; -1: no ring)
+		local gui = player.PlayerGui:FindFirstChild("TankRideMark")
+		local adornee = gui and gui.Enabled and gui.Adornee
+		local gap = -1
+		if aimed and adornee then
+			local at = if adornee:IsA("Attachment") then adornee.WorldPosition else adornee.Position
+			gap = (at - TankLap.placeOf(aimed).Position).Magnitude
+		end
+		said = said .. string.format("target=%s aimed=%s same=%s ring=%.2f mark=%s markGap=%.2f", tostring(target and (typeof(target) == "Instance" and target:GetAttribute("FishType") or "point")),
+			tostring(aimed and aimed:GetAttribute("FishType")), tostring(aimed ~= nil and aimed == target), fraction,
+			tostring(gui ~= nil and gui.Enabled), gap)
 	elseif verb == "hold" then
 		-- E held for so long, then let go: what the ring showed on the way, and whether we got on
 		local t = tonumber(a) or 1
@@ -393,6 +464,58 @@ workspace:GetAttributeChangedSignal("B4Do"):Connect(function()
 				count, now, math.abs(now - (before[m] or 0)), rates[m] or -1))
 		end
 		said = table.concat(out, " ; ")
+	elseif verb == "dropfish" then
+		-- the looked-at fish's model destroyed on this machine alone (as a model streamed out is): with
+		-- TankRootStill the ring's attachment goes with it
+		if typeof(target) == "Instance" then
+			local name = target:GetAttribute("FishType")
+			target:Destroy()
+			said = "destroyed here: " .. tostring(name)
+		else
+			said = "no fish looked at"
+		end
+	elseif verb == "errs" then
+		said = string.format("errs=%d last=%s", errs, lastErr)
+		if a == "reset" then
+			errs, lastErr = 0, ""
+		end
+	elseif verb == "perf" then
+		-- Config.Perf.TankRootStill on this client (the server never reads it)
+		Config.Perf.TankRootStill = tonumber(a) or 0
+		said = "client TankRootStill=" .. tostring(Config.Perf.TankRootStill)
+	elseif verb == "target" then
+		-- the looked-at fish's kind, size and colour
+		said = if typeof(target) == "Instance"
+			then Http:JSONEncode({ target:GetAttribute("FishType"), target:GetAttribute("SizeTier"), target:GetAttribute("Variant") })
+			else "null"
+	elseif verb == "places" then
+		-- every fish of our tank, over a second: its Root moved, where it is drawn moved, drawn against where every
+		-- reader is told it is (TankLap.placeOf), that against its lap now, folded or not. JSON
+		local list = fishes()
+		local root0, drawn0 = {}, {}
+		for _, m in list do
+			root0[m] = m.PrimaryPart and m.PrimaryPart.Position
+			drawn0[m] = drawnRoot(m)
+		end
+		task.wait(1)
+		local rows = {}
+		for _, m in list do
+			local lap = TankLap.of(m)
+			local shown = TankLap.placeOf(m)
+			local drawn = drawnRoot(m)
+			local f = TankLap.folds[m]
+			table.insert(rows, {
+				kind = m:GetAttribute("FishType"),
+				length = lengthOf(m),
+				rootMoved = if root0[m] and m.PrimaryPart then (m.PrimaryPart.Position - root0[m]).Magnitude else -1,
+				drawnMoved = if drawn0[m] and drawn then (drawn.Position - drawn0[m].Position).Magnitude else -1,
+				drawnGap = if drawn and shown then (drawn.Position - shown.Position).Magnitude else -1,
+				lapGap = if lap and shown then (TankLap.at(lap, TankLap.now()).Position - shown.Position).Magnitude else -1,
+				folded = f ~= nil and f.on,
+				tagged = m:HasTag("TankFish"),
+			})
+		end
+		said = Http:JSONEncode({ still = Config.Perf.TankRootStill, fish = rows })
 	elseif verb == "dial" then
 		Config.TankRide.Out = tonumber(a) or 0
 		said = "client Out=" .. tostring(Config.TankRide.Out)
@@ -777,6 +900,15 @@ def main():
     if what == "shot":
         scene(sys.argv[2])
         return
+    if what == "run0":
+        run0()
+        return
+    check()
+
+
+def run0():
+    """The in-tank ride (Config.TankRide.Direct 0, before 2026-11-25): logs only, no pass bars. With Direct 1 (what
+    ships) a full hold takes the fish out and rides it on land, so its in-tank lines no longer hold: use `run`."""
     say("give:", cmd("give|" + json.dumps(FISH), 1.5))
     say("front:", cmd("front", 1.5))
     say("sizes:", cmd("sizes"))
@@ -824,7 +956,167 @@ def main():
     say("off:", do("off", 2.4))
     say("after off:", cmd("state", 1.0))
     say("hud:", do("hud"))
-    (OUT / "check.log").write_text("\n".join(LOG) + "\n")
+    (OUT / "check0.log").write_text("\n".join(LOG) + "\n")
+
+
+def check():
+    """Getting on a tank fish as it ships (Config.TankRide.Direct 1: a full hold takes the fish out of the tank and rides
+    it on land), with Config.Perf.TankRootStill 0 and then 1 on the client (perf round 2, docs/perf/round2.md): the
+    fish swim and are drawn where every reader is told they are (TankLap.placeOf); each is picked by a look at where it
+    is drawn, the ring hangs on it; an early let-go, another tank's fish and too far do nothing; a full hold takes the
+    looked-at fish out and rides it on land; the fish left in the tank (built again) swim on; and switching back to 0
+    puts the Roots on the laps again. Pass bars: every expect(); all must pass. Log work/b4/check.log."""
+    results = []
+
+    def expect(name, ok, detail=""):
+        results.append(bool(ok))
+        say(("PASS " if ok else "FAIL ") + name + (("  [" + str(detail) + "]") if detail != "" else ""))
+
+    def js(raw):
+        try:
+            return json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
+        except ValueError:
+            say("unreadable: " + raw)
+            return {}
+
+    def places(still, label):
+        d = js(do("places", 2.0))
+        rows = d.get("fish") or []
+        say(f"places ({label}):", json.dumps(d))
+        expect(f"{label}: client TankRootStill is {still}", d.get("still") == still, d.get("still"))
+        expect(f"{label}: every fish of the tank read ({len(rows)})", len(rows) >= 1)
+        # it swims round its lap: where it is drawn moves (the slowest, a giant, a little under 1 stud a second)
+        expect(f"{label}: every fish drawn moving round its lap", all(r["drawnMoved"] > 0.3 for r in rows),
+               [round(r["drawnMoved"], 2) for r in rows])
+        # drawn where the readers are told it is: within the swim's own turn of its first joint
+        expect(f"{label}: every fish drawn where TankLap.placeOf says (2 studs or 15 % of its length)",
+               all(0 <= r["drawnGap"] <= max(2, 0.15 * r["length"]) for r in rows),
+               [round(r["drawnGap"], 2) for r in rows])
+        expect(f"{label}: placeOf is on its lap now (2 studs)", all(0 <= r["lapGap"] <= 2 for r in rows),
+               [round(r["lapGap"], 2) for r in rows])
+        if still:
+            expect(f"{label}: every Root still, every fish folded",
+                   all(r["rootMoved"] < 0.01 and r["folded"] for r in rows),
+                   [(round(r["rootMoved"], 3), r["folded"]) for r in rows])
+        else:
+            expect(f"{label}: every Root moving on its lap, none folded",
+                   all(r["rootMoved"] > 0.05 and not r["folded"] for r in rows),
+                   [(round(r["rootMoved"], 2), r["folded"]) for r in rows])
+        return rows
+
+    def looks(label, count):
+        # every fish of the tank picked by a look at where it is drawn, smallest first: the giants (all round the
+        # others) must not take the look from a small one; the ring hangs on the one picked
+        say(f"look sky ({label}):", r := do("look|sky"))
+        expect(f"{label}: looking at the sky picks nothing", "aimed=nil" in r, r)
+        for n in range(1, count + 1):
+            r = do(f"look|{n}")
+            say(f"pick {n} ({label}):", r)
+            gap = float(r.split("markGap=")[1].split()[0]) if "markGap=" in r else -1
+            expect(f"{label}: look at fish {n} picks it (or a fish in front of it), ring on it",
+                   ("same=true" in r or "nearer=true" in r) and "mark=true" in r and 0 <= gap <= 0.5, r)
+
+    def state():
+        return js(cmd("outstate", 0.8))
+
+    try:
+        direct = cmd("direct")
+        say("server:", direct)
+        expect("Config.TankRide.Direct is 1 (what ships)", "Direct=1" in direct, direct)
+        say("give:", cmd("give|" + json.dumps(FISH), 1.5))
+        say("front:", cmd("front", 1.5))
+        say("sizes:", cmd("sizes"))
+        time.sleep(2.0)
+
+        for still in (0, 1):
+            label = f"RootStill {still}"
+            say(do(f"perf|{still}", 0.6))
+            time.sleep(1.0)
+            rows = places(still, label)
+            swim = do("swim", 2.0)
+            say(f"swim ({label}):", swim)
+            expect(f"{label}: every fish's joints turn", swim.count("moved=0.000") == 0 and "joints=" in swim, swim)
+            looks(label, len(rows))
+            # the tank built again while the ring shows on a fish (the ring hangs inside the fish's model with 1): no
+            # error from the controller after, and the ring on the new fish when it is looked at
+            do("errs|reset")
+            r = do("look|2")
+            say(f"look 2 before the rebuild ({label}):", r)
+            say("reshow:", cmd("reshow", 1.0))
+            time.sleep(1.5)
+            e = do("errs")
+            say(f"errors after the rebuild ({label}):", e)
+            expect(f"{label}: tank built again while the ring shows: no TankRideController error", "errs=0 " in e, e)
+            r = do("look|2")
+            gap = float(r.split("markGap=")[1].split()[0]) if "markGap=" in r else -1
+            expect(f"{label}: after the rebuild, a look picks the new fish and the ring is on it",
+                   ("same=true" in r or "nearer=true" in r) and "mark=true" in r and 0 <= gap <= 0.5, r)
+            e = do("errs")
+            expect(f"{label}: and still no TankRideController error", "errs=0 " in e, e)
+            # the looked-at fish's model destroyed on this machine alone (a model streamed out): the ring's attachment
+            # is destroyed with it, then another fish is looked at
+            r = do("look|2")
+            say(f"drop ({label}):", do("dropfish"))
+            time.sleep(0.5)
+            r = do("look|1")
+            gap = float(r.split("markGap=")[1].split()[0]) if "markGap=" in r else -1
+            e = do("errs")
+            say(f"after the drop ({label}):", r, e)
+            expect(f"{label}: the looked-at fish destroyed here: no TankRideController error", "errs=0 " in e, e)
+            expect(f"{label}: ... and the ring on the next fish looked at",
+                   ("same=true" in r or "nearer=true" in r) and "mark=true" in r and 0 <= gap <= 0.5, r)
+            say("reshow (the tank whole again):", cmd("reshow", 1.0))
+            time.sleep(1.5)
+            s0 = state()
+            r = do("look|2")
+            r = do("hold|0.25", 2.2)
+            say(f"hold 0.25 ({label}):", r)
+            s1 = state()
+            expect(f"{label}: let go early: not on, tank and hands unchanged",
+                   s1.get("tank") == s0.get("tank") and s1.get("hands") == s0.get("hands") and not s1.get("mounted"), r)
+            say("decoy:", cmd("decoy"))
+            r = do("look|decoy")
+            # (the ray to the other plot's tank may cross a fish of our own, which is then rightly picked: the bar is that
+            # the decoy never is)
+            expect(f"{label}: another tank's fish is never picked", "same=false" in r and "same=true" not in r, r)
+            r = do("fire|" + json.dumps(["TankRide", "On", "DECOY"]), 2.2)
+            expect(f"{label}: another tank's fish asked outright: refused NotYours", "Denied:TankRide:NotYours" in r, r)
+            say("undecoy:", cmd("undecoy"))
+            say("away:", cmd("away|90", 1.5))
+            r = do("look|2")
+            expect(f"{label}: too far from the tank: nothing picked", "aimed=nil" in r, r)
+            say("front:", cmd("front", 1.5))
+
+        # the real thing, with RootStill 1: look, hold E past Hold: the fish is taken out and ridden on land
+        before = state()
+        r = do("look|3")
+        say("look 3:", r)
+        raw_target = do("target")
+        # (the reply can carry a console line of its own, "[Analytics] ...": take the JSON list of strings only)
+        found = re.search(r'\[\s*"[^\]]*\]', raw_target)
+        kind = json.loads(found.group(0)) if found else None
+        r = do("hold|0.9", 3.0)
+        say("hold 0.9:", r)
+        time.sleep(1.5)
+        after = state()
+        say("after:", json.dumps(after))
+        expect("full hold: tank one fewer", after.get("tank") == before.get("tank", 0) - 1, f"{before.get('tank')} -> {after.get('tank')}")
+        expect("full hold: hands one more", after.get("hands") == before.get("hands", 0) + 1, f"{before.get('hands')} -> {after.get('hands')}")
+        expect("full hold: riding on land (LandMounted), no tank ride",
+               after.get("mounted") and not after.get("riding") and not after.get("tankRide") and "riding=false" in r, r)
+        expect("full hold: the land fish is the one looked at (kind, size, colour)", kind and after.get("land") == kind,
+               f"{kind} / {after.get('land')}")
+        time.sleep(1.5)
+        # the tank built again: the fish left swim on, folded
+        places(1, "after the take-out, RootStill 1")
+        # and switched back to 0: the Roots go back on their laps, nothing jumps
+        say(do("perf|0", 0.6))
+        time.sleep(1.0)
+        places(0, "switched back, RootStill 0")
+    finally:
+        say(do("perf|0", 0.6))
+        say(f"{sum(results)}/{len(results)} PASS")
+        (OUT / "check.log").write_text("\n".join(LOG) + "\n")
 
 
 if __name__ == "__main__":

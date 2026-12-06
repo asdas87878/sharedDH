@@ -1009,6 +1009,66 @@ Config.Phone = {
 	HopClear = 114, -- clear: a tag keeps out of the bottom right corner this many HUD points in from the safe area's edges (HOP's reach, 106 x 110, and a gap)
 }
 
+-- Performance fixes that must not change the look (NULLROOM perf mission o1, 2026-12-05; docs/perf/benchmark-after.md).
+-- Each is a switch: 0 puts back exactly what was there before. Read live, so the perf bench can turn them off one at a
+-- time (tools/perf/bench.luau, "cfg:Perf.TankCull=0").
+Config.Perf = {
+	-- the tanks' fish are put on their lap in the same step as their joints are turned (TankRideController, before
+	-- the physics step) instead of in a second loop after it (AquariumController): each fish is moved once a frame
+	TankOnePass = 1,
+	-- and all their Roots in one workspace:BulkMoveTo
+	TankBulk = 1,
+	-- a tank's fish whose whole lap is out of the camera's view (its sides widened by CullMargin degrees) is neither
+	-- placed nor turned. Its place is worked out from the clock (Lib.TankLap), so nothing is lost; and before every
+	-- frame is drawn, one that has come into the real view since is placed at once (no fish is ever drawn stale)
+	TankCull = 1,
+	CullMargin = 20,
+	-- (perf round 2, docs/perf/round2.md) a tank's fish is not moved round its lap by its anchored Root: the Root stays
+	-- where it is and the lap goes into the one Motor6D off the Root (its Transform), so the engine moves no anchored
+	-- part. Every reader of where a tank fish is asks Lib.TankLap.placeOf. Needs TankOnePass; 0 = round 1 exactly.
+	-- Measured: the heavy bench's CPU -10 % (physics step 10 -> 6 ms, 50 -> 59 fps) with the tanks in view, no
+	-- visible change in a frozen A/B
+	TankRootStill = 1,
+	-- (perf round 3, task s2, docs/perf/round3.md "Tank fish and sparkles: the options") Levers that DO change the look,
+	-- options for Hugo to pick from: every one 0 = today, none chosen. On this machine only (Lib.TankThin); the server,
+	-- the money and the server's laps are untouched.
+	-- A1: a tank's fish is at most this many studs long (shrunk on our own copy; its lap and pace as today). 0: real size
+	TankFit = 0,
+	-- A2: a tank shows at most this many of its fish at once, the rest taken out of the world here; every TankSwap
+	-- seconds one fades out and one not shown fades in (TankFade seconds), so all are seen in turn. 0: all of them
+	TankCap = 0,
+	TankSwap = 6,
+	TankFade = 0.5,
+	-- A3: a tank further than TankThinFrom studs from the camera shows only this many fish (its biggest, in turn as
+	-- in A2); our own tank never. 0: all of them
+	TankThin = 0,
+	TankThinFrom = 100,
+	-- B1: no tank fish's Gold or Rainbow sparkles come faster than this many a second (Variants: 8 to 24). 0: as made
+	TankSparkleEach = 0,
+	-- B2: a tank's sparkles together at most this many a second, shared evenly by its fish shown. 0: no limit
+	TankSparkleTank = 0,
+	-- B3: only this many fish in each tank sparkle, its biggest. 0: all of them
+	TankSparkleTop = 0,
+}
+
+-- Streaming (perf round 3, docs/perf/round3.md). The place switch is Workspace.StreamingEnabled itself (only Studio can
+-- set it): tools/perf/stream_map.luau apply | undo sets it with the radii and groups the lane for its stand-ins. These
+-- numbers do nothing in a place that doesn't stream.
+Config.Streaming = {
+	-- the server asks for the map ahead of whoever moves fast (riding, the hop, the dive, a sub): where they will be
+	-- this many seconds on, every AheadEvery seconds, while they go at least AheadFrom studs a second
+	Ahead = 1,
+	AheadEvery = 0.5,
+	AheadLead = 2.5,
+	AheadFrom = 40,
+	AheadWait = 4, -- the longest one ask may take, seconds (RequestStreamAroundAsync's timeout)
+	-- the creatures (wild, ridden, tank, seahorses) arrive whole on a machine, never a part at a time (Model Atomic)
+	Whole = 1,
+	-- a player's machine waits this long at most for the dock (a Persistent model, it comes just after joining) before
+	-- its controllers start
+	DockWait = 20,
+}
+
 -- The boost a pack starts for the whole server (PackService; docs/design/starter-packs.md)
 Config.Boost = {
 	On = 1, -- 0: a running boost multiplies nothing
@@ -2598,6 +2658,10 @@ Config.Shake = {
 		FitShudder = { Move = { 0.2, 0.25, 0 }, Turn = { 0.4, 0.3, 0.8 }, Rate = 26, In = 0.05, Hold = 0.5, Out = 0.6, Shape = 1.3 },
 		-- riding (a rumble, held): slow and loose, like a camera held by hand on something alive
 		Ride = { Move = { 0.16, 0.2, 0.04 }, Turn = { 0.3, 0.26, 0.7 }, Rate = 5, In = 0, Hold = 0, Out = 0.3, Shape = 1 },
+		-- the portal (Config.Portal, PortalController): the pull, a rumble grown with the orange, quicker as it grows
+		PortalPull = { Move = { 0.9, 0.9, 0.3 }, Turn = { 1.5, 1.1, 3 }, Rate = 15, In = 0, Hold = 0, Out = 0.3, Shape = 1 },
+		-- and coming out: one last shake, the nose thrown down and back as the orange fades
+		PortalPop = { Move = { 0.8, 1, 0.3 }, Turn = { 1.3, 0.8, 2.6 }, Rate = 12, In = 0, Hold = 0.06, Out = 0.75, Shape = 1.6, Knock = { -2.6, 1.2, 0.6 }, KnockRate = 2.4, KnockDamp = 0.4 },
 	} :: { [string]: ShakePreset },
 }
 
@@ -3831,6 +3895,40 @@ Config.Endless = {
 	OddsMost = 0.1, -- and never by more than this share
 }
 
+-- The Underworld's end portal, B (Hugo's pick, 2026-12-06: the coral and bone arch round a deep swirl of orange and
+-- blue-purple), and the way through it (Controllers/PortalController; docs/design/portal.md). All on the player's own
+-- machine: built, moved and drawn there, nothing on the server. OFF until the lands past it are in (NULLROOM g2).
+Config.Portal = {
+	On = 0, -- 1: the portal stands at the end of lap Lap's first neck and riding into it takes you through; 0: nothing
+	Lap = 2, -- it stands in this lap's copy of the Underworld's first neck (Config.Endless)
+	Near = 1400, -- drawn only while the camera is nearer than this, studs (the Underworld's fog is whole at 1,200)
+	BuildAt = 2600, -- and built, a few parts a frame, once the camera first comes this near
+	BuildBatch = 40, -- parts made a frame while building
+	-- where you come out: nil is a stand-in until land 11 (Starfall Trench) is built: the same place two laps back (lap
+	-- 0's copy of the neck), the same height and heading, so the ride and the herd go on as they were. g2 puts land 11's
+	-- start here (its CFrame: where, and the way on)
+	To = nil :: CFrame?,
+	-- the pull: from when you are this many seconds from the portal's face (or this near, Close studs), the screen fills
+	-- with light orange and the camera shakes harder and harder; then the cut, and you come out
+	Lead = 2, -- seconds (at your speed toward it) before the face that it begins
+	Close = 60, -- or this near the face, whatever your speed
+	Pull = 2, -- the most it lasts, seconds: a slow fish comes out after this long, before it reaches the face
+	Least = 1.5, -- the least it lasts: a fast fish's pull is stretched to this (it reaches the face first, all orange)
+	Turned = 0.35, -- turned away (heading off it) before this share of the pull: it fades back; after it, you go through
+	HoldMost = 1.5, -- full orange is held at most this long for a hop to land or the place you come out at to arrive
+	FadeOut = 0.8, -- the orange fades out over this long as you come out, seconds
+	Colour = Color3.fromRGB(255, 196, 140), -- the light orange
+	Tint = Color3.fromRGB(255, 210, 160), -- the world turning warm under it (Lighting's own colour correction)
+	Shake = 1, -- the pull's rumble at full (Shake.Presets.PortalPull), times; 0: none
+	PopShake = 1, -- the one last shake as you come out (Shake.Presets.PortalPop), times; 0: none
+	Again = 6, -- not again for this long, seconds
+	-- what it may cost (docs/perf): the builder refuses more
+	MostParts = 950,
+	MostMoving = 330,
+	MostLights = 3,
+	MostParticles = 16, -- a second
+}
+
 -- The dive-in (2026-11-16, the user: "make the dive in feel the best possible ... fish spawn too far away initially",
 -- and, asked whether stepping off the start strip should itself be the first hop onto a fish: "Yes, aim for that".
 -- docs/design/dive-in.md). Until then you dropped into 46 studs of water with about four fish in the first room, all
@@ -3962,6 +4060,17 @@ Config.Aura = {
 		15000000000000,
 		50000000000000,
 	} :: { number },
+	-- Tiers 13 Hadal and 14 Maelstrom (NULLROOM a1, 2026-12-06; numbers from docs/design/progression-2.md). OFF until
+	-- Hugo picks: 1 sells them (Shared/Auras puts them after Leviathan, and MorePrices after Prices). Read once, when the
+	-- game starts, by server and client alike
+	More = 0,
+	MorePrices = { 120000000000000, 400000000000000 } :: { number }, -- $120T, $400T
+	-- which version of each is drawn (Shared/AuraVolume.more), both as big as Leviathan (Hugo picks one each): 1 two-tone
+	-- (its colour and an accent: Hadal emerald and chartreuse, Maelstrom deep gold and platinum); 2 a pattern (Hadal:
+	-- two emerald serpents coiled opposite ways, a double helix; Maelstrom: every ribbon whirls one way, faster, to
+	-- white-hot heads). Read when an aura is put on
+	Look13 = 1,
+	Look14 = 1,
 	Near = 30, -- the stall sells within this many studs of its ring (Dock.Stations.Auras), as the sub's stand
 	BuyAgain = 0.5, -- one ask at a time: a second press within this many seconds is the same click, seconds
 	Look = 2, -- 2: round the body in 3D (Shared/AuraVolume); 1: the flame (draft 4); 0: draft 2's particles. Read live
@@ -4131,6 +4240,11 @@ Config.Aura = {
 	FlareGap = 0.3, -- flares nearer together than this are one, seconds
 	PutOnOver = 0.95, -- the burst and the rise are over after this long, seconds
 }
+if Config.Aura.More ~= 0 then
+	for _, price in Config.Aura.MorePrices do
+		table.insert(Config.Aura.Prices, price)
+	end
+end
 
 ----------------------------------------------------------------------------------------------------------------------
 -- The submarine: the bought ride to deeper lands, its prices, and the land titles on the way

@@ -36,6 +36,9 @@ local Ease = require(ReplicatedStorage.Shared.Ease)
 local Net = require(ReplicatedStorage.Shared.Net)
 local RideStyles = require(ReplicatedStorage.Shared.RideStyles)
 local State = require(script.Parent.Parent.Lib.State)
+local TankLap = require(script.Parent.Parent.Lib.TankLap)
+local TankThin = require(script.Parent.Parent.Lib.TankThin)
+local ViewCull = require(script.Parent.Parent.Lib.ViewCull)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local TankPanel = require(script.Parent.Parent.UI.TankPanel)
 local RideController = require(script.Parent.RideController)
@@ -170,8 +173,155 @@ end
 
 local tracked: { [Model]: boolean } = {}
 
+-- Placing the fish on their laps (Config.Perf.TankOnePass; before, AquariumController's own loop after the physics
+-- step) and leaving out those that cannot be seen (Config.Perf.TankCull). Only fish that still carry the tag have a
+-- lap here: the one we ride has lost it.
+local laps: { [Model]: TankLap.Lap } = {}
+local lapWanted: { [Model]: boolean } = {} -- tagged, its lap's attributes not all come yet
+local skipped: { [Model]: boolean } = {} -- in reach but left out of the last pass as out of view: placed late if seen
+local planned: { [Model]: CFrame } = {} -- this pass: where each fish placed goes
+local view = ViewCull.new()
+local realView = ViewCull.new()
+local bulkParts: { BasePart } = {}
+local bulkTo: { CFrame } = {}
+-- Studio's counts for the perf bench (tools/perf/bench.luau reads them through TankRideController.perfCounts):
+-- fish placed, fish left out as unseen, fish caught up before a frame was drawn (and, after it, any a frame drew
+-- stale: must be 0), joint sets turned
+-- (and, summed each frame for an average over a window, perf round 3's s2 levers: fish taken out, fish shrunk, the
+-- tank sparkles a second in all)
+local counts = {
+	placed = 0,
+	culled = 0,
+	caught = 0,
+	turned = 0,
+	frames = 0,
+	stale = 0,
+	folded = 0,
+	hidden = 0,
+	fitted = 0,
+	sparkles = 0,
+}
+local isStudio = RunService:IsStudio()
+
+-- Perf round 2 (Config.Perf.TankRootStill; docs/perf/round2.md): the Root stays still and the lap goes into the one
+-- Motor6D off it (Lib.TankLap.Fold): Transform = offset * key. Its Root is read live each time, so a Root moved by
+-- anyone (the server, the round 1 path) is still right. A fish with no joint, or more than one, off its Root is never
+-- folded: its Root is placed as before. While a fish is left out as unseen it is never folded (its Root is put where
+-- it shows, and the fold taken off), so the catch-up before a frame is drawn only ever moves Roots, as in round 1.
+local folds = TankLap.folds
+local foldRetry: { [Model]: number } = {} -- when to look for the root joint again (math.huge: never, not one joint)
+local anyFolded = false
+
+local function foldOf(model: Model, root: BasePart, now: number): TankLap.Fold?
+	local f = folds[model]
+	if f and f.root == root and f.motor.Parent == root and f.motor.Part0 == root then
+		return f
+	end
+	local again = foldRetry[model]
+	if again and now < again then
+		return nil
+	end
+	local found: Motor6D? = nil
+	local many = false
+	for _, child in root:GetChildren() do
+		if child:IsA("Motor6D") and child.Part0 == root and child.Part1 then
+			many = found ~= nil
+			found = child
+		end
+	end
+	if not found or many then
+		foldRetry[model] = if many then math.huge else now + 0.2
+		return nil
+	end
+	foldRetry[model] = nil
+	local made: TankLap.Fold =
+		{ root = root, motor = found, offset = CFrame.identity, key = found.Transform, on = false }
+	folds[model] = made
+	return made
+end
+
+-- The fish shown at `cf` (its Root's would-be place on the lap) by its root joint, the Root left where it is
+local function foldAt(f: TankLap.Fold, cf: CFrame)
+	local c0 = f.motor.C0
+	f.offset = c0:Inverse() * f.root.CFrame:Inverse() * cf * c0
+	f.on = true
+	f.motor.Transform = f.offset * f.key
+	anyFolded = true
+end
+
+-- The fold taken off: the joint back to its own swim turn, and (inPlace) the Root put where the fish showed, so it
+-- doesn't move on screen
+local function unfold(f: TankLap.Fold, inPlace: boolean)
+	if not f.on then
+		return
+	end
+	if inPlace and f.root.Anchored then
+		local c0 = f.motor.C0
+		f.root.CFrame = f.root.CFrame * c0 * f.offset * c0:Inverse()
+	end
+	f.on = false
+	f.offset = CFrame.identity
+	f.motor.Transform = f.key
+end
+
+-- A joint given its swim turn: the root joint of a folded fish keeps its fold on top
+local function turnJoint(f: TankLap.Fold?, motor: Motor6D, turn: CFrame)
+	if f and f.motor == motor then
+		f.key = turn
+		motor.Transform = if f.on then f.offset * turn else turn
+	else
+		motor.Transform = turn
+	end
+end
+
+local function lapOf(model: Model): TankLap.Lap?
+	local lap: TankLap.Lap? = laps[model]
+	if not lap and lapWanted[model] then
+		lap = TankLap.of(model, TankThin.shownLength(model))
+		if lap then
+			laps[model] = lap
+			lapWanted[model] = nil
+		end
+	end
+	return lap
+end
+
+-- The Root of a fish going to `cf`, added to the lists for BulkMoveTo
+local function addFish(root: BasePart, cf: CFrame, parts: { BasePart }, to: { CFrame })
+	table.insert(parts, root)
+	table.insert(to, cf)
+end
+
 local function animate()
-	if Config.TankRide.Swim == 0 or not next(tracked) then
+	local p = Config.Perf
+	-- (perf round 3, s2: the look-changing tank levers, Config.Perf.TankFit ... TankSparkleTop; nothing while all 0. A
+	-- fish shrunk or grown back has its lap read again; one taken out of the world went through the tag's signal)
+	local eyeCamera = workspace.CurrentCamera
+	if eyeCamera then
+		for _, model in TankThin.step(eyeCamera.CFrame.Position) do
+			if tracked[model] then
+				laps[model] = nil
+				lapWanted[model] = true
+			end
+		end
+		if isStudio then
+			local c = TankThin.counts()
+			counts.hidden += c.hidden
+			counts.fitted += c.fitted
+			counts.sparkles += c.sparkleRate
+		end
+	end
+	local onePass = p.TankOnePass ~= 0
+	local still = onePass and p.TankRootStill ~= 0
+	local swim = Config.TankRide.Swim ~= 0
+	if not still and anyFolded then
+		-- (switched off: every fold taken off where it shows; from here the Roots are placed again)
+		anyFolded = false
+		for _, f in folds do
+			unfold(f, true)
+		end
+	end
+	if (not swim and not onePass) or not next(tracked) then
 		return
 	end
 	local camera = workspace.CurrentCamera
@@ -180,92 +330,189 @@ local function animate()
 	end
 	local a = Config.Animation
 	local eye = camera.CFrame.Position
-	local far = Config.Aquarium.SeeFrom
+	local seeFrom = Config.Aquarium.SeeFrom
+	local far = seeFrom
 	if Config.Phone.On ~= 0 and PhoneController.isPhone() then
 		far = math.min(far, Config.Phone.TankSee) -- (a phone moves only the tanks near it)
 	end
 	local look = camera.CFrame.LookVector
 	local now = os.clock()
+	local lapNow, held = TankLap.now()
 	local ridden = if riding then riding.Fish else nil
-	for model in tracked do
-		local root = model.PrimaryPart
-		if not model.Parent or not model:IsDescendantOf(workspace) then
-			tracked[model] = nil
-			swims[model] = nil
-			waiting[model] = nil
-			retryAt[model] = nil
-			continue
+	local cull = p.TankCull ~= 0
+	counts.frames += 1
+	for model in lapWanted do
+		lapOf(model)
+	end
+	if isStudio and next(skipped) then
+		-- (the check that nothing was drawn stale: the camera now is the one that drew the last frame; a fish still
+		-- left out that it could see was drawn where it was, not where it is. Must stay 0: perf bench "stale")
+		ViewCull.take(realView, camera, 0)
+		for model in skipped do
+			local lap = laps[model]
+			if lap and model.Parent and ViewCull.sees(realView, lap.centre, lap.radius) then
+				counts.stale += 1
+			end
 		end
-		if not root then
-			continue
-		end
-		-- (too far, or behind the camera with a fish's length of grace: not moved; the fish we ride always is)
-		local offset = root.Position - eye
-		if model ~= ridden and (offset.Magnitude > far or offset:Dot(look) < -20) then
-			continue
-		end
-		local s = swims[model]
-		if not s then
-			local made = swimOf(model, root, now)
-			if not made then
+	end
+	if cull then
+		ViewCull.take(view, camera, p.CullMargin)
+	end
+	-- 1. where every fish in reach and in view goes on its lap
+	table.clear(planned)
+	if onePass then
+		for model, lap in laps do
+			if not model.Parent or model == ridden then
 				continue
 			end
-			s = made
-			swims[model] = made
-		end
-		local gap = now - s.at
-		s.at = now
-		local dt = math.min(gap, 0.1)
-		if dt <= 0 then
-			continue
-		end
-		-- how fast it goes: off its Root's own movement (a lap's fish is anchored and placed each frame, so it has no
-		-- speed of its own to read). One that was out of view starts afresh
-		local at = root.Position
-		local speed = if gap > 0.3 then s.speed else math.min((at - s.was).Magnitude / dt, 200)
-		s.was = at
-		s.speed = Ease.lerp(s.speed, speed, Ease.alpha(6, dt))
-		speed = s.speed
-		local rig = s.rig
-		if rig then
-			-- the beat: by speed and length and the style's cadence, never changing at once (AnimController's)
-			local rate = (0.5 + speed * 0.03) * s.beat * a.Beat * s.cadence
-			s.rate = if s.rate > 0 then Ease.lerp(s.rate, rate, Ease.alpha(4, dt)) else rate
-			s.phase += dt * TAU * s.rate
-			local u = (s.phase / TAU) % 1
-			-- a jaw hangs nearly shut and opens now and then
-			local jawOpen = if a.Jaw > 0 then 0.15 + 0.85 * math.max(0, math.sin(now * 0.8 + s.seed)) ^ 4 else 1
-			for _, r in rig do
-				local count = #r.frames
-				local turn = r.frames[1]
-				if count > 1 then
-					local f = u * count
-					local i = math.floor(f)
-					turn = r.frames[i % count + 1]:Lerp(r.frames[(i + 1) % count + 1], f - i)
-					if r.jaw and jawOpen < 0.97 then
-						local axis, angle = turn:ToAxisAngle()
-						turn = CFrame.fromAxisAngle(axis, angle * jawOpen)
-					end
+			if (lap.centre - eye).Magnitude >= seeFrom then
+				skipped[model] = nil
+				continue
+			end
+			if cull and not ViewCull.sees(view, lap.centre, lap.radius) then
+				skipped[model] = true
+				counts.culled += 1
+				-- (left out unfolded, its Root where it shows: the catch-up only moves Roots)
+				local f = folds[model]
+				if f and f.on then
+					unfold(f, true)
 				end
-				r.motor.Transform = turn
+				continue
 			end
+			skipped[model] = nil
+			local cf = TankLap.at(lap, lapNow)
+			if cf then
+				planned[model] = cf
+			end
+		end
+	end
+	-- 2. their joints, through the sea's keyed swim
+	if swim then
+		for model in tracked do
+			local root = model.PrimaryPart
+			if not model.Parent or not model:IsDescendantOf(workspace) then
+				tracked[model] = nil
+				swims[model] = nil
+				waiting[model] = nil
+				retryAt[model] = nil
+				laps[model] = nil
+				lapWanted[model] = nil
+				skipped[model] = nil
+				folds[model] = nil
+				foldRetry[model] = nil
+				continue
+			end
+			if not root then
+				continue
+			end
+			-- (too far, or out of view: not moved; the fish we ride always is. Out of view: behind the camera with a
+			-- fish's length of grace, or with TankCull its whole lap out of the widened view)
+			local goes = planned[model]
+			local offset = (if goes then goes.Position else root.Position) - eye
+			if model ~= ridden then
+				if offset.Magnitude > far then
+					continue
+				end
+				local lap = if cull then laps[model] else nil
+				if lap then
+					if not ViewCull.sees(view, lap.centre, lap.radius) then
+						continue
+					end
+				elseif offset:Dot(look) < -20 then
+					continue
+				end
+			end
+			counts.turned += 1
+			local s = swims[model]
+			if not s then
+				local made = swimOf(model, root, now)
+				if not made then
+					continue
+				end
+				s = made
+				swims[model] = made
+			end
+			local gap = now - s.at
+			s.at = now
+			local dt = math.min(gap, 0.1)
+			if dt <= 0 or held then
+				continue -- (held: Studio's tank clock, every swim still)
+			end
+			-- how fast it goes: off its Root's own movement (a lap's fish is anchored and placed each frame, so it has
+			-- no speed of its own to read; where it goes this frame when it is placed here). One that was out of view
+			-- starts afresh
+			local at = if goes then goes.Position else root.Position
+			local speed = if gap > 0.3 then s.speed else math.min((at - s.was).Magnitude / dt, 200)
+			s.was = at
+			s.speed = Ease.lerp(s.speed, speed, Ease.alpha(6, dt))
+			speed = s.speed
+			local rig = s.rig
+			local fold = folds[model]
+			if rig then
+				-- the beat: by speed and length and the style's cadence, never changing at once (AnimController's)
+				local rate = (0.5 + speed * 0.03) * s.beat * a.Beat * s.cadence
+				s.rate = if s.rate > 0 then Ease.lerp(s.rate, rate, Ease.alpha(4, dt)) else rate
+				s.phase += dt * TAU * s.rate
+				local u = (s.phase / TAU) % 1
+				-- a jaw hangs nearly shut and opens now and then
+				local jawOpen = if a.Jaw > 0 then 0.15 + 0.85 * math.max(0, math.sin(now * 0.8 + s.seed)) ^ 4 else 1
+				for _, r in rig do
+					local count = #r.frames
+					local turn = r.frames[1]
+					if count > 1 then
+						local f = u * count
+						local i = math.floor(f)
+						turn = r.frames[i % count + 1]:Lerp(r.frames[(i + 1) % count + 1], f - i)
+						if r.jaw and jawOpen < 0.97 then
+							local axis, angle = turn:ToAxisAngle()
+							turn = CFrame.fromAxisAngle(axis, angle * jawOpen)
+						end
+					end
+					turnJoint(fold, r.motor, turn)
+				end
+			else
+				-- a stand-in: the tail beat, the sway and the fin flaps
+				s.phase += dt * TAU * (0.7 + speed * 0.045)
+				local beat = math.sin(s.phase)
+				local amount = math.rad(18 + math.min(speed, 80) * 0.12)
+				if s.tail then
+					turnJoint(fold, s.tail, CFrame.Angles(0, beat * amount, 0))
+				end
+				if s.sway then
+					turnJoint(fold, s.sway, CFrame.Angles(0, math.sin(s.phase - 1.2) * amount * 0.22, 0))
+				end
+				local flap = math.sin(s.phase * 0.5) * math.rad(18)
+				if s.finL then
+					turnJoint(fold, s.finL, CFrame.Angles(0, 0, -flap))
+				end
+				if s.finR then
+					turnJoint(fold, s.finR, CFrame.Angles(0, 0, flap))
+				end
+			end
+		end
+	end
+	-- 3. every fish placed, all at once (TankRootStill: by its root joint, its Root left still)
+	if onePass then
+		table.clear(bulkParts)
+		table.clear(bulkTo)
+		for model, cf in planned do
+			local lap = laps[model]
+			if lap then
+				local f = if still then foldOf(model, lap.root, now) else nil
+				if f then
+					foldAt(f, cf)
+					counts.folded += 1
+				else
+					addFish(lap.root, cf, bulkParts, bulkTo)
+				end
+				counts.placed += 1
+			end
+		end
+		if p.TankBulk ~= 0 then
+			workspace:BulkMoveTo(bulkParts, bulkTo, Enum.BulkMoveMode.FireCFrameChanged)
 		else
-			-- a stand-in: the tail beat, the sway and the fin flaps
-			s.phase += dt * TAU * (0.7 + speed * 0.045)
-			local beat = math.sin(s.phase)
-			local amount = math.rad(18 + math.min(speed, 80) * 0.12)
-			if s.tail then
-				s.tail.Transform = CFrame.Angles(0, beat * amount, 0)
-			end
-			if s.sway then
-				s.sway.Transform = CFrame.Angles(0, math.sin(s.phase - 1.2) * amount * 0.22, 0)
-			end
-			local flap = math.sin(s.phase * 0.5) * math.rad(18)
-			if s.finL then
-				s.finL.Transform = CFrame.Angles(0, 0, -flap)
-			end
-			if s.finR then
-				s.finR.Transform = CFrame.Angles(0, 0, flap)
+			for i, part in bulkParts do
+				part.CFrame = bulkTo[i]
 			end
 		end
 	end
@@ -273,6 +520,43 @@ local function animate()
 	if ridden and not tracked[ridden] then
 		tracked[ridden] = true
 	end
+end
+
+-- Just before a frame is drawn, with the camera that draws it (after every script that moves the camera): a fish left
+-- out of the last pass as unseen that the real view now takes in (a cut, a quick turn, a wider view) is put on its lap
+-- at once. Its joints keep the pose they had, a pose it really had, until the next pass turns them on.
+local function catchUp()
+	if not next(skipped) then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	if not camera or Config.Perf.TankCull == 0 or Config.Perf.TankOnePass == 0 then
+		table.clear(skipped)
+		return
+	end
+	ViewCull.take(realView, camera, 0)
+	local lapNow = TankLap.now()
+	table.clear(bulkParts)
+	table.clear(bulkTo)
+	for model in skipped do
+		local lap = laps[model]
+		if lap and model.Parent and ViewCull.sees(realView, lap.centre, lap.radius) then
+			skipped[model] = nil
+			local cf = TankLap.at(lap, lapNow)
+			if cf then
+				addFish(lap.root, cf, bulkParts, bulkTo)
+			end
+			counts.caught += 1
+		end
+	end
+	if #bulkParts > 0 then
+		workspace:BulkMoveTo(bulkParts, bulkTo, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- Test hook: only the perf bench reads this (tools/perf/bench.luau): the counts since the start
+function TankRideController.perfCounts(): { [string]: number }
+	return counts
 end
 
 ------------------------------------------------------------------------------------------------------------------
@@ -312,8 +596,55 @@ local function keyName(): string
 	return "E"
 end
 
+-- Where the ring hangs: the fish's Root, or with its lap folded into its root joint (TankRootStill) an attachment on
+-- that joint's part, set each frame to where the Root would be (Lib.TankLap.placeOf), so it rides with the fish as
+-- drawn
+-- (it lives inside the fish's model, so it goes when the model does: the server builds a tank again on a plot upgrade,
+-- a fish put in or taken out, a ride out. A destroyed instance's Parent is locked, so a gone one is never used again:
+-- Destroying drops it, and one that can't be moved to the fish now looked at is replaced)
+local markAt: Attachment? = nil
+local function dropMark()
+	local at = markAt
+	markAt = nil
+	if at then
+		at:Destroy()
+	end
+end
+local function markAnchor(model: Model?): Instance?
+	local f = if model then folds[model] else nil
+	local part: BasePart? = if f and f.on then f.motor.Part1 else nil
+	if not model or not f or not part then
+		dropMark()
+		return if model then model.PrimaryPart else nil
+	end
+	local at = markAt
+	if at and at.Parent ~= part and not pcall(function()
+		(at :: Attachment).Parent = part
+	end) then
+		at = nil
+	end
+	if not at then
+		local fresh = Instance.new("Attachment")
+		fresh.Name = "TankRideMarkAt"
+		fresh.Destroying:Connect(function()
+			if markAt == fresh then
+				markAt = nil
+			end
+		end)
+		fresh.Parent = part
+		markAt = fresh
+		at = fresh
+	end
+	local motor = f.motor
+	-- (the joint's part is Root * C0 * offset * key * C1⁻¹, so the Root's would-be place in that part is C1 * key⁻¹ * C0⁻¹)
+	local placed = at :: Attachment
+	placed.CFrame = motor.C1 * f.key:Inverse() * motor.C0:Inverse()
+	return placed
+end
+
 local function markOn(model: Model?, fraction: number)
 	if not model or not model.PrimaryPart then
+		markAnchor(nil)
 		if mark then
 			mark.Gui.Enabled = false
 			mark.Gui.Adornee = nil
@@ -368,7 +699,7 @@ local function markOn(model: Model?, fraction: number)
 	local name = keyName()
 	m.Key.Text = name
 	m.Key.TextSize = if #name > 1 then 15 else 26
-	m.Gui.Adornee = model.PrimaryPart
+	m.Gui.Adornee = markAnchor(model) :: any
 	m.Gui.Enabled = true
 	m.Light.Adornee = model
 	m.Light.Enabled = true
@@ -412,7 +743,8 @@ local function lookedAt(): Model?
 			continue
 		end
 		local size = kind.Size * Config.sizeScale(Config.sizeTierOf(model), kind) / 2 + Vector3.one * c.Aim
-		local frame = model.PrimaryPart.CFrame
+		-- (where it shows: with TankRootStill its Root stays still and its root joint carries it)
+		local frame = TankLap.placeOf(model) or model.PrimaryPart.CFrame
 		local o = frame:PointToObjectSpace(ray.Origin)
 		local d = frame:VectorToObjectSpace(ray.Direction)
 		-- the ray against the box, side by side
@@ -607,6 +939,12 @@ local function mounted(fish: Model, box: CFrame, half: Vector3, gate: Vector3?, 
 	end
 	if riding then
 		stop()
+	end
+	-- (its tag went first, which took any fold off; this only makes sure: the server has placed its Root)
+	local f = folds[fish]
+	if f then
+		unfold(f, false)
+		folds[fish] = nil
 	end
 	local c = Config.TankRide
 	local yaw = anglesOf(root.CFrame.LookVector)
@@ -830,13 +1168,40 @@ function TankRideController.Start()
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(function(model)
 		if model:IsA("Model") then
 			tracked[model] = true
+			lapWanted[model] = true -- (its lap read when its Root and attributes are here: lapOf)
+		end
+	end)
+	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(model)
+		if model:IsA("Model") then
+			laps[model] = nil
+			lapWanted[model] = nil
+			skipped[model] = nil
+			-- (no tank lap any more: the one ridden in the tank, TankRide.Direct 0, whose Root the server now places and
+			-- moves. The fold comes off at once, or the fish would show its lap twice over. Its Root is left to the
+			-- server: moved here, it could undo the server's own placing when this signal runs after it)
+			local f = folds[model]
+			if f then
+				unfold(f, false)
+				folds[model] = nil
+				foldRetry[model] = nil
+			end
 		end
 	end)
 	for _, model in CollectionService:GetTagged(TAG) do
 		if model:IsA("Model") then
 			tracked[model] = true
+			lapWanted[model] = true
 		end
 	end
+	-- (perf round 3, s2) before a tank fish is shrunk or grown back, any fold on it comes off where it shows
+	TankThin.start(function(model: Model)
+		local f = folds[model]
+		if f then
+			unfold(f, true)
+		end
+	end)
+	-- (after every script that moves the camera, the perf bench's too: RenderPriority.Last + 1)
+	RunService:BindToRenderStep("TankCullCatchUp", Enum.RenderPriority.Last.Value + 50, catchUp)
 	-- (before each physics step, not on the frame drawn: the fish keeps its speed however often the screen is drawn.
 	-- Roblox's camera reads its own CFrame at the next frame, so the turn set here carries over)
 	RunService.PreSimulation:Connect(function(dt: number)

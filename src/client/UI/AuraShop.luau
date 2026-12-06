@@ -81,7 +81,8 @@ end
 
 -- An aura's icon in its card's well; the glow only where there is no picture, never behind one
 local function icon(well: Frame, tier: any, missing: boolean)
-	if missing then
+	-- (the sheet has twelve cells: a tier past them, 13 Hadal and 14 Maelstrom, shows its glow until it has an icon)
+	if missing or tier.Id > ICON_COLS * 3 then
 		return glow(well, tier)
 	end
 	local at = tier.Id - 1

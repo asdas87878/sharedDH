@@ -4,6 +4,14 @@ usage:  python tools/balance/pacing_sim.py                       the typical, le
         python tools/balance/pacing_sim.py --rev e6c1a5d4        the same on Config as it was at that commit
         python tools/balance/pacing_sim.py --hours 16 --buys     also every purchase's median time (typical)
         python tools/balance/pacing_sim.py --json out.json       the numbers, for a note
+        python tools/balance/pacing_sim.py --more-auras 15:200e12,18:800e12 --hours 30 --buys
+                                                                 tiers past the last, multiplier:price each (a try-out,
+                                                                 Config and Auras are not changed; docs/design/progression-2.md)
+        python tools/balance/pacing_sim.py --lands long --hours 60 --buys
+                                                                 lands 11 to 15 past the portal by a ladder in LADDERS:
+                                                                 the Underworld's fish reused, x a land factor; its subs,
+                                                                 seahorse levels and auras (a try-out; progression-2.md,
+                                                                 "Lands 11-15"). --factor and --more-subs try others
 
 The rules (the variable-tuning proposal's, ~/Documents/RideAFish/Progression Proposal/variable-tuning-proposal.md,
 rebuilt here because its script was not kept; this one reproduces its live numbers, see "Calibration" below):
@@ -114,10 +122,37 @@ def load(rev=None):
 
 # ---------------------------------------------------------------- the world
 
+def extend(cfg, ladder):
+    """cfg with lands 11 to 15 added (a try-out; Config is not changed): each new land's fish are copies of the
+    Underworld's own (Home 10), with their Id as "Megalodon@12", their home the new land and their OxygenBase x the land's
+    Factor, so need, income, sale and the Index all scale with it (model.need_of, unchanged). The new lands' spawn mix
+    is ladder["Mix"] (ZoneMix rows 11 to 15); spill between lands follows Config.ReachWeight as for lands 1 to 10."""
+    cfg = dict(cfg)
+    base = dict(cfg["OxygenBase"])
+    fish = list(cfg["Fish"])
+    under = [f for f in cfg["Fish"] if f["Home"] == 10]
+    for i, factor in enumerate(ladder["Factor"]):
+        land = 11 + i
+        for f in under:
+            copy = dict(f, Id=f"{f['Id']}@{land}", Home=land)
+            base[copy["Id"]] = base.get(f["Id"], 1) * factor
+            fish.append(copy)
+    cfg["Fish"], cfg["OxygenBase"] = fish, base
+    cfg["ZoneMix"] = list(cfg["ZoneMix"][:10]) + [dict(m) for m in ladder["Mix"]]
+    cfg["SubPrices"] = list(cfg["SubPrices"]) + [float(p) for p in ladder.get("Subs", [])]
+    cfg["LandPace"] = list(cfg["LandPace"]) + list(ladder.get("Pace", []))
+    return cfg
+
+
 class World:
-    def __init__(self, cfg, ex):
-        self.cfg, self.ex = cfg, ex
+    def __init__(self, cfg, ex, ladder=None):
         lane = M.read_lane()
+        self.under = len(lane["Start"]) - 1  # the Underworld (land 10): its end is the portal
+        if ladder:
+            cfg = extend(cfg, ladder)
+            lane = dict(lane, Names=list(lane["Names"]) + list(ladder["Names"]),
+                        Start=list(lane["Start"]) + [lane["End"][-1]] * len(ladder["Names"]))
+        self.cfg, self.ex = cfg, ex
         w = M.world(cfg, lane)
         self.lands = w["lands"]
         self.names = w["name"]
@@ -139,8 +174,11 @@ class World:
         return M.need_of(self.cfg, f, size, colour) * self.per * self.cfg["VariantIncome"].get(colour, 1)
 
 
-def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, until_land=None, trace=None, index=False):
-    """One run. Returns reached {land: t}, buys [(t, what, price)], and the state at a few marks."""
+def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, until_land=None, trace=None, index=False,
+         portal=None):
+    """One run. Returns reached {land: t}, buys [(t, what, price)], and the state at a few marks.
+    portal: (oxygen, coins, delay): a one-time reward that many seconds after the last land is reached (a try-out of
+    the Underworld's end, docs/design/progression-2.md)."""
     cfg, ex = W.cfg, W.ex
     rng = random.Random(seed)
     sea, auras, stages, subs = ex["Seahorse"], cfg["AuraPrices"], ex["Stages"], cfg["SubPrices"]
@@ -165,7 +203,13 @@ def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, un
     reached, buys = {0: t}, []
     dive = 0.0
     end = hours * 3600
+    portal_paid = portal is None
     while t < end:
+        if not portal_paid and W.under in reached and t >= reached[W.under] + portal[2]:
+            portal_paid = True
+            mx += portal[0]
+            coins += portal[1]
+            buys.append((t, "portal", 0))
         slots = W.earning + int(ex["Slots"]) * stage
         boosted = t < boost_until
         rate = sea[level][1] * (mults[aura - 1] if aura else 1) * W.bonus * (bo if boosted else 1)
@@ -267,27 +311,59 @@ def gaps(buys, start, stop):
     return [b - a for a, b in zip(ts, ts[1:])]
 
 
-def run_profile(W, name, hours, pack=None, seeds=SEEDS, travel=TRAVEL, index=False):
+def run_profile(W, name, hours, pack=None, seeds=SEEDS, travel=TRAVEL, index=False, portal=None):
     train, catch = PROFILES[name]
-    runs = [play(W, train, catch, seed, hours, pack=pack, travel=travel, index=index) for seed in range(1, seeds + 1)]
+    runs = [play(W, train, catch, seed, hours, pack=pack, travel=travel, index=index, portal=portal)
+            for seed in range(1, seeds + 1)]
     lands = [median_or_none([r[z] for r, _ in runs if z in r], seeds) for z in range(W.lands)]
     buy_t = {}
     for _, buys in runs:
         for t, what, price in buys:
             buy_t.setdefault(what, []).append(t)
     buy_med = {k: median_or_none(v, seeds) for k, v in buy_t.items()}
-    under = W.lands - 1
-    g_early, g_late, g_after = [], [], []
+    under, last = W.under, W.lands - 1
+    g_early, g_late, g_after, g_new, g_end = [], [], [], [], []
     for r, buys in runs:
         u = r.get(under, hours * 3600)
         g_early += gaps(buys, 15 * 60, 60 * 60)
         g_late += gaps(buys, 60 * 60, u)
         g_after += gaps(buys, u, hours * 3600)
+        if last > under:  # lands 11 to 15: the stretch from the Underworld to the last land, and after it
+            e = r.get(last, hours * 3600)
+            g_new += gaps(buys, u, e)
+            g_end += gaps(buys, e, hours * 3600)
     q = lambda v, p: sorted(v)[int(p * (len(v) - 1))] if v else None  # noqa: E731
     stats = {"early_median": q(g_early, 0.5), "late_median": q(g_late, 0.5), "late_p90": q(g_late, 0.9),
              "late_max": max(g_late) if g_late else None, "after_median": q(g_after, 0.5),
-             "late_over30": sum(1 for x in g_late if x > 1800) / max(len(g_late), 1)}
+             "late_over30": sum(1 for x in g_late if x > 1800) / max(len(g_late), 1),
+             "new_median": q(g_new, 0.5), "new_p90": q(g_new, 0.9), "new_max": max(g_new) if g_new else None,
+             "end_median": q(g_end, 0.5)}
     return {"lands": lands, "buys": buy_med, "gaps": stats}
+
+
+LADDERS = {
+    # docs/design/progression-2.md, "Lands 11-15". Both reuse the Underworld's fish in every new land, each land's
+    # copies needing and paying Factor times the Underworld's; the five names are the mission's (2026-12-06); Mix is
+    # the Underworld's own ZoneMix row in each; Pace is Config.LandPace for 11 to 15 (the doc's; the sim has no distance)
+    "moderate": {
+        "Names": ["Starfall Trench", "Clockwork Deep", "Inside the Beast", "Glitch Sea", "Golden Core"],
+        "Factor": [2, 4, 8, 16, 32],
+        "Pace": [120, 124, 128, 132, 136],
+        "Mix": [{"Legendary": 88, "Mythic": 12}] * 5,
+        "Subs": [10e12, 15e12, 30e12, 60e12, 120e12],
+        "Seahorse": "",
+        "Auras": "14:120e12,16:400e12",
+    },
+    "long": {
+        "Names": ["Starfall Trench", "Clockwork Deep", "Inside the Beast", "Glitch Sea", "Golden Core"],
+        "Factor": [3, 9, 27, 81, 243],
+        "Pace": [120, 124, 128, 132, 136],
+        "Mix": [{"Legendary": 88, "Mythic": 12}] * 5,
+        "Subs": [10e12, 30e12, 100e12, 300e12, 1e15],
+        "Seahorse": "2400000:250e12,3600000:600e12,5400000:1.5e15,8100000:4e15",
+        "Auras": "14:120e12,16:400e12,18:1.5e15",
+    },
+}
 
 
 def main():
@@ -299,36 +375,79 @@ def main():
     ap.add_argument("--json")
     ap.add_argument("--packs", default="Starter,Devourer")
     ap.add_argument("--index", action="store_true", help="also claim every Index reward at once (Config.Index)")
+    ap.add_argument("--more-auras", default="", help="aura tiers after the last, as mult:price,mult:price (a try-out)")
+    ap.add_argument("--more-seahorse", default="", help="seahorse levels after the last, as oxygen:price,... (a try-out)")
+    ap.add_argument("--portal", default="", help="a one-time reward after the Underworld: oxygen:coins:delay seconds")
+    ap.add_argument("--lands", default="", help="lands 11 to 15 past the portal, by a ladder in LADDERS (" +
+                    ", ".join(LADDERS) + "): its land factors, subs, seahorse levels and auras (a try-out)")
+    ap.add_argument("--factor", default="", help="with --lands: the five land factors instead of the ladder's")
+    ap.add_argument("--more-subs", default="", help="with --lands: sub prices 10 to 14 instead of the ladder's")
     a = ap.parse_args()
     cfg, ex = load(a.rev)
-    W = World(cfg, ex)
-    out = {"rev": a.rev or "working tree", "goal": W.goal, "names": W.names, "profiles": {}, "packs": {}}
+    ladder = None
+    if a.lands:
+        ladder = dict(LADDERS[a.lands])
+        if a.factor:
+            ladder["Factor"] = [float(x) for x in a.factor.split(",")]
+        if a.more_subs:
+            ladder["Subs"] = [float(x) for x in a.more_subs.split(",")]
+        if not a.more_auras:
+            a.more_auras = ladder.get("Auras", "")
+        if not a.more_seahorse:
+            a.more_seahorse = ladder.get("Seahorse", "")
+    # Shared/Auras may list tiers that Config.Aura.Prices does not sell yet (Aura.More 0): a try-out tier takes the
+    # place after the last one on sale
+    ex["AuraMults"] = list(ex["AuraMults"])[:len(cfg["AuraPrices"])]
+    for pair in [x for x in a.more_auras.split(",") if x]:
+        mult, price = pair.split(":")
+        cfg["AuraPrices"] = list(cfg["AuraPrices"]) + [float(price)]
+        ex["AuraMults"] = list(ex["AuraMults"]) + [float(mult)]
+    for pair in [x for x in a.more_seahorse.split(",") if x]:
+        ox, price = pair.split(":")
+        ex["Seahorse"] = list(ex["Seahorse"]) + [("Extra", float(ox), float(price))]
+    portal = tuple(float(x) for x in a.portal.split(":")) if a.portal else None
+    W = World(cfg, ex, ladder)
+    cfg = W.cfg
+    out = {"rev": a.rev or "working tree", "ladder": ladder, "goal": W.goal, "names": W.names, "profiles": {},
+           "packs": {}}
     for name in PROFILES:
-        out["profiles"][name] = run_profile(W, name, a.hours, travel=a.travel, index=a.index)
+        out["profiles"][name] = run_profile(W, name, a.hours, travel=a.travel, index=a.index, portal=portal)
     for pk in [p for p in a.packs.split(",") if p]:
-        out["packs"][pk] = run_profile(W, "typical", a.hours, pack=pk, travel=a.travel, index=a.index)
+        out["packs"][pk] = run_profile(W, "typical", a.hours, pack=pk, travel=a.travel, index=a.index, portal=portal)
     print(f"Config: {out['rev']}   (median of {SEEDS} runs; OPEN {OPEN / 60:g} min; travel {a.travel:g}"
-          f"{'; Index claimed' if a.index else '; no Index'})")
-    print(f"{'Land':<20}{'Needs':>15}" + "".join(f"{n:>11}" for n in out["profiles"]) +
+          f"{'; Index claimed' if a.index else '; no Index'}{'; lands 11-15: ' + a.lands if a.lands else ''})")
+    print(f"{'Land':<20}{'Needs':>19}" + "".join(f"{n:>11}" for n in out["profiles"]) +
           "".join(f"{p:>11}" for p in out["packs"]))
     for z in range(W.lands):
-        row = f"{W.names[z]:<20}{W.goal[z]:>15,}"
+        row = f"{W.names[z][:19]:<20}{W.goal[z]:>19,}"
         row += "".join(f"{clock(v['lands'][z]):>11}" for v in out["profiles"].values())
         row += "".join(f"{clock(v['lands'][z]):>11}" for v in out["packs"].values())
         print(row)
+    if W.lands > W.under + 1:
+        print("On top of the Underworld (this land's median less the Underworld's median):")
+        for z in range(W.under + 1, W.lands):
+            row = f"{W.names[z][:19]:<20}{'':>19}"
+            for v in list(out["profiles"].values()) + list(out["packs"].values()):
+                t, u = v["lands"][z], v["lands"][W.under]
+                row += f"{('+' + clock(t - u)) if t is not None and u is not None else 'later':>11}"
+            print(row)
     for name, v in out["profiles"].items():
         g = v["gaps"]
         f = lambda x: "-" if x is None else f"{x / 60:.1f}"  # noqa: E731
         print(f"gaps {name:<9} 15-60 min median {f(g['early_median'])} | 1h-Underworld median {f(g['late_median'])}, "
               f"p90 {f(g['late_p90'])}, max {f(g['late_max'])}, >30 min {100 * g['late_over30']:.0f}% | "
               f"after Underworld median {f(g['after_median'])} (minutes)")
+        if W.lands > W.under + 1:
+            print(f"     {'':<9} Underworld-land {W.lands} median {f(g['new_median'])}, p90 {f(g['new_p90'])}, "
+                  f"max {f(g['new_max'])} | after land {W.lands} median {f(g['end_median'])} (minutes)")
     if a.buys:
         b = out["profiles"]["typical"]["buys"]
         order = sorted(b, key=lambda k: (b[k] is None, b[k] or 0))
         for k in order:
             print(f"  {k:<14}{clock(b[k]):>10}")
-        for k in ([f"seahorse {i}" for i in range(2, len(ex['Seahorse']) + 1)] + [f"aura {i}" for i in range(1, 13)]
-                  + [f"pen {i}" for i in range(1, 6)] + [f"sub {i}" for i in range(1, 10)]):
+        for k in ([f"seahorse {i}" for i in range(2, len(ex['Seahorse']) + 1)] + [f"aura {i}" for i in range(1, len(cfg["AuraPrices"]) + 1)]
+                  + [f"pen {i}" for i in range(1, len(ex["Stages"]) + 1)]
+                  + [f"sub {i}" for i in range(1, min(len(cfg["SubPrices"]), W.lands - 1) + 1)]):
             if k not in b:
                 print(f"  {k:<14}{'later':>10}")
     if a.json:

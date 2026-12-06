@@ -1,0 +1,20 @@
+[
+ {
+  "shot": "lobby",
+  "pixels": 3585278,
+  "changed_gt8": 45677,
+  "worst": 168
+ },
+ {
+  "shot": "tanks",
+  "pixels": 3585278,
+  "changed_gt8": 0,
+  "worst": 0
+ },
+ {
+  "shot": "side",
+  "pixels": 3585278,
+  "changed_gt8": 3369,
+  "worst": 255
+ }
+]
