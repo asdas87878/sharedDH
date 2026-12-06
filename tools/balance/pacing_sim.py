@@ -4,6 +4,9 @@ usage:  python tools/balance/pacing_sim.py                       the typical, le
         python tools/balance/pacing_sim.py --rev e6c1a5d4        the same on Config as it was at that commit
         python tools/balance/pacing_sim.py --hours 16 --buys     also every purchase's median time (typical)
         python tools/balance/pacing_sim.py --json out.json       the numbers, for a note
+        python tools/balance/pacing_sim.py --more-auras 15:200e12,18:800e12 --hours 30 --buys
+                                                                 tiers past the last, multiplier:price each (a try-out,
+                                                                 Config and Auras are not changed; docs/design/progression-2.md)
 
 The rules (the variable-tuning proposal's, ~/Documents/RideAFish/Progression Proposal/variable-tuning-proposal.md,
 rebuilt here because its script was not kept; this one reproduces its live numbers, see "Calibration" below):
@@ -139,8 +142,11 @@ class World:
         return M.need_of(self.cfg, f, size, colour) * self.per * self.cfg["VariantIncome"].get(colour, 1)
 
 
-def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, until_land=None, trace=None, index=False):
-    """One run. Returns reached {land: t}, buys [(t, what, price)], and the state at a few marks."""
+def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, until_land=None, trace=None, index=False,
+         portal=None):
+    """One run. Returns reached {land: t}, buys [(t, what, price)], and the state at a few marks.
+    portal: (oxygen, coins, delay): a one-time reward that many seconds after the last land is reached (a try-out of
+    the Underworld's end, docs/design/progression-2.md)."""
     cfg, ex = W.cfg, W.ex
     rng = random.Random(seed)
     sea, auras, stages, subs = ex["Seahorse"], cfg["AuraPrices"], ex["Stages"], cfg["SubPrices"]
@@ -165,7 +171,13 @@ def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, un
     reached, buys = {0: t}, []
     dive = 0.0
     end = hours * 3600
+    portal_paid = portal is None
     while t < end:
+        if not portal_paid and W.lands - 1 in reached and t >= reached[W.lands - 1] + portal[2]:
+            portal_paid = True
+            mx += portal[0]
+            coins += portal[1]
+            buys.append((t, "portal", 0))
         slots = W.earning + int(ex["Slots"]) * stage
         boosted = t < boost_until
         rate = sea[level][1] * (mults[aura - 1] if aura else 1) * W.bonus * (bo if boosted else 1)
@@ -267,9 +279,10 @@ def gaps(buys, start, stop):
     return [b - a for a, b in zip(ts, ts[1:])]
 
 
-def run_profile(W, name, hours, pack=None, seeds=SEEDS, travel=TRAVEL, index=False):
+def run_profile(W, name, hours, pack=None, seeds=SEEDS, travel=TRAVEL, index=False, portal=None):
     train, catch = PROFILES[name]
-    runs = [play(W, train, catch, seed, hours, pack=pack, travel=travel, index=index) for seed in range(1, seeds + 1)]
+    runs = [play(W, train, catch, seed, hours, pack=pack, travel=travel, index=index, portal=portal)
+            for seed in range(1, seeds + 1)]
     lands = [median_or_none([r[z] for r, _ in runs if z in r], seeds) for z in range(W.lands)]
     buy_t = {}
     for _, buys in runs:
@@ -299,14 +312,25 @@ def main():
     ap.add_argument("--json")
     ap.add_argument("--packs", default="Starter,Devourer")
     ap.add_argument("--index", action="store_true", help="also claim every Index reward at once (Config.Index)")
+    ap.add_argument("--more-auras", default="", help="aura tiers after the last, as mult:price,mult:price (a try-out)")
+    ap.add_argument("--more-seahorse", default="", help="seahorse levels after the last, as oxygen:price,... (a try-out)")
+    ap.add_argument("--portal", default="", help="a one-time reward after the Underworld: oxygen:coins:delay seconds")
     a = ap.parse_args()
     cfg, ex = load(a.rev)
+    for pair in [x for x in a.more_auras.split(",") if x]:
+        mult, price = pair.split(":")
+        cfg["AuraPrices"] = list(cfg["AuraPrices"]) + [float(price)]
+        ex["AuraMults"] = list(ex["AuraMults"]) + [float(mult)]
+    for pair in [x for x in a.more_seahorse.split(",") if x]:
+        ox, price = pair.split(":")
+        ex["Seahorse"] = list(ex["Seahorse"]) + [("Extra", float(ox), float(price))]
+    portal = tuple(float(x) for x in a.portal.split(":")) if a.portal else None
     W = World(cfg, ex)
     out = {"rev": a.rev or "working tree", "goal": W.goal, "names": W.names, "profiles": {}, "packs": {}}
     for name in PROFILES:
-        out["profiles"][name] = run_profile(W, name, a.hours, travel=a.travel, index=a.index)
+        out["profiles"][name] = run_profile(W, name, a.hours, travel=a.travel, index=a.index, portal=portal)
     for pk in [p for p in a.packs.split(",") if p]:
-        out["packs"][pk] = run_profile(W, "typical", a.hours, pack=pk, travel=a.travel, index=a.index)
+        out["packs"][pk] = run_profile(W, "typical", a.hours, pack=pk, travel=a.travel, index=a.index, portal=portal)
     print(f"Config: {out['rev']}   (median of {SEEDS} runs; OPEN {OPEN / 60:g} min; travel {a.travel:g}"
           f"{'; Index claimed' if a.index else '; no Index'})")
     print(f"{'Land':<20}{'Needs':>15}" + "".join(f"{n:>11}" for n in out["profiles"]) +
@@ -327,7 +351,7 @@ def main():
         order = sorted(b, key=lambda k: (b[k] is None, b[k] or 0))
         for k in order:
             print(f"  {k:<14}{clock(b[k]):>10}")
-        for k in ([f"seahorse {i}" for i in range(2, len(ex['Seahorse']) + 1)] + [f"aura {i}" for i in range(1, 13)]
+        for k in ([f"seahorse {i}" for i in range(2, len(ex['Seahorse']) + 1)] + [f"aura {i}" for i in range(1, len(cfg["AuraPrices"]) + 1)]
                   + [f"pen {i}" for i in range(1, 6)] + [f"sub {i}" for i in range(1, 10)]):
             if k not in b:
                 print(f"  {k:<14}{'later':>10}")
