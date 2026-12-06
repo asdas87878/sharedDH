@@ -87,6 +87,11 @@ doing this kind of work carry it. Keep it up to date HERE from now on, the way C
   3D sheets in `art/ui/aura_volume` have empty entries in `Auras.Sheets`. Live games use engine pictures, plain
   ribbon beams or omit layers until those IDs are set. See [auras](../../../docs/design/auras.md).
   Offline checks are `tools/auras/aura_test.luau` and `volume_test.luau`. Studio check is `tools/studio/aura_check.py`.
+  **Tiers 13 Hadal and 14 Maelstrom (2026-12-06; NULLROOM a1; OFF):** `Config.Aura.More` 0/1 (read once at start: 1
+  appends `Auras.More` to `Auras.Tiers` and `Config.Aura.MorePrices` to `Prices`; `Auras.All` always has all 14), and
+  `Config.Aura.Look13` / `Look14` 1 or 2 (`AuraVolume.more`: tier 12's shape and size, 1 two-tone with `Auras.More`'s
+  `Accent`, 2 a pattern; read when an aura is put on). Run both aura tests with More 0 and 1. Stills:
+  `tools/studio/aura_more_shots.py`.
 - **Fusing (2026-11-25; NULLROOM u1; not seen in Studio):** three of a kind become one a size bigger. Rules `Shared/Fuse` (plain sums);
   `FuseService` (Action "Fuse", three picks "T"key or "H"key; on the dock near `Dock.Stations.Fuse.Ring`; Ride "Fused"/"FuseDenied");
   the step is `AquariumService.fuse` (checks all, then `RideService.fuseCarried`, then the tank; **never put a wait in it**);

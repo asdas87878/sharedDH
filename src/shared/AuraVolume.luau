@@ -591,8 +591,9 @@ function AuraVolume.spec(at: number, look: number?): Spec
 	return spec
 end
 
--- Tiers 13 and 14 over tier 12's shape: a quicker, stronger beat and a brighter light; 14's gold kept deep (its pieces
--- go half as far toward white: a pale gold is Storm's lemon); then the version. 1 two-tone: the tier's colour, its accent
+-- Tiers 13 and 14 over tier 12's shape: a quicker, stronger beat and a brighter light; their colour kept deep (their
+-- pieces go half as far toward white: a pale gold is Storm's lemon, a pale emerald reads Tide's aqua in the blue water);
+-- then the version. 1 two-tone: the tier's colour, its accent
 -- (Auras.More) on the second serpent, the second ribbon and the crown, a touch of it in the rest; 2 a pattern: 13 its serpents
 -- coiled opposite ways (a double helix), 14 every ribbon whirling one way, longer and faster, to white-hot heads. No piece
 -- is added and none grows: riding, the smaller version (Config.Aura.Smalls) draws them as it draws 12
@@ -609,20 +610,25 @@ function AuraVolume.more(spec: Spec, tier: number, look: number)
 	for _, s in spec.Strands do
 		s.Spin *= 1 + 0.1 * up
 	end
-	if tier >= 14 then
-		for _, l in spec.Layers do
-			l.Color, l.Color2 = l.Color:Lerp(main, 0.5), l.Color2:Lerp(main, 0.5)
-		end
-		for _, s in spec.Strands do
-			s.Color = s.Color:Lerp(main, 0.5)
-		end
+	for _, l in spec.Layers do
+		l.Color, l.Color2 = l.Color:Lerp(main, 0.5), l.Color2:Lerp(main, 0.5)
+	end
+	for _, s in spec.Strands do
+		s.Color = s.Color:Lerp(main, 0.5)
 	end
 	if look == 2 then
 		if tier == 13 then
+			-- (#00E676 alone, paled, reads Tide's aqua over the blue water: its pale parts lean to the chartreuse as in 1)
+			for _, l in spec.Layers do
+				if l.Name ~= "Ring" and l.Name ~= "Arcs" and l.Name ~= "Shock" then
+					l.Color2 = l.Color2:Lerp(accent, 0.35)
+				end
+			end
 			for _, s in spec.Strands do
+				s.Color = s.Color:Lerp(accent, 0.3)
 				if s.Name == "Serpent1" or s.Name == "Serpent2" then
 					s.Turns, s.Beams = 1.8, 4
-					s.Head = main:Lerp(WHITE, 0.95)
+					s.Head = main:Lerp(accent, 0.3) -- (green to its tips: a white head read aqua)
 					s.Spin = if s.Name == "Serpent2" then -math.abs(s.Spin) else math.abs(s.Spin)
 					s.From = if s.Name == "Serpent2" then 0.25 else 0.75
 				end

@@ -4045,9 +4045,10 @@ Config.Aura = {
 	-- game starts, by server and client alike
 	More = 0,
 	MorePrices = { 120000000000000, 400000000000000 } :: { number }, -- $120T, $400T
-	-- which version of each is drawn (Shared/AuraVolume.more), both as big as Leviathan: 1 two-tone (its colour and an
-	-- accent: Hadal emerald and aqua, Maelstrom gold and royal blue); 2 a pattern (Hadal: two serpents coiled opposite
-	-- ways, a double helix; Maelstrom: every ribbon whirls one way, faster, to white-hot heads). Read when an aura is put on
+	-- which version of each is drawn (Shared/AuraVolume.more), both as big as Leviathan (Hugo picks one each): 1 two-tone
+	-- (its colour and an accent: Hadal emerald and chartreuse, Maelstrom deep gold and platinum); 2 a pattern (Hadal:
+	-- two emerald serpents coiled opposite ways, a double helix; Maelstrom: every ribbon whirls one way, faster, to
+	-- white-hot heads). Read when an aura is put on
 	Look13 = 1,
 	Look14 = 1,
 	Near = 30, -- the stall sells within this many studs of its ring (Dock.Stations.Auras), as the sub's stand

@@ -139,7 +139,7 @@ Auras.More = {
 		Main = rgb(0, 230, 118), -- emerald #00E676
 		Second = rgb(102, 240, 173),
 		Accent = rgb(140, 255, 0), -- chartreuse, the trench's glow (aqua was Tide's: AuraVolume.AccentGap)
-		Blurb = "emerald serpents in a double coil",
+		Blurb = "a deep green glow wells up from below", -- (progression-2)
 	},
 	{
 		Id = 14,
@@ -148,7 +148,7 @@ Auras.More = {
 		Main = rgb(255, 196, 0), -- gold #FFC400
 		Second = rgb(255, 220, 102),
 		Accent = rgb(235, 245, 255), -- platinum, a white (a blue was Abyss's and is lost in the water)
-		Blurb = "a golden whirl that never stops",
+		Blurb = "a whirlpool of light turns round you", -- (progression-2)
 	},
 } :: { Tier }
 

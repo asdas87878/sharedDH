@@ -269,6 +269,23 @@ for _, look in { 1, 2 } do
 	end
 end
 ok("Maelstrom's gold stays deep, not Storm's pale lemon", deep)
+-- (Hadal's double helix: its serpents emerald to their tips, a white head read Tide's aqua in the blue water)
+local green = true
+for _, st in V.spec(13, 2).Strands do
+	for _, col in { st.Color, st.Head } do
+		local h, sat = hsv(col)
+		green = green and h >= 125 and h <= 160 and sat >= 0.4 -- (emerald 151 to chartreuse-green; Tide is 184)
+	end
+end
+local leans = true
+for _, l in V.spec(13, 2).Layers do
+	local h = hsv(l.Color2)
+	leans = leans and h <= 151
+end
+ok(
+	"Hadal 2's ribbons and serpents stay green (head and foot), its glow leaning to chartreuse, not aqua",
+	green and leans
+)
 
 print("When it shows")
 -- walk: a speed a step, at so many steps a second (another player's place moves in jumps: hz of them)
