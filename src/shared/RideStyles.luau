@@ -93,7 +93,7 @@ local MEMBERS: { [string]: { string } } = {
 		"VoidWhale",
 		"KelpWyrm",
 	},
-	Glider = { "Stingray", "MantaRay", "ElectricRay", "CinderRay", "GraveRay", "Totality" },
+	Glider = { "Stingray", "MantaRay", "ElectricRay", "CinderRay", "GraveRay", "Totality", "HeartbeatRay" },
 	Paddler = { "SeaTurtle", "Archelon", "GraveTurtle", "Ringbearer", "Elasmosaurus", "Kronosaurus", "Liopleurodon" },
 	Jetter = { "Octopus", "Kraken", "GiantSquid", "Cuttlefish", "AuroraJelly" },
 	Bobber = { "Pufferfish", "Seahorse", "Anglerfish", "InfernalAngler", "SkullAngler", "AbyssalWatcher" },

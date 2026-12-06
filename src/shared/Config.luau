@@ -3111,6 +3111,8 @@ Config.Fail = {
 		Elasmosaurus = "Roll", Swordfish = "Roll", LeopardShark = "Roll", WhaleShark = "Roll",
 		-- rays
 		MantaRay = "Flip", ElectricRay = "Flip", GraveRay = "Flip", CinderRay = "Flip", Totality = "Flip",
+		-- the new fish (docs/design/new-fish-struggles.md)
+		HeartbeatRay = "Flip",
 		-- shells
 		Archelon = "Shell", GraveTurtle = "Shell", Ringbearer = "Shell",
 		-- serpents
@@ -4748,7 +4750,7 @@ function Config.requiredOf(fish: FishType, sizeTier: string?, variant: string?, 
 		* (Config.RarityOxygen[fish.Tier] or 1)
 		* (Config.SizeOxygen[sizeTier or "Normal"] or 1)
 		* (Config.VariantOxygen[variant or ""] or 1)
-		* (Config.LandFactor[fish.Home] or 1)
+		* (Config.LandFactor[(Config.FishById[fish.Id] or fish).Home] or 1) -- (the kind's own land: not a stand-in's, FishService)
 	if next(Config.SpecialOxygen) ~= nil then
 		for _, id in string.split(special or fish.Archetype, ",") do
 			local times = Config.SpecialOxygen[id]
