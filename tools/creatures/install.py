@@ -47,7 +47,7 @@ if not folder then
 end
 local report = {}
 for _, row in __ROWS__ do
-	local id, assetId = row[1], row[2]
+	local id, assetId, clear = row[1], row[2], row[3] or {}
 	local ok, err = pcall(function()
 		local source = workspace:FindFirstChild(id .. "Import")
 		if not source then
@@ -75,6 +75,9 @@ for _, row in __ROWS__ do
 			p.CanCollide = false
 			p.Color = Color3.new(1, 1, 1)
 			p.Material = Enum.Material.SmoothPlastic
+			-- see-through glass (the export's clearParts, e.g. the Veilwyrm): kept on the template; the game's fades use
+			-- LocalTransparencyModifier, so this stays
+			p.Transparency = clear[p.Name] or 0
 			p.Parent = model
 		end
 		-- half round about the middle, and squared up (the insert can leave a degree of turn on it)
@@ -202,6 +205,15 @@ def local(studio, ids):
     sys.exit(1 if failed else 0)
 
 
+def clear_of(i):
+    """the export's see-through parts (mesh.json clearParts) as a Luau table body: ["Name"] = transparency, ..."""
+    import glob
+
+    found = glob.glob(os.path.join(ROOT, "art", "creatures", i, "game", "*.mesh.json"))
+    clear = json.load(open(found[0], encoding="utf-8")).get("clearParts") or {} if found else {}
+    return ", ".join('["%s"] = %g' % (k, v) for k, v in clear.items())
+
+
 if __name__ == "__main__":
     studio = sys.argv[1]
     if "--local" in sys.argv:
@@ -212,7 +224,7 @@ if __name__ == "__main__":
     failed = 0
     for n in range(0, len(ids), 12):
         batch = ids[n : n + 12]
-        rows = ", ".join('{ "%s", %d }' % (i, int(assets[i])) for i in batch)
+        rows = ", ".join('{ "%s", %d, { %s } }' % (i, int(assets[i]), clear_of(i)) for i in batch)
         path = os.path.join(tempfile.gettempdir(), "install_creatures.luau")
         open(path, "w", encoding="utf-8").write(LUAU.replace("__ROWS__", "{ " + rows + " }"))
         if studio == "runner":

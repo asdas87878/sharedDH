@@ -12,6 +12,7 @@ FishIcons.Pages = {
 	"rbxassetid://138492185931923",
 	"rbxassetid://100228983942661",
 	"rbxassetid://125595167321974",
+	"rbxassetid://77656537039000", -- page 4: the second dive's 36 (lands 11-15), tools/ui/fish_icons/cut_second_dive.py
 }
 FishIcons.Studio = FishIcons.Pages -- (no local copies: they are uploaded)
 FishIcons.Outlined = true
@@ -96,6 +97,44 @@ FishIcons.Icons = {
 	WraithEel = { Page = 3, X = 514, Y = 31, W = 162, H = 107, Bust = false },
 	Xiphactinus = { Page = 3, X = 684, Y = 25, W = 162, H = 120, Bust = false },
 	YellowTang = { Page = 3, X = 854, Y = 13, W = 162, H = 144, Bust = false },
+	-- page 4: the second dive (NULLROOM m2, 2026-12-06): the partner's own renders (docs/attachments/voxel-trial<fish>.jpg),
+	-- the outline drawn in by tools/ui/fish_icons/cut_second_dive.py; shown only while Config.SecondDive.On puts them in the game
+	GutLamprey = { Page = 4, X = 4, Y = 44, W = 162, H = 81, Bust = true },
+	Hallucigenia = { Page = 4, X = 174, Y = 35, W = 162, H = 99, Bust = false },
+	GulletChimaera = { Page = 4, X = 344, Y = 31, W = 162, H = 107, Bust = true },
+	HeartbeatRay = { Page = 4, X = 514, Y = 51, W = 162, H = 67, Bust = false },
+	GreatSwallower = { Page = 4, X = 684, Y = 42, W = 162, H = 86, Bust = false },
+	Veilwyrm = { Page = 4, X = 854, Y = 41, W = 162, H = 88, Bust = false },
+	Deepwhale = { Page = 4, X = 4, Y = 212, W = 162, H = 85, Bust = false },
+	StarMinnow = { Page = 4, X = 174, Y = 210, W = 162, H = 90, Bust = false },
+	MeteorCrab = { Page = 4, X = 344, Y = 202, W = 162, H = 106, Bust = false },
+	NebulaOrthocone = { Page = 4, X = 514, Y = 204, W = 162, H = 101, Bust = true },
+	EclipseManta = { Page = 4, X = 684, Y = 221, W = 162, H = 67, Bust = false },
+	CometOarfish = { Page = 4, X = 854, Y = 209, W = 162, H = 91, Bust = false },
+	ConstellationPlesiosaur = { Page = 4, X = 4, Y = 386, W = 162, H = 77, Bust = true },
+	RuneWhale = { Page = 4, X = 174, Y = 371, W = 162, H = 107, Bust = true },
+	Tidemare = { Page = 4, X = 346, Y = 344, W = 157, H = 162, Bust = false },
+	PixelFish = { Page = 4, X = 514, Y = 374, W = 162, H = 101, Bust = true },
+	WireShark = { Page = 4, X = 684, Y = 376, W = 162, H = 98, Bust = false },
+	LoadingEel = { Page = 4, X = 854, Y = 378, W = 162, H = 94, Bust = true },
+	BufferingRay = { Page = 4, X = 4, Y = 562, W = 162, H = 65, Bust = false },
+	ErrorAngler = { Page = 4, X = 174, Y = 546, W = 162, H = 98, Bust = false },
+	WireSerpent = { Page = 4, X = 344, Y = 545, W = 162, H = 100, Bust = true },
+	GlitchMegalodon = { Page = 4, X = 514, Y = 541, W = 162, H = 107, Bust = false },
+	GlitchMosasaur = { Page = 4, X = 684, Y = 554, W = 162, H = 81, Bust = true },
+	MissingWhale = { Page = 4, X = 854, Y = 545, W = 162, H = 99, Bust = true },
+	WindupMinnow = { Page = 4, X = 4, Y = 716, W = 162, H = 97, Bust = false },
+	BrassHorseshoeCrab = { Page = 4, X = 174, Y = 711, W = 162, H = 107, Bust = true },
+	ShearjawEdestus = { Page = 4, X = 344, Y = 724, W = 162, H = 82, Bust = false },
+	MainspringNautilus = { Page = 4, X = 514, Y = 699, W = 162, H = 131, Bust = false },
+	FurnaceLeedsichthys = { Page = 4, X = 684, Y = 719, W = 162, H = 92, Bust = false },
+	Maelstrom = { Page = 4, X = 854, Y = 706, W = 162, H = 118, Bust = false },
+	GoldFlakeFish = { Page = 4, X = 4, Y = 890, W = 162, H = 90, Bust = false },
+	IngotCowfish = { Page = 4, X = 174, Y = 891, W = 162, H = 88, Bust = false },
+	SolarThresher = { Page = 4, X = 344, Y = 887, W = 162, H = 95, Bust = false },
+	SunMola = { Page = 4, X = 537, Y = 854, W = 116, H = 162, Bust = false },
+	MoltenDunkleosteus = { Page = 4, X = 684, Y = 885, W = 162, H = 100, Bust = true },
+	Ruinback = { Page = 4, X = 854, Y = 885, W = 162, H = 100, Bust = false },
 } :: { [string]: Icon }
 
 return FishIcons

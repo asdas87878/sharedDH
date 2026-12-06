@@ -1,0 +1,100 @@
+-- The second dive's 36 kinds, checked offline (NULLROOM m2, 2026-12-06): each is in Config.Fish in its land with its
+-- rarity, has its own FishStats row (speed, archetypes) and OxygenBase, breaks props only as a Tank or Breaker, has an
+-- icon in UI.FishIcons, is in the Index with Config.SecondDive.On 1 and nowhere (Reach -1, out of the Index) with it 0.
+-- Prints each land's kinds with what a Normal plain one needs, its sale and its speed, beside the Underworld's.
+-- usage: rojo build -o $TMPDIR/place.rbxl && lune run tools/creatures/second_dive_fish_check.luau $TMPDIR/place.rbxl
+local process = require("@lune/process")
+local Harness = require("../index/harness")
+
+local LANDS = {
+	[11] = { GutLamprey = "Rare", Hallucigenia = "Epic", GulletChimaera = "Legendary", HeartbeatRay = "Legendary", GreatSwallower = "Mythic", Veilwyrm = "Mythic", Deepwhale = "Mythic" },
+	[12] = { StarMinnow = "Rare", MeteorCrab = "Epic", NebulaOrthocone = "Legendary", EclipseManta = "Legendary", CometOarfish = "Mythic", ConstellationPlesiosaur = "Mythic", RuneWhale = "Mythic", Tidemare = "Mythic" },
+	[13] = { PixelFish = "Rare", WireShark = "Epic", LoadingEel = "Epic", BufferingRay = "Legendary", ErrorAngler = "Legendary", WireSerpent = "Legendary", GlitchMegalodon = "Legendary", GlitchMosasaur = "Legendary", MissingWhale = "Mythic" },
+	[14] = { WindupMinnow = "Rare", BrassHorseshoeCrab = "Epic", ShearjawEdestus = "Legendary", MainspringNautilus = "Legendary", FurnaceLeedsichthys = "Mythic", Maelstrom = "Mythic" },
+	[15] = { GoldFlakeFish = "Rare", IngotCowfish = "Epic", SolarThresher = "Legendary", SunMola = "Mythic", MoltenDunkleosteus = "Mythic", Ruinback = "Mythic" },
+}
+
+local function load(on: number)
+	local world = Harness.open(process.args[1] or "place.rbxl")
+	world.services.RunService = {
+		IsStudio = function()
+			return false
+		end,
+	}
+	local module = world.find("ReplicatedStorage.Shared.Config")
+	local source = module.Source
+	local before = "Config.SecondDive = {\n\tOn = 0,"
+	local at = string.find(source, before, 1, true)
+	assert(at, "Config.SecondDive's On line moved: update this check")
+	module.Source = string.sub(source, 1, at - 1) .. `Config.SecondDive = \{\n\tOn = {on},` .. string.sub(source, at + #before)
+	return world, world.require(module), world.require(world.find("StarterPlayer.StarterPlayerScripts.Client.UI.FishIcons"))
+end
+
+local ok, done = Harness.tally()
+
+-- switch off: none of the 36 anywhere
+do
+	local _, Config = load(0)
+	local seen, out = 0, true
+	for _, kinds in LANDS do
+		for id in kinds do
+			local fish = Config.FishById[id]
+			seen += if fish then 1 else 0
+			out = out and fish ~= nil and fish.Reach < 0 and not Config.inIndex(fish)
+		end
+	end
+	ok("off: all 36 are known kinds", seen == 36, seen)
+	ok("off: every one is kept out of the herd and the Index", out)
+	ok("off: the Index still has ten lands", Config.indexLands() == 10, Config.indexLands())
+end
+
+-- switch on
+local world, Config, FishIcons = load(1)
+local count = 0
+for land = 11, 15 do
+	local kinds = LANDS[land]
+	local ids = {}
+	for id in kinds do
+		table.insert(ids, id)
+	end
+	table.sort(ids, function(a, b)
+		return Config.requiredOf(Config.FishById[a], "Normal", "") < Config.requiredOf(Config.FishById[b], "Normal", "")
+	end)
+	print(`land {land}:`)
+	for _, id in ids do
+		count += 1
+		local fish = Config.FishById[id]
+		local stat = Config.FishStats[id]
+		ok(`{id}: lives in land {land}`, fish.Home == land, fish.Home)
+		ok(`{id}: is {kinds[id]}`, fish.Tier == kinds[id], fish.Tier)
+		ok(`{id}: swims (Reach 0 or more) and is in the Index`, fish.Reach >= 0 and Config.inIndex(fish) and Config.inIndexSet(fish))
+		ok(`{id}: has its own speed`, stat ~= nil and type(stat.Speed) == "number")
+		ok(`{id}: has its own Oxygen base`, type(Config.OxygenBase[id]) == "number")
+		local tough = string.find(fish.Archetype, "Tank") ~= nil or string.find(fish.Archetype, "Breaker") ~= nil
+		ok(`{id}: breaks props only as a Tank or Breaker`, Config.breaks(fish) == tough, fish.Archetype)
+		ok(`{id}: no new Predator`, string.find(fish.Archetype, "Predator") == nil)
+		ok(`{id}: has an icon`, FishIcons.Icons[id] ~= nil and FishIcons.Icons[id].Page == 4)
+		local need = Config.requiredOf(fish, "Normal", "")
+		print(
+			string.format(
+				"  %-24s %-9s need %7.2fB  sale %10s  income %8s/s  speed %5.1f  %s",
+				id,
+				fish.Tier,
+				need / 1e9,
+				tostring(Config.sellOf(fish, "Normal", "")),
+				tostring(Config.incomeOf(fish, "Normal", "")),
+				Config.speedOf(fish, ""),
+				fish.Archetype
+			)
+		)
+	end
+	ok(`land {land}: the Index's set is these {#ids}`, #Config.indexSet(land) == #ids, #Config.indexSet(land))
+end
+ok("36 kinds checked", count == 36, count)
+ok("on: the Index has fifteen lands", Config.indexLands() == 15, Config.indexLands())
+print("the Underworld (land 10), for comparison:")
+for _, fish in Config.indexKinds(10) do
+	print(string.format("  %-24s %-9s need %7.2fB  speed %5.1f", fish.Id, fish.Tier, Config.requiredOf(fish, "Normal", "") / 1e9, Config.speedOf(fish, "")))
+end
+ok("no warnings", #world.warnings == 0, table.concat(world.warnings, " | "))
+done()

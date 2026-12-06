@@ -187,5 +187,68 @@
   "bytes": 481688,
   "operation": "bbda80a0-e84f-4b6f-aa9e-42f31236690e",
   "creator": "8607502680"
+ },
+ "MainspringNautilus": {
+  "asset": 120936053666013,
+  "at": "2026-12-06 21:22:48",
+  "bytes": 488092,
+  "operation": "74519dbc-2462-40dc-9dad-a1d2b3b8b285",
+  "creator": "8607502680"
+ },
+ "FurnaceLeedsichthys": {
+  "asset": 87884326992971,
+  "at": "2026-12-06 21:22:59",
+  "bytes": 500784,
+  "operation": "5e79bf04-f6e0-485c-9399-683d4fd47438",
+  "creator": "8607502680"
+ },
+ "Maelstrom": {
+  "asset": 120944044794159,
+  "at": "2026-12-06 21:23:09",
+  "bytes": 357628,
+  "operation": "274b602b-9482-4154-b4c2-faab9ae8d7a7",
+  "creator": "8607502680"
+ },
+ "GoldFlakeFish": {
+  "asset": 106367433030624,
+  "at": "2026-12-06 21:23:16",
+  "bytes": 426808,
+  "operation": "5d4f4707-b2c7-4143-9931-683a202b86b0",
+  "creator": "8607502680"
+ },
+ "IngotCowfish": {
+  "asset": 128080064723210,
+  "at": "2026-12-06 21:23:27",
+  "bytes": 246536,
+  "operation": "9ce3eadd-c11e-4423-a9dd-8a04685c65d4",
+  "creator": "8607502680"
+ },
+ "SolarThresher": {
+  "asset": 130196001880632,
+  "at": "2026-12-06 21:23:38",
+  "bytes": 380948,
+  "operation": "60113e6c-0c8e-4287-9b86-b138a994f087",
+  "creator": "8607502680"
+ },
+ "SunMola": {
+  "asset": 124961073345126,
+  "at": "2026-12-06 21:23:48",
+  "bytes": 409448,
+  "operation": "6b1a3ff1-242d-438a-8ab5-284ae9ff68e1",
+  "creator": "8607502680"
+ },
+ "MoltenDunkleosteus": {
+  "asset": 79371380461513,
+  "at": "2026-12-06 21:24:04",
+  "bytes": 386616,
+  "operation": "e5a08c7d-692d-4440-a8e2-4b23cfcde12e",
+  "creator": "8607502680"
+ },
+ "Ruinback": {
+  "asset": 82663563654754,
+  "at": "2026-12-06 21:24:28",
+  "bytes": 735264,
+  "operation": "34c7646e-99df-4b2d-807e-8205c7aa6a32",
+  "creator": "8607502680"
  }
 }

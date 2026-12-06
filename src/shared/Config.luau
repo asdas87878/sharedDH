@@ -138,9 +138,8 @@ Config.BaseScale = {
 	BrimstoneEel = 1.7, CinderRay = 2, HellfinShark = 1.8, InfernalAngler = 1.7, AbyssalWatcher = 1.9, Hellmaw = 1.9, Ringbearer = 1.6, Totality = 1.7, TheDevourer = 2.1,
 	-- lands 11-15, the second dive (NULLROOM m2, 2026-12-06; off with Config.SecondDive.On): the 36 new kinds were built
 	-- at their full size (the user: "ur scale is far too small. with all. make sure its larger": 50 to 115 studs), so
-	-- they are 1 and not listed, except the longest few, brought under about 100 studs so a Huge or Colossal one still fits
-	-- land 11: Inside the Beast
-	HeartbeatRay = 1,
+	-- they are 1 and not listed (64 to 113 studs long, beside the Underworld's 51 to 95). Config.SizeLimit caps a Huge
+	-- or Colossal one. Their size by eye is still Hugo's call.
 } :: { [string]: number }
 
 export type FishStat = {
@@ -252,8 +251,49 @@ Config.FishStats = {
 	-- lands 11-15, the second dive (NULLROOM m2, 2026-12-06; Claude's numbers, a DRAFT for Hugo; off with
 	-- Config.SecondDive.On): the 36 new kinds, by hand like the rest, round their land's pace (Config.LandPace). No new
 	-- Predator (the ten are the lands 1-10 cap); rays glide (Leaper), the slow armoured ones are Tanks, the colossi Breakers.
+	-- Each kind's mesh is far over Props.GiantVolume (they were built at full size), so every kind that is not a Tank or a
+	-- Breaker says Breaks = false: only those six break props, as in lands 1-10.
 	-- land 11: Inside the Beast
-	HeartbeatRay = { Speed = 112, Archetype = "Leaper" }, -- Legendary: a manta that is a heart: a glider, like the other rays
+	GutLamprey = { Speed = 108, Archetype = "", Breaks = false }, -- Rare: a lamprey: a wriggler, a little under the land's pace
+	Hallucigenia = { Speed = 98, Archetype = "", Breaks = false }, -- Epic: fourteen legs paddling: the slowest thing in the Beast
+	GulletChimaera = { Speed = 118, Archetype = "", Breaks = false }, -- Legendary: a ghost shark on its wings
+	HeartbeatRay = { Speed = 112, Archetype = "Leaper", Breaks = false }, -- Legendary: a manta that is a heart: a glider, like the other rays
+	GreatSwallower = { Speed = 124, Archetype = "", Breaks = false }, -- Mythic: all mouth, and quick to close on you
+	Veilwyrm = { Speed = 128, Archetype = "", Breaks = false }, -- Mythic: a glass wyrm: the Beast's fastest, by its number only
+	Deepwhale = { Speed = 106, Archetype = "Breaker" }, -- Mythic: huge and imposing: it goes through things
+	-- land 12: Starfall Trench
+	StarMinnow = { Speed = 120, Archetype = "Fast", Breaks = false }, -- Rare: a shooting star of a minnow
+	MeteorCrab = { Speed = 96, Archetype = "Tank" }, -- Epic: a crab in a boulder: slow, and it lasts
+	NebulaOrthocone = { Speed = 114, Archetype = "", Breaks = false }, -- Legendary: a straight shell, jetting
+	EclipseManta = { Speed = 116, Archetype = "Leaper", Breaks = false }, -- Legendary: a black disc: a glider, like the other rays
+	CometOarfish = { Speed = 132, Archetype = "Fast", Breaks = false }, -- Mythic: a comet: the Trench's fastest
+	ConstellationPlesiosaur = { Speed = 120, Archetype = "", Breaks = false }, -- Mythic: four paddles, a steady pull
+	RuneWhale = { Speed = 110, Archetype = "", Breaks = false }, -- Mythic: a whale written in light: unhurried
+	Tidemare = { Speed = 126, Archetype = "", Breaks = false }, -- Mythic: a horse of the sea at a gallop
+	-- land 13: Glitch Sea
+	PixelFish = { Speed = 112, Archetype = "", Breaks = false }, -- Rare: the Glitch Sea's plain first fish
+	WireShark = { Speed = 122, Archetype = "", Breaks = false }, -- Epic: the card's Wireframe Shark (a restyled Hellfin): quick, and no eater (the ten Predators are lands 1-10's)
+	LoadingEel = { Speed = 104, Archetype = "", Breaks = false }, -- Epic: still loading: slow, by its number
+	BufferingRay = { Speed = 108, Archetype = "Leaper", Breaks = false }, -- Legendary: a ray, still buffering: a glider
+	ErrorAngler = { Speed = 102, Archetype = "", Breaks = false }, -- Legendary: an angler, still: a plain Legendary
+	WireSerpent = { Speed = 124, Archetype = "", Breaks = false }, -- Legendary: a restyled Ember Serpent in wire
+	GlitchMegalodon = { Speed = 120, Archetype = "", Breaks = false }, -- Legendary: the Missing Megalodon (a restyled Megalodon)
+	GlitchMosasaur = { Speed = 122, Archetype = "", Breaks = false }, -- Legendary: the Missing Mosasaur (a restyled Mosasaurus)
+	MissingWhale = { Speed = 114, Archetype = "", Breaks = false }, -- Mythic: a whale that has not loaded
+	-- land 14: Clockwork Deep
+	WindupMinnow = { Speed = 118, Archetype = "Fast", Breaks = false }, -- Rare: wound up tight: a quick little toy
+	BrassHorseshoeCrab = { Speed = 98, Archetype = "Tank" }, -- Epic: a brass clock on legs: slow, and it lasts
+	ShearjawEdestus = { Speed = 124, Archetype = "", Breaks = false }, -- Legendary: a shark with shears for jaws
+	MainspringNautilus = { Speed = 110, Archetype = "", Breaks = false }, -- Legendary: a coiled spring, jetting
+	FurnaceLeedsichthys = { Speed = 106, Archetype = "Tank" }, -- Mythic: a boiler of a filter-feeder: slow, and it lasts
+	Maelstrom = { Speed = 130, Archetype = "", Breaks = false }, -- Mythic: a whirlpool serpent: the Deep's fastest (its uncoil with speed is not built: see FishStats' note in Handoff)
+	-- land 15: The Golden Core
+	GoldFlakeFish = { Speed = 116, Archetype = "", Breaks = false }, -- Rare: the Core's plain first fish
+	IngotCowfish = { Speed = 100, Archetype = "Tank" }, -- Epic: a bar of gold: slow, and it lasts
+	SolarThresher = { Speed = 126, Archetype = "", Breaks = false }, -- Legendary: a thresher with a blade of sunlight
+	SunMola = { Speed = 108, Archetype = "", Breaks = false }, -- Mythic: the sun as a sunfish: slow and grand
+	MoltenDunkleosteus = { Speed = 118, Archetype = "", Breaks = false }, -- Mythic: armour with gold in its seams
+	Ruinback = { Speed = 112, Archetype = "Breaker" }, -- Mythic: a city on a dragon's back: the last land's colossus goes through things
 } :: { [string]: FishStat }
 
 ----------------------------------------------------------------------------------------------------------------------
@@ -768,7 +808,46 @@ Config.OxygenBase = {
 	-- level, and Config.LandFactor (in Config.requiredOf, by the kind's Home) makes each land need more. The Legendaries
 	-- centre on 310M, the Hellfin Shark's, so a land's usual fish needs b1's number (progression-2, "Lands 11-15")
 	-- land 11 (Inside the Beast)
+	GutLamprey = 260000000, -- Rare
+	Hallucigenia = 280000000, -- Epic
 	HeartbeatRay = 300000000, -- Legendary
+	GulletChimaera = 320000000, -- Legendary
+	Veilwyrm = 360000000, -- Mythic
+	GreatSwallower = 380000000, -- Mythic
+	Deepwhale = 390000000, -- Mythic
+	-- land 12 (Starfall Trench)
+	StarMinnow = 250000000, -- Rare
+	MeteorCrab = 290000000, -- Epic
+	NebulaOrthocone = 310000000, -- Legendary
+	EclipseManta = 320000000, -- Legendary
+	RuneWhale = 350000000, -- Mythic
+	ConstellationPlesiosaur = 360000000, -- Mythic
+	CometOarfish = 370000000, -- Mythic
+	Tidemare = 380000000, -- Mythic
+	-- land 13 (Glitch Sea)
+	PixelFish = 240000000, -- Rare
+	WireShark = 270000000, -- Epic
+	LoadingEel = 290000000, -- Epic
+	BufferingRay = 300000000, -- Legendary
+	ErrorAngler = 310000000, -- Legendary
+	GlitchMosasaur = 315000000, -- Legendary
+	WireSerpent = 320000000, -- Legendary
+	GlitchMegalodon = 330000000, -- Legendary
+	MissingWhale = 380000000, -- Mythic
+	-- land 14 (Clockwork Deep)
+	WindupMinnow = 250000000, -- Rare
+	BrassHorseshoeCrab = 290000000, -- Epic
+	MainspringNautilus = 300000000, -- Legendary
+	ShearjawEdestus = 320000000, -- Legendary
+	FurnaceLeedsichthys = 370000000, -- Mythic
+	Maelstrom = 390000000, -- Mythic
+	-- land 15 (The Golden Core)
+	GoldFlakeFish = 260000000, -- Rare
+	IngotCowfish = 300000000, -- Epic
+	SolarThresher = 310000000, -- Legendary
+	SunMola = 360000000, -- Mythic
+	MoltenDunkleosteus = 380000000, -- Mythic
+	Ruinback = 390000000, -- Mythic
 } :: { [string]: number }
 
 -- Times the base, by the fish's rarity (the old RarityDrain's numbers: gentle at the bottom, steep toward the top)
@@ -2717,6 +2796,17 @@ Config.FishPace = {
 	GraveTurtle = "Plod", WraithEel = "Dart", HalfboneMegalodon = "Hunt",
 	-- land 10
 	InfernalAngler = "Plod", BrimstoneEel = "Dart", Hellmaw = "Zoom", Ringbearer = "Plod", HellfinShark = "Hunt", TheDevourer = "Hunt",
+	-- lands 11-15, the second dive (NULLROOM m2; off with Config.SecondDive.On)
+	-- land 11
+	GutLamprey = "Dart", Hallucigenia = "Plod", GulletChimaera = "Hunt", Veilwyrm = "Zoom", Deepwhale = "Plod",
+	-- land 12
+	StarMinnow = "Dart", MeteorCrab = "Plod", CometOarfish = "Zoom", RuneWhale = "Plod", Tidemare = "Zoom",
+	-- land 13
+	PixelFish = "Dart", WireShark = "Hunt", LoadingEel = "Plod", ErrorAngler = "Plod", WireSerpent = "Zoom", GlitchMegalodon = "Hunt", GlitchMosasaur = "Hunt", MissingWhale = "Plod",
+	-- land 14
+	WindupMinnow = "Dart", BrassHorseshoeCrab = "Plod", MainspringNautilus = "Dart", ShearjawEdestus = "Hunt", FurnaceLeedsichthys = "Plod", Maelstrom = "Zoom",
+	-- land 15
+	GoldFlakeFish = "Dart", IngotCowfish = "Plod", SolarThresher = "Zoom", SunMola = "Plod", MoltenDunkleosteus = "Hunt", Ruinback = "Plod",
 } :: { [string]: string }
 
 ----------------------------------------------------------------------------------------------------------------------
