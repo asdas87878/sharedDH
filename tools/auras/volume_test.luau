@@ -24,7 +24,10 @@ for tier = 1, 12 do
 end
 
 print("The ladder")
-ok("twelve tiers, twelve lines of what each adds", #Auras.Tiers == 12 and #V.Adds == 12)
+ok(
+	"twelve tiers, twelve lines of what each adds (and 13, 14 with Config.Aura.More)",
+	#Auras.Tiers == (if Config.Aura.More ~= 0 then 14 else 12) and #V.Adds == 12
+)
 local taller, wider, more, stronger, kept, adds = true, true, true, true, true, true
 for tier = 2, 12 do
 	local a, b = specs[tier - 1], specs[tier]
@@ -143,6 +146,129 @@ for place = 1, 30 do
 	total += V.draws(specs[12], V.detail(10, place, false, false, c))
 end
 ok("31 players all in tier 12, side by side: under 340 draw calls", total < 340, total)
+
+print("Tiers 13 and 14 (Config.Aura.More, Look13, Look14)")
+ok("off: the stall still sells twelve", Config.Aura.More ~= 0 or #Auras.Tiers == 12)
+ok(
+	"all fourteen can be drawn, Hadal and Maelstrom",
+	#Auras.All == 14 and Auras.All[13].Name == "Hadal" and Auras.All[14].Name == "Maelstrom"
+)
+local cs = table.clone(Config.Aura)
+cs.Small = 1
+local function names(spec: any): string
+	local n = {}
+	for _, l in spec.Layers do
+		table.insert(n, l.Name)
+	end
+	for _, s in spec.Strands do
+		table.insert(n, s.Name)
+	end
+	table.sort(n)
+	return table.concat(n, ",")
+end
+local same, pieces, cheap, beats, halfTurn, looks = true, true, true, true, true, true
+local seat, fish = Vector3.new(0, 2, 0), Vector3.new(6, 5, 14)
+local r12 = V.ride(specs[12], fish, seat, nil, cs)
+local f12 = V.foot(specs[12], cs)
+for tier = 13, 14 do
+	for look = 1, 2 do
+		local s = V.spec(tier, look)
+		local r, f = V.ride(s, fish, seat, nil, cs), V.foot(s, cs)
+		same = same
+			and s.Radius == specs[12].Radius
+			and s.Height == specs[12].Height
+			and r.X == r12.X
+			and r.Z == r12.Z
+			and r.Height == r12.Height
+			and r.Grow == r12.Grow
+			and f.X == f12.X
+			and f.Height == f12.Height
+			and V.strong(s, r, cs) == V.strong(specs[12], r12, cs)
+		pieces = pieces and names(s) == names(specs[12])
+		cheap = cheap and V.draws(s, 3) <= V.draws(specs[12], 3) + 4 and V.alive(s, 3) <= 125
+		beats = beats
+			and s.Pulse.Every < specs[12].Pulse.Every
+			and s.Pulse.Strength > specs[12].Pulse.Strength
+			and V.draws(s, 3) >= V.draws(specs[12], 3)
+		for _, st in s.Strands do
+			halfTurn = halfTurn and st.Turns / st.Beams <= 0.5 + 1e-9
+		end
+		local other = V.spec(tier, 3 - look)
+		looks = looks and names(other) == names(s)
+	end
+	local a, b = V.spec(tier, 1), V.spec(tier, 2)
+	local accent = Auras.All[tier].Accent
+	local twoTone = false
+	for _, st in a.Strands do
+		twoTone = twoTone or (st.Name == "Serpent2" and st.Color == accent)
+	end
+	looks = looks and twoTone and V.draws(b, 3) >= V.draws(a, 3)
+	ok(
+		`tier {tier}: by default the version Config.Aura.Look{tier} says`,
+		V.spec(tier).Pulse.Every == V.spec(tier, (Config.Aura :: any)["Look" .. tier]).Pulse.Every
+	)
+end
+ok("as big as Leviathan, on foot and riding (Hugo: small and less apparent)", same)
+ok("the same pieces as Leviathan, none added (riding draws them as it draws 12)", pieces)
+ok("at most 4 draw calls more than Leviathan, and no more than 125 particles", cheap)
+ok("a quicker, stronger beat than Leviathan's", beats)
+ok("version 1 two-tone (a serpent in the accent), version 2 a pattern", looks)
+ok("every ribbon's Beam is half a turn at most", halfTurn)
+ok(
+	"14 beats 13 in either version",
+	V.spec(14, 1).Pulse.Every < V.spec(13, 2).Pulse.Every
+		and V.spec(14, 2).Pulse.Strength > V.spec(13, 1).Pulse.Strength
+)
+local helix = V.spec(13, 2)
+local s1, s2
+for _, st in helix.Strands do
+	s1 = if st.Name == "Serpent1" then st else s1
+	s2 = if st.Name == "Serpent2" then st else s2
+end
+ok("Hadal 2: its serpents coil opposite ways", s1 and s2 and s1.Spin > 0 and s2.Spin < 0)
+local whirl, oneWay = V.spec(14, 2), true
+for _, st in whirl.Strands do
+	oneWay = oneWay and st.Spin > 0
+end
+ok("Maelstrom 2: every ribbon whirls one way", oneWay)
+ok("a line of what each version adds", #V.MoreAdds[13] == 2 and #V.MoreAdds[14] == 2)
+-- the accent: a white, or a hue AccentGap degrees from every other tier's colour and AccentOwn from its own
+local function hsv(c: any): (number, number)
+	local hi, lo = math.max(c.R, c.G, c.B), math.min(c.R, c.G, c.B)
+	if hi - lo < 1e-6 then
+		return 0, 0
+	end
+	local h = if hi == c.R
+		then ((c.G - c.B) / (hi - lo)) % 6
+		elseif hi == c.G then (c.B - c.R) / (hi - lo) + 2
+		else (c.R - c.G) / (hi - lo) + 4
+	return h * 60, (hi - lo) / hi
+end
+local apart = true
+for tier = 13, 14 do
+	local h, sat = hsv(Auras.All[tier].Accent)
+	if sat > 0.1 then
+		for other = 1, 14 do
+			local oh, os = hsv(Auras.All[other].Main)
+			if os >= 0.3 then
+				local d = math.abs(h - oh) % 360
+				d = math.min(d, 360 - d)
+				apart = apart and d >= (if other == tier then V.AccentOwn else V.AccentGap)
+			end
+		end
+	end
+end
+ok("each accent is a white, or a hue of its own (not Tide's aqua, not Abyss's blue)", apart)
+local deep = true
+for _, look in { 1, 2 } do
+	for _, l in V.spec(14, look).Layers do
+		-- (Maelstrom's gold kept deep: no piece of it as pale as Storm's lemon, blue under half of red)
+		local accent = look == 1 and l.Name == "Crown" -- (version 1's crown is the platinum accent)
+		deep = deep
+			and (accent or l.Name == "Ring" or l.Name == "Arcs" or l.Name == "Shock" or l.Color.B < l.Color.R * 0.6)
+	end
+end
+ok("Maelstrom's gold stays deep, not Storm's pale lemon", deep)
 
 print("When it shows")
 -- walk: a speed a step, at so many steps a second (another player's place moves in jumps: hz of them)

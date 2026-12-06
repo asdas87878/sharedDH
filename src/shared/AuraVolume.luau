@@ -10,7 +10,11 @@
 -- the ground, the column of air inside it, its wall, its top), so some of it is in front of the wearer, some behind,
 -- and the engine's own depth hides what the body is in front of (no ZOffset, nothing pushed back).
 -- One family, cumulative: every tier keeps what the tiers under it have, bigger, and adds one thing (From).
+-- Tiers 13 and 14 (NULLROOM a1, 2026-12-06) are tier 12's shape and size in their own colours, with one of two versions
+-- each on top (AuraVolume.more; Config.Aura.Look13 / Look14): nothing past 12 stands bigger (Hugo, 2026-11-25: small and
+-- less apparent).
 local Auras = require(script.Parent.Auras)
+local Config = require(script.Parent.Config)
 
 local AuraVolume = {}
 
@@ -146,6 +150,20 @@ AuraVolume.Adds = {
 	"a towering pillar of light",
 	"two great serpents and a crown of flames",
 }
+-- And past it, by version (Config.Aura.Look13 / Look14)
+AuraVolume.MoreAdds = {
+	[13] = { "emerald and chartreuse, two-tone serpents", "two serpents coil opposite ways, a double helix" },
+	[14] = { "deep gold and platinum, a quicker beat", "everything whirls one way, faster, to white-hot heads" },
+}
+-- An accent (Auras.More) is a white, or a hue at least this many degrees from every other tier's own colour and at least
+-- AccentOwn from its own (so a two-tone never reads as a tier under it: checked in tools/auras/volume_test.luau)
+AuraVolume.AccentGap = 15
+AuraVolume.AccentOwn = 40
+
+-- The tier whose shape and size a tier has (13 and 14 stand as 12)
+local function shapeOf(tier: number): number
+	return math.min(tier, 12)
+end
 
 AuraVolume.Avatar = 2.1 -- an avatar's own half width, studs: a mount is measured against it
 AuraVolume.Steps = 14 -- a fade is written in this many steps
@@ -160,15 +178,16 @@ local function lerp(a: number, b: number, k: number): number
 	return a + (b - a) * k
 end
 
--- Everything one tier is made of
-function AuraVolume.spec(tier: number): Spec
+-- Everything one tier is made of. look: a version for tiers 13 and 14 (nil: Config.Aura.Look13 / Look14)
+function AuraVolume.spec(at: number, look: number?): Spec
 	local from = AuraVolume.From
+	local tier = shapeOf(at)
 	local k = (tier - 1) / 11
-	local color: Color3 = Auras.Tiers[tier].Main
+	local color: Color3 = Auras.All[at].Main
 	local function pale(share: number): Color3
 		return color:Lerp(WHITE, share)
 	end
-	-- `a` at the tier a thing comes in, `b` at tier 12
+	-- `a` at the tier a thing comes in, `b` at tier 12 (and past it)
 	local function ramp(first: number, a: number, b: number): number
 		return lerp(a, b, (tier - first) / math.max(12 - first, 1))
 	end
@@ -547,8 +566,8 @@ function AuraVolume.spec(tier: number): Spec
 		end
 	end
 
-	return {
-		Tier = tier,
+	local spec: Spec = {
+		Tier = at,
 		Radius = radius,
 		Height = height,
 		Strength = strength,
@@ -566,6 +585,82 @@ function AuraVolume.spec(tier: number): Spec
 		RideFast = if tier >= from.FlareBoost then 1.4 else 1,
 		Burst = tier >= from.Burst,
 	}
+	if at > 12 then
+		AuraVolume.more(spec, at, look or (Config.Aura :: any)["Look" .. at] or 1)
+	end
+	return spec
+end
+
+-- Tiers 13 and 14 over tier 12's shape: a quicker, stronger beat and a brighter light; 14's gold kept deep (its pieces
+-- go half as far toward white: a pale gold is Storm's lemon); then the version. 1 two-tone: the tier's colour, its accent
+-- (Auras.More) on the second serpent, the second ribbon and the crown, a touch of it in the rest; 2 a pattern: 13 its serpents
+-- coiled opposite ways (a double helix), 14 every ribbon whirling one way, longer and faster, to white-hot heads. No piece
+-- is added and none grows: riding, the smaller version (Config.Aura.Smalls) draws them as it draws 12
+function AuraVolume.more(spec: Spec, tier: number, look: number)
+	local t = Auras.All[tier]
+	local main: Color3 = t.Main
+	local accent: Color3 = t.Accent or main
+	local up = tier - 12
+	spec.Pulse = { Every = 1.3 - 0.15 * up, Strength = 0.5 + 0.06 * up, Rise = 0.16, Fall = 0.7 }
+	local light = spec.Light
+	if light then
+		light.Bright = 1 + 0.15 * up
+	end
+	for _, s in spec.Strands do
+		s.Spin *= 1 + 0.1 * up
+	end
+	if tier >= 14 then
+		for _, l in spec.Layers do
+			l.Color, l.Color2 = l.Color:Lerp(main, 0.5), l.Color2:Lerp(main, 0.5)
+		end
+		for _, s in spec.Strands do
+			s.Color = s.Color:Lerp(main, 0.5)
+		end
+	end
+	if look == 2 then
+		if tier == 13 then
+			for _, s in spec.Strands do
+				if s.Name == "Serpent1" or s.Name == "Serpent2" then
+					s.Turns, s.Beams = 1.8, 4
+					s.Head = main:Lerp(WHITE, 0.95)
+					s.Spin = if s.Name == "Serpent2" then -math.abs(s.Spin) else math.abs(s.Spin)
+					s.From = if s.Name == "Serpent2" then 0.25 else 0.75
+				end
+			end
+		else
+			for _, s in spec.Strands do
+				s.Turns = math.min(s.Turns * 1.5, 2)
+				s.Beams = math.ceil(s.Turns / 0.5 - 1e-6) -- (a Beam is half a turn at most)
+				s.Spin = math.abs(s.Spin) * 1.5
+				s.Flow *= 1.4
+				s.Head = main:Lerp(WHITE, 0.95)
+			end
+			for _, l in spec.Layers do
+				l.Spin *= 2
+				if l.Name == "Embers" then
+					l.Color2 = main:Lerp(WHITE, 0.5)
+				end
+			end
+		end
+		return
+	end
+	for _, l in spec.Layers do
+		if l.Name == "Crown" then
+			l.Color, l.Color2 = accent:Lerp(WHITE, 0.3), main
+		elseif l.Name ~= "Ring" and l.Name ~= "Arcs" and l.Name ~= "Shock" then
+			l.Color2 = l.Color2:Lerp(accent, 0.35)
+		end
+	end
+	for _, s in spec.Strands do
+		if s.Name == "Ribbon" or s.Name == "Serpent1" then
+			s.Color, s.Head = main, accent:Lerp(WHITE, 0.3)
+		elseif s.Name == "Ribbon2" or s.Name == "Serpent2" then
+			s.Color, s.Head = accent, main:Lerp(WHITE, 0.3)
+		end
+	end
+	if light then
+		light.Color = main:Lerp(accent, 0.25):Lerp(WHITE, 0.15)
+	end
 end
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -711,7 +806,7 @@ end
 
 -- A smaller version, riding: round the rider only (seat: their root), its foot a little over the fish's back
 local function hug(spec: Spec, seat: Vector3, set: { [string]: any }): Shape
-	local k = (spec.Tier - 1) / 11
+	local k = (shapeOf(spec.Tier) - 1) / 11
 	local wide = lerp(set.Wide[1], set.Wide[2], k)
 	local wisp = 1
 	for _, l in spec.Layers do
@@ -802,7 +897,7 @@ function AuraVolume.strong(spec: Spec, s: Shape, c: { [string]: any }): number
 	if set then
 		return lerp(set.Strength, set.Solid, s.Ride)
 	end
-	return if s.Own then lerp(1, c.EyeStrength, (spec.Tier - 1) / 11) else 1
+	return if s.Own then lerp(1, c.EyeStrength, (shapeOf(spec.Tier) - 1) / 11) else 1
 end
 
 -- The share of one piece (a layer, a ribbon, "Light") a smaller version draws there, 0 to 1

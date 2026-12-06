@@ -5,7 +5,7 @@
 -- surrounding the player"; docs/design/auras.md; its numbers: Shared/AuraVolume), the names and colours draft 3's; the
 -- looks before it are kept behind Config.Aura.Look (1 draft 4's flame, Shared/AuraFlame; 0 draft 2's particles).
 --
--- The switch: a player's "Aura" attribute (a tier number, 1 to 12; 0 or missing is none), set by AuraService when an
+-- The switch: a player's "Aura" attribute (a tier number, 1 to 12, to 14 with Config.Aura.More; 0 or missing is none), set by AuraService when an
 -- aura is bought (prices: Config.Aura.Prices); every machine draws every player's aura (Controllers/AuraController).
 -- In Studio, `Test` puts a tier on your own player without the server, and a Model tagged "AuraRig" with its own "Aura"
 -- attribute shows one too (for captures: tools/studio/aura_capture.py).
@@ -18,6 +18,7 @@ export type Tier = {
 	Main: Color3, -- the aura's own colour (a shop's swatch)
 	Second: Color3, -- 40% toward white (the inner flame's)
 	Blurb: string, -- what it does on screen, in a few words
+	Accent: Color3?, -- tiers 13 and 14: the second colour of their two-tone version
 }
 
 local function rgb(r: number, g: number, b: number): Color3
@@ -124,6 +125,46 @@ Auras.Tiers = {
 		Blurb = "two great serpents and a crown",
 	},
 } :: { Tier }
+
+-- Tiers 13 and 14 (NULLROOM a1, 2026-12-06; names, colours and numbers from docs/design/progression-2.md): sold only
+-- while Config.Aura.More is 1, which puts them at the end of Tiers (and their prices at the end of Config.Aura.Prices).
+-- It is read once, when the game starts. They stand as big as Leviathan (Hugo, 2026-11-25: auras small and less apparent)
+-- and outrank it by colour and pattern only: each has two versions, Config.Aura.Look13 / Look14 (Shared/AuraVolume.more).
+-- Accent: the second colour of version 1 (two-tone).
+Auras.More = {
+	{
+		Id = 13,
+		Name = "Hadal",
+		Mult = 14,
+		Main = rgb(0, 230, 118), -- emerald #00E676
+		Second = rgb(102, 240, 173),
+		Accent = rgb(140, 255, 0), -- chartreuse, the trench's glow (aqua was Tide's: AuraVolume.AccentGap)
+		Blurb = "emerald serpents in a double coil",
+	},
+	{
+		Id = 14,
+		Name = "Maelstrom",
+		Mult = 16,
+		Main = rgb(255, 196, 0), -- gold #FFC400
+		Second = rgb(255, 220, 102),
+		Accent = rgb(235, 245, 255), -- platinum, a white (a blue was Abyss's and is lost in the water)
+		Blurb = "a golden whirl that never stops",
+	},
+} :: { Tier }
+
+-- Every tier there is, sold or not (a look can be drawn and checked while the stall doesn't sell it)
+Auras.All = table.clone(Auras.Tiers) :: { Tier }
+for _, t in Auras.More do
+	table.insert(Auras.All, t)
+end
+do
+	local Config = require(script.Parent.Config)
+	if (Config.Aura.More or 0) ~= 0 then
+		for _, t in Auras.More do
+			table.insert(Auras.Tiers, t)
+		end
+	end
+end
 
 -- Which spawn-in plays when a character appears (on every machine, for every player): 1 Splash, 2 Whirlpool,
 -- 3 Drop. 0 turns it off. A draft: Hugo picks one.

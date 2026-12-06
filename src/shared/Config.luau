@@ -4040,6 +4040,16 @@ Config.Aura = {
 		15000000000000,
 		50000000000000,
 	} :: { number },
+	-- Tiers 13 Hadal and 14 Maelstrom (NULLROOM a1, 2026-12-06; numbers from docs/design/progression-2.md). OFF until
+	-- Hugo picks: 1 sells them (Shared/Auras puts them after Leviathan, and MorePrices after Prices). Read once, when the
+	-- game starts, by server and client alike
+	More = 0,
+	MorePrices = { 120000000000000, 400000000000000 } :: { number }, -- $120T, $400T
+	-- which version of each is drawn (Shared/AuraVolume.more), both as big as Leviathan: 1 two-tone (its colour and an
+	-- accent: Hadal emerald and aqua, Maelstrom gold and royal blue); 2 a pattern (Hadal: two serpents coiled opposite
+	-- ways, a double helix; Maelstrom: every ribbon whirls one way, faster, to white-hot heads). Read when an aura is put on
+	Look13 = 1,
+	Look14 = 1,
 	Near = 30, -- the stall sells within this many studs of its ring (Dock.Stations.Auras), as the sub's stand
 	BuyAgain = 0.5, -- one ask at a time: a second press within this many seconds is the same click, seconds
 	Look = 2, -- 2: round the body in 3D (Shared/AuraVolume); 1: the flame (draft 4); 0: draft 2's particles. Read live
@@ -4209,6 +4219,11 @@ Config.Aura = {
 	FlareGap = 0.3, -- flares nearer together than this are one, seconds
 	PutOnOver = 0.95, -- the burst and the rise are over after this long, seconds
 }
+if Config.Aura.More ~= 0 then
+	for _, price in Config.Aura.MorePrices do
+		table.insert(Config.Aura.Prices, price)
+	end
+end
 
 ----------------------------------------------------------------------------------------------------------------------
 -- The submarine: the bought ride to deeper lands, its prices, and the land titles on the way
