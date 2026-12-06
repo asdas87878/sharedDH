@@ -2,15 +2,20 @@
 -- The portal's one server part (Portal B, Controllers/PortalController; the second dive, Config.SecondDive). The cut
 -- itself is the rider's own client's, and the place it goes is Config.Portal.To, which the server knows too: so when
 -- the pull begins the client says "PortalStream" and the server sends that place's map to the player
--- (RequestStreamAroundAsync is the server's), so it is there when the hold ends. The place is the server's own, never
--- one the client names; once per Config.Portal.Again a player. Off (Config.Portal.On 0, or no To): nothing.
+-- (RequestStreamAroundAsync is the server's), so it is there when the hold ends, and the herd stocks the water there
+-- (FishService.stockFor: the second dive's water is empty with nobody near) while nobody sees it. The place is the
+-- server's own, never one the client names; once per Config.Portal.Again a player. Off (Config.Portal.On 0, or no
+-- To): nothing.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local FishService = require(script.Parent.FishService)
 
 local PortalService = {}
+
+local STOCK_FOR = 12 -- seconds the landing is stocked for a player on the way (the pull, the hold, and after the cut)
 
 function PortalService.Start()
 	local last: { [Player]: number } = {}
@@ -27,6 +32,7 @@ function PortalService.Start()
 			return
 		end
 		last[player] = now
+		FishService.stockFor(player, to.Position, STOCK_FOR)
 		task.spawn(function()
 			local ok, err = pcall(function()
 				player:RequestStreamAroundAsync(to.Position, 5)

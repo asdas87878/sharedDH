@@ -128,6 +128,18 @@ function Course.begin()
 	if props then
 		table.insert(list, props)
 	end
+	-- (the second dive's map has the same folders: Config.SecondDive)
+	local areas = workspace:FindFirstChild("PortalAreas")
+	local second = areas and areas:FindFirstChild("SecondDive")
+	local secondSurface = second and second:FindFirstChild("Surface")
+	if secondSurface then
+		table.insert(list, secondSurface)
+	end
+	local secondLane = second and second:FindFirstChild("Lane")
+	local secondProps = secondLane and secondLane:FindFirstChild("Props")
+	if secondProps then
+		table.insert(list, secondProps)
+	end
 	params.FilterDescendantsInstances = list
 	lastS = nil
 	begun = true

@@ -1403,21 +1403,39 @@ end
 -- time meant every land was losing fish at one end and wanting them at the other for nobody: 25 fish a second to make
 -- across ten lands, measured as a stock that could not keep up.)
 local live: { [number]: boolean } = {}
+-- Places stocked for a player on the way there but not there yet (the portal's landing: FishService.stockFor), until
+-- a time: what is near them is live as if the player were there, and nothing else (fish are still made only out of
+-- every real player's sight, so the water there fills while nobody sees it)
+local stockedFor: { [Player]: { S: number, Until: number } } = {}
+local function stockedNear(s0: number, s1: number, clear: number): boolean
+	local now = os.clock()
+	for player, at in stockedFor do
+		if now > at.Until then
+			stockedFor[player] = nil
+		elseif at.S > s0 - clear and at.S < s1 + clear then
+			return true
+		end
+	end
+	return false
+end
+
 local function readLive()
 	table.clear(live)
 	local reach = Config.Spawn.LiveReach
 	for z = 1, #zoneFrom do
-		if not alongClear(zoneFrom[z], zoneTo(z), reach) then
+		if not alongClear(zoneFrom[z], zoneTo(z), reach) or stockedNear(zoneFrom[z], zoneTo(z), reach) then
 			live[z] = true
 		end
 	end
-	-- (the endless Underworld's laps, slice by slice: stocked while someone is within reach of one, empty else)
+	-- (the endless Underworld's laps, slice by slice, and the second dive's: stocked while someone is within reach of
+	-- one, empty else)
 	for i = #slices, 1, -1 do
 		local slice = slices[i]
 		if not slice.Stock then
 			break
 		end
-		slice.Want = if alongClear(slice.Start, slice.End, reach) then 0 else slice.Stock
+		local near = not alongClear(slice.Start, slice.End, reach) or stockedNear(slice.Start, slice.End, reach)
+		slice.Want = if near then slice.Stock else 0
 	end
 end
 
@@ -2378,6 +2396,17 @@ end
 
 -- The submarine (SubService; docs/design/submarine.md): the fish round the place a player is being carried to are kept
 -- in the water before they get there, as if they were there already (nil: no longer)
+-- Stock the water round a place for a player who is on the way there (the portal: Services/PortalService, as the pull
+-- begins), for `seconds`: its slices are live as if they were there, but it is not where they see from (keepFor is). nil:
+-- no longer.
+function FishService.stockFor(player: Player, place: Vector3?, seconds: number?)
+	if place then
+		stockedFor[player] = { S = (St.project(place)), Until = os.clock() + (seconds or 10) }
+	else
+		stockedFor[player] = nil
+	end
+end
+
 function FishService.keepFor(player: Player, place: Vector3?)
 	if place then
 		keptFor[player] = place
