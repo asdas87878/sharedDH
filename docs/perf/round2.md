@@ -265,3 +265,43 @@ on its lap, so the fold had nothing to carry and that test showed nothing either
   came in at 4-6 ms, so the Roots were most of it. The fish's parts still all move round the lap through the joint, so
   the joints' share (~6-7 ms) is still there. Less of it needs fewer parts a fish: the skinned mesh of section 1, an
   art task.
+
+## 5. The skinned tank fish prototype (NULLROOM r2, local only, nothing uploaded)
+
+**Merge or skin?** Skin. Section 1's census settles it: no segment carries more than one welded piece, and every welded
+piece is a Neon `_Glow` twin on a segment that isn't Neon. A part has one material, so merging the welded pieces into
+their segments would take the glow off. The jointed segments (16 a fish on the bench's mix) are each really keyed by the
+swim, so the count only moves if the parts become bones.
+
+**What a skinned tank fish is:** the invisible Root (anchored in the tank, as now) → **one Motor6D** `Rig_<first part>`
+→ **Body** (one skinned MeshPart, SmoothPlastic, the vertex colours) holding **one Bone a jointed part**, named as the
+part, at its pivot, parented as the rig's parts; and **Glow** (one skinned MeshPart, Neon) welded to Body, moved by the
+same bones. **3 parts a fish instead of ~28** on the bench's mix. The one Motor6D off the Root is kept on purpose: r1's
+lap fold and the first part's swim key still go through it, so `TankRideController` needs no change for the lap.
+
+**The pipeline (all on Hugo's PC, nothing uploaded):**
+1. `tools/blender/skin_export.py` (headless Blender 5.2): the creature's game GLB (`art/creatures/<Id>/game/`, the file
+   the live meshes were uploaded from) → one GLB with an armature (a bone a rig part, unturned, at the rig's pivots), a
+   joined **Body** and a joined **Glow** (exactly the objects the rig's `Glow` lists, as `FishModel` makes Neon). Every
+   corner is weighted 1.0 to its own part's bone (a `_Glow` twin to its part's): no automatic weights, so each part
+   stays as rigid as it is on a Motor6D. Same export settings as `voxel_kit.py --export`.
+2. `tools/perf/round2/skin_meshes.py` reads that GLB back and **checks it against the game GLB, triangle by triangle**:
+   place, normal, colour and bone of every corner. Then it writes Roblox's own skinned mesh files
+   (`tools/perf/round2/rbxmesh_skin.py`, "version 4.00": vertex colours, bones, one weight a corner, subsets of at most
+   26 bones) into Studio's content folder, `rbxasset://ridefish_skin/<Id>/{Body,Glow}{,.gold,.rainbow}.mesh`, the
+   variants baked by `local_meshes.py`'s own rules (gold by lightness; the rainbow cut across the body by the same
+   planes). The layout of the files was checked against Studio's own 4.01 files (`tools/perf/round2/mesh_layout.py`).
+3. In Studio, `AssetService:CreateMeshPartAsync(Content.fromUri("rbxasset://ridefish_skin/..."))` gives the MeshPart,
+   and the bench's script (`tools/perf/round2/skin_bench.luau`) adds the Bones.
+
+**Results so far:**
+- **All 83 kinds** go through steps 1-2 in **about 2 minutes in all** (1.5 s a kind). In every one, the worst gap
+  against the game mesh is **0.0000 studs in place, 0.0001 in a normal, 0 in colour**. Blender's round trip moves a
+  colour by up to one step in 255 (its colours pass through bytes in sRGB); step 2 puts back the game mesh's own colour,
+  each being the nearest of the creature's dozen or so. Every bone comes out unturned.
+- Roster: **131 meshes** (83 bodies, 48 glows), 1,403 parts today, 1,114 bones in all. Three kinds have more than 26
+  bones (up to 41) and two (AuroraJelly, GiantSquid) need a second subset in a mesh. The writer does this.
+- **Studio, Edit (spike):** a local version-4.00 skinned mesh loads **skinned**: `HasSkinnedMesh` is true on the body and
+  on the glow made from `rbxasset://`, and no Bones come with it (the script makes them). Whether it bends could not be
+  seen yet: Studio's window stopped redrawing (every capture is one stale frame) and needs a restart. The bench, the
+  stills and the frozen A/B wait on that.
