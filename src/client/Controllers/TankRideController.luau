@@ -186,8 +186,79 @@ local bulkTo: { CFrame } = {}
 -- Studio's counts for the perf bench (tools/perf/bench.luau reads them through TankRideController.perfCounts):
 -- fish placed, fish left out as unseen, fish caught up before a frame was drawn (and, after it, any a frame drew
 -- stale: must be 0), joint sets turned
-local counts = { placed = 0, culled = 0, caught = 0, turned = 0, frames = 0, stale = 0 }
+local counts = { placed = 0, culled = 0, caught = 0, turned = 0, frames = 0, stale = 0, folded = 0 }
 local isStudio = RunService:IsStudio()
+
+-- Perf round 2 (Config.Perf.TankRootStill; docs/perf/round2.md): the Root stays still and the lap goes into the one
+-- Motor6D off it (Lib.TankLap.Fold): Transform = offset * key. Its Root is read live each time, so a Root moved by
+-- anyone (the server, the round 1 path) is still right. A fish with no joint, or more than one, off its Root is never
+-- folded: its Root is placed as before. While a fish is left out as unseen it is never folded (its Root is put where
+-- it shows, and the fold taken off), so the catch-up before a frame is drawn only ever moves Roots, as in round 1.
+local folds = TankLap.folds
+local foldRetry: { [Model]: number } = {} -- when to look for the root joint again (math.huge: never, not one joint)
+local anyFolded = false
+
+local function foldOf(model: Model, root: BasePart, now: number): TankLap.Fold?
+	local f = folds[model]
+	if f and f.root == root and f.motor.Parent == root and f.motor.Part0 == root then
+		return f
+	end
+	local again = foldRetry[model]
+	if again and now < again then
+		return nil
+	end
+	local found: Motor6D? = nil
+	local many = false
+	for _, child in root:GetChildren() do
+		if child:IsA("Motor6D") and child.Part0 == root and child.Part1 then
+			many = found ~= nil
+			found = child
+		end
+	end
+	if not found or many then
+		foldRetry[model] = if many then math.huge else now + 0.2
+		return nil
+	end
+	foldRetry[model] = nil
+	local made: TankLap.Fold =
+		{ root = root, motor = found, offset = CFrame.identity, key = found.Transform, on = false }
+	folds[model] = made
+	return made
+end
+
+-- The fish shown at `cf` (its Root's would-be place on the lap) by its root joint, the Root left where it is
+local function foldAt(f: TankLap.Fold, cf: CFrame)
+	local c0 = f.motor.C0
+	f.offset = c0:Inverse() * f.root.CFrame:Inverse() * cf * c0
+	f.on = true
+	f.motor.Transform = f.offset * f.key
+	anyFolded = true
+end
+
+-- The fold taken off: the joint back to its own swim turn, and (inPlace) the Root put where the fish showed, so it
+-- doesn't move on screen
+local function unfold(f: TankLap.Fold, inPlace: boolean)
+	if not f.on then
+		return
+	end
+	if inPlace and f.root.Anchored then
+		local c0 = f.motor.C0
+		f.root.CFrame = f.root.CFrame * c0 * f.offset * c0:Inverse()
+	end
+	f.on = false
+	f.offset = CFrame.identity
+	f.motor.Transform = f.key
+end
+
+-- A joint given its swim turn: the root joint of a folded fish keeps its fold on top
+local function turnJoint(f: TankLap.Fold?, motor: Motor6D, turn: CFrame)
+	if f and f.motor == motor then
+		f.key = turn
+		motor.Transform = if f.on then f.offset * turn else turn
+	else
+		motor.Transform = turn
+	end
+end
 
 local function lapOf(model: Model): TankLap.Lap?
 	local lap: TankLap.Lap? = laps[model]
@@ -210,7 +281,15 @@ end
 local function animate()
 	local p = Config.Perf
 	local onePass = p.TankOnePass ~= 0
+	local still = onePass and p.TankRootStill ~= 0
 	local swim = Config.TankRide.Swim ~= 0
+	if not still and anyFolded then
+		-- (switched off: every fold taken off where it shows; from here the Roots are placed again)
+		anyFolded = false
+		for _, f in folds do
+			unfold(f, true)
+		end
+	end
 	if (not swim and not onePass) or not next(tracked) then
 		return
 	end
@@ -262,6 +341,11 @@ local function animate()
 			if cull and not ViewCull.sees(view, lap.centre, lap.radius) then
 				skipped[model] = true
 				counts.culled += 1
+				-- (left out unfolded, its Root where it shows: the catch-up only moves Roots)
+				local f = folds[model]
+				if f and f.on then
+					unfold(f, true)
+				end
 				continue
 			end
 			skipped[model] = nil
@@ -283,6 +367,8 @@ local function animate()
 				laps[model] = nil
 				lapWanted[model] = nil
 				skipped[model] = nil
+				folds[model] = nil
+				foldRetry[model] = nil
 				continue
 			end
 			if not root then
@@ -330,6 +416,7 @@ local function animate()
 			s.speed = Ease.lerp(s.speed, speed, Ease.alpha(6, dt))
 			speed = s.speed
 			local rig = s.rig
+			local fold = folds[model]
 			if rig then
 				-- the beat: by speed and length and the style's cadence, never changing at once (AnimController's)
 				local rate = (0.5 + speed * 0.03) * s.beat * a.Beat * s.cadence
@@ -350,7 +437,7 @@ local function animate()
 							turn = CFrame.fromAxisAngle(axis, angle * jawOpen)
 						end
 					end
-					r.motor.Transform = turn
+					turnJoint(fold, r.motor, turn)
 				end
 			else
 				-- a stand-in: the tail beat, the sway and the fin flaps
@@ -358,29 +445,35 @@ local function animate()
 				local beat = math.sin(s.phase)
 				local amount = math.rad(18 + math.min(speed, 80) * 0.12)
 				if s.tail then
-					s.tail.Transform = CFrame.Angles(0, beat * amount, 0)
+					turnJoint(fold, s.tail, CFrame.Angles(0, beat * amount, 0))
 				end
 				if s.sway then
-					s.sway.Transform = CFrame.Angles(0, math.sin(s.phase - 1.2) * amount * 0.22, 0)
+					turnJoint(fold, s.sway, CFrame.Angles(0, math.sin(s.phase - 1.2) * amount * 0.22, 0))
 				end
 				local flap = math.sin(s.phase * 0.5) * math.rad(18)
 				if s.finL then
-					s.finL.Transform = CFrame.Angles(0, 0, -flap)
+					turnJoint(fold, s.finL, CFrame.Angles(0, 0, -flap))
 				end
 				if s.finR then
-					s.finR.Transform = CFrame.Angles(0, 0, flap)
+					turnJoint(fold, s.finR, CFrame.Angles(0, 0, flap))
 				end
 			end
 		end
 	end
-	-- 3. every fish placed, all at once
+	-- 3. every fish placed, all at once (TankRootStill: by its root joint, its Root left still)
 	if onePass then
 		table.clear(bulkParts)
 		table.clear(bulkTo)
 		for model, cf in planned do
 			local lap = laps[model]
 			if lap then
-				addFish(lap.root, cf, bulkParts, bulkTo)
+				local f = if still then foldOf(model, lap.root, now) else nil
+				if f then
+					foldAt(f, cf)
+					counts.folded += 1
+				else
+					addFish(lap.root, cf, bulkParts, bulkTo)
+				end
 				counts.placed += 1
 			end
 		end
@@ -472,8 +565,33 @@ local function keyName(): string
 	return "E"
 end
 
+-- Where the ring hangs: the fish's Root, or with its lap folded into its root joint (TankRootStill) an attachment on
+-- that joint's part, set each frame to where the Root would be (Lib.TankLap.placeOf), so it rides with the fish as
+-- drawn
+local markAt: Attachment? = nil
+local function markAnchor(model: Model?): Instance?
+	local f = if model then folds[model] else nil
+	if not model or not f or not f.on or not f.motor.Part1 then
+		if markAt then
+			markAt.Parent = nil
+		end
+		return if model then model.PrimaryPart else nil
+	end
+	local at: Attachment = markAt or Instance.new("Attachment")
+	at.Name = "TankRideMarkAt"
+	markAt = at
+	local motor = f.motor
+	-- (the joint's part is Root * C0 * offset * key * C1⁻¹, so the Root's would-be place in that part is C1 * key⁻¹ * C0⁻¹)
+	at.CFrame = motor.C1 * f.key:Inverse() * motor.C0:Inverse()
+	if at.Parent ~= motor.Part1 then
+		at.Parent = motor.Part1
+	end
+	return at
+end
+
 local function markOn(model: Model?, fraction: number)
 	if not model or not model.PrimaryPart then
+		markAnchor(nil)
 		if mark then
 			mark.Gui.Enabled = false
 			mark.Gui.Adornee = nil
@@ -528,7 +646,7 @@ local function markOn(model: Model?, fraction: number)
 	local name = keyName()
 	m.Key.Text = name
 	m.Key.TextSize = if #name > 1 then 15 else 26
-	m.Gui.Adornee = model.PrimaryPart
+	m.Gui.Adornee = markAnchor(model) :: any
 	m.Gui.Enabled = true
 	m.Light.Adornee = model
 	m.Light.Enabled = true
@@ -572,7 +690,8 @@ local function lookedAt(): Model?
 			continue
 		end
 		local size = kind.Size * Config.sizeScale(Config.sizeTierOf(model), kind) / 2 + Vector3.one * c.Aim
-		local frame = model.PrimaryPart.CFrame
+		-- (where it shows: with TankRootStill its Root stays still and its root joint carries it)
+		local frame = TankLap.placeOf(model) or model.PrimaryPart.CFrame
 		local o = frame:PointToObjectSpace(ray.Origin)
 		local d = frame:VectorToObjectSpace(ray.Direction)
 		-- the ray against the box, side by side
@@ -767,6 +886,12 @@ local function mounted(fish: Model, box: CFrame, half: Vector3, gate: Vector3?, 
 	end
 	if riding then
 		stop()
+	end
+	-- (its tag went first, which took any fold off; this only makes sure: the server has placed its Root)
+	local f = folds[fish]
+	if f then
+		unfold(f, false)
+		folds[fish] = nil
 	end
 	local c = Config.TankRide
 	local yaw = anglesOf(root.CFrame.LookVector)
@@ -998,6 +1123,15 @@ function TankRideController.Start()
 			laps[model] = nil
 			lapWanted[model] = nil
 			skipped[model] = nil
+			-- (no tank lap any more: the one ridden in the tank, TankRide.Direct 0, whose Root the server now places and
+			-- moves. The fold comes off at once, or the fish would show its lap twice over. Its Root is left to the
+			-- server: moved here, it could undo the server's own placing when this signal runs after it)
+			local f = folds[model]
+			if f then
+				unfold(f, false)
+				folds[model] = nil
+				foldRetry[model] = nil
+			end
 		end
 	end)
 	for _, model in CollectionService:GetTagged(TAG) do

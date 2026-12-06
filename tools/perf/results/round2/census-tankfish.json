@@ -1,0 +1,35 @@
+{
+ "by": {
+  "Big": {
+   "fish": 34,
+   "welds": 347,
+   "motors": 533,
+   "parts": 914
+  },
+  "Giant": {
+   "fish": 34,
+   "welds": 379,
+   "motors": 561,
+   "parts": 974
+  },
+  "Colossal": {
+   "fish": 34,
+   "welds": 360,
+   "motors": 546,
+   "parts": 940
+  },
+  "Huge": {
+   "fish": 34,
+   "welds": 396,
+   "motors": 566,
+   "parts": 996
+  }
+ },
+ "all": {
+  "fish": 136,
+  "rootMotors": 136,
+  "welds": 1482,
+  "motors": 2206,
+  "parts": 3824
+ }
+}

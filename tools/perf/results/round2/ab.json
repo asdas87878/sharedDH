@@ -1,0 +1,50 @@
+[
+ {
+  "shot": "lobby",
+  "a": "still0",
+  "b": "still1",
+  "pixels": 3072000,
+  "changed_gt8": 34697,
+  "worst": 193
+ },
+ {
+  "shot": "lobby",
+  "a": "still1",
+  "b": "still1b",
+  "pixels": 3072000,
+  "changed_gt8": 36486,
+  "worst": 157
+ },
+ {
+  "shot": "tanks",
+  "a": "still0",
+  "b": "still1",
+  "pixels": 3072000,
+  "changed_gt8": 2199,
+  "worst": 255
+ },
+ {
+  "shot": "tanks",
+  "a": "still1",
+  "b": "still1b",
+  "pixels": 3072000,
+  "changed_gt8": 2176,
+  "worst": 255
+ },
+ {
+  "shot": "side",
+  "a": "still0",
+  "b": "still1",
+  "pixels": 3072000,
+  "changed_gt8": 2491,
+  "worst": 255
+ },
+ {
+  "shot": "side",
+  "a": "still1",
+  "b": "still1b",
+  "pixels": 3072000,
+  "changed_gt8": 0,
+  "worst": 3
+ }
+]

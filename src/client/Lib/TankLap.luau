@@ -66,6 +66,34 @@ function TankLap.at(s: Lap, now: number): CFrame?
 	return nil
 end
 
+-- Config.Perf.TankRootStill (perf round 2): a fish whose lap is folded into the one Motor6D off its Root. Its Root
+-- stays still and the joint's Transform carries it round its lap: Transform = offset * key, where offset is
+-- C0⁻¹ · Root⁻¹ · lap · C0 (written by TankRideController, the only writer) and key is the swim's own turn of that joint
+export type Fold = {
+	root: BasePart,
+	motor: Motor6D,
+	offset: CFrame, -- identity while not folded
+	key: CFrame, -- the joint's own swim turn, last given
+	on: boolean,
+}
+TankLap.folds = {} :: { [Model]: Fold } -- (TankRideController takes a fish out when it goes)
+
+-- Where a tank's fish is shown now: its Root's place, or with its lap folded into its root joint (TankRootStill),
+-- where that joint takes it. Every reader of a tank fish's place asks this, never its PrimaryPart (the aim, the
+-- ring over it, the nearest fish, ...)
+function TankLap.placeOf(model: Model): CFrame?
+	local root = model.PrimaryPart
+	if not root then
+		return nil
+	end
+	local f = TankLap.folds[model]
+	if f and f.on and f.root == root then
+		local c0 = f.motor.C0
+		return root.CFrame * c0 * f.offset * c0:Inverse()
+	end
+	return root.CFrame
+end
+
 -- The tank clock: the server's time; in Studio, workspace attribute "TankClock" (a number) holds every tank's fish at
 -- that time and their swim still (the perf bench's A/B stills, tools/perf/bench.luau)
 local isStudio = game:GetService("RunService"):IsStudio()

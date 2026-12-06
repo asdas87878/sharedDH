@@ -60,6 +60,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local PenHit = require(script.Parent.Parent.Lib.PenHit)
 local RideSlot = require(script.Parent.Parent.Lib.RideSlot)
 local State = require(script.Parent.Parent.Lib.State)
+local TankLap = require(script.Parent.Parent.Lib.TankLap)
 local Anim = require(script.Parent.Anim)
 local CatchShow = require(script.Parent.CatchShow)
 local DockNotes = require(script.Parent.DockNotes)
@@ -919,7 +920,9 @@ local function nearestTankFish(): Model?
 	local best, found = math.huge, nil
 	for _, m in shown:GetChildren() do
 		if m:IsA("Model") and m.PrimaryPart and CollectionService:HasTag(m, "TankFish") then
-			local d = (m.PrimaryPart.Position - root.Position).Magnitude
+			-- (where it shows: with Config.Perf.TankRootStill its Root stays still, Lib.TankLap.placeOf)
+			local at = TankLap.placeOf(m)
+			local d = ((if at then at.Position else m.PrimaryPart.Position) - root.Position).Magnitude
 			if d < best then
 				best, found = d, m
 			end

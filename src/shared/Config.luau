@@ -1023,6 +1023,12 @@ Config.Perf = {
 	-- frame is drawn, one that has come into the real view since is placed at once (no fish is ever drawn stale)
 	TankCull = 1,
 	CullMargin = 20,
+	-- (perf round 2, docs/perf/round2.md) a tank's fish is not moved round its lap by its anchored Root: the Root stays
+	-- where it is and the lap goes into the one Motor6D off the Root (its Transform), so the engine moves no anchored
+	-- part. Every reader of where a tank fish is asks Lib.TankLap.placeOf. Needs TankOnePass; 0 = round 1 exactly.
+	-- Measured: the heavy bench's CPU -10 % (physics step 10 -> 6 ms, 50 -> 59 fps) with the tanks in view, no
+	-- visible change in a frozen A/B
+	TankRootStill = 1,
 }
 
 -- The boost a pack starts for the whole server (PackService; docs/design/starter-packs.md)
