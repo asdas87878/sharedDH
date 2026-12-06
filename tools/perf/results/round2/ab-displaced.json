@@ -1,0 +1,66 @@
+[
+ {
+  "rootToLap": {
+   "fish": 136,
+   "mean": 3.8987794930444046,
+   "median": 3.818568229675293,
+   "T": 1796558665.541523,
+   "max": 7.563476085662842,
+   "min": 0.6769399046897888
+  }
+ },
+ {
+  "shot": "lobby",
+  "a": "still1",
+  "b": "still1b",
+  "pixels": 3072000,
+  "changed_gt8": 166454,
+  "hud": 8872,
+  "worst": 251
+ },
+ {
+  "shot": "lobby",
+  "a": "still1",
+  "b": "still0",
+  "pixels": 3072000,
+  "changed_gt8": 169964,
+  "hud": 8872,
+  "worst": 251
+ },
+ {
+  "shot": "tanks",
+  "a": "still1",
+  "b": "still1b",
+  "pixels": 3072000,
+  "changed_gt8": 0,
+  "hud": 0,
+  "worst": 0
+ },
+ {
+  "shot": "tanks",
+  "a": "still1",
+  "b": "still0",
+  "pixels": 3072000,
+  "changed_gt8": 515,
+  "hud": 494,
+  "worst": 255
+ },
+ {
+  "shot": "side",
+  "a": "still1",
+  "b": "still1b",
+  "pixels": 3072000,
+  "changed_gt8": 3877,
+  "hud": 3877,
+  "worst": 255
+ },
+ {
+  "shot": "side",
+  "a": "still1",
+  "b": "still0",
+  "pixels": 3072000,
+  "changed_gt8": 4857,
+  "hud": 4844,
+  "worst": 255
+ }
+]

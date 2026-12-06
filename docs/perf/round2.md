@@ -6,7 +6,7 @@ are, and builds the one invisible lever round 1 left: **roots still, lap folded 
 (`Config.Perf.TankRootStill`).
 
 **Result:** with the tanks in view on the heavy bench, CPU is about 5 ms a frame lighter (-10 %). The engine's physics
-step goes 10 → 6 ms, and fps 50 → 59. A frozen pixel A/B shows nothing visible, and the tank ride check passes 53/53.
+step goes 10 → 6 ms, and fps 50 → 59. A frozen pixel A/B, with every Root 4 studs from its fish on average, shows nothing visible. The tank ride check passes 53/53.
 `TankRootStill` is 1 in the file. A tank fish is still ~28 parts (16 jointed, 11 welded glow twins), and the only
 lever left on that is a skinned mesh (art work, section 1).
 
@@ -215,19 +215,27 @@ fps and frame times above are each window's own.)
 **The catch-up** (`cut-still{0,1}.json`): awaySea, then straight to tanks, then awaySea, then lobby. With 1, the
 cuts back caught up 133 and 136 fish, stale 0 in every window, as with 0.
 
-**No visible change: the frozen A/B** (`ab.json`, pictures in `~/Pictures/Ride a Fish/perf/r2-ab-*`). The scene was
-frozen: the tank clock held, particles paused, the ring and the hero hidden. Each of round 1's A/B cameras was shot with
-0, with 1, and with 1 again (the noise floor). Pixels differing by more than 8 of 255:
+**No visible change: the frozen A/B with the Roots displaced** (`ab-displaced.json`, pictures in
+`~/Pictures/Ride a Fish/perf/r2-ab2-*`). A fresh playtest with `TankRootStill` 1 from the start, so each Root stayed
+where the server built it while its lap moved on. After 75 s the tank clock was frozen (the tank clock held, particles
+paused, the ring and the hero hidden). At that time the Roots were **0.7 to 7.6 studs (mean 3.9, median 3.8) away
+from where their lap puts the fish**, so the fold carried every fish that far through its joint. (Measured on the
+server's copy of the Roots. With 1 the client never moves a Root, except to unfold a culled fish in place.) Round 1's
+three A/B cameras were each shot with 1, with 1 again (the noise floor), and only then with 0. Switching to 0 unfolds
+every fish in place, after which a 1 would show nothing. Pixels differing by more than 8 of 255:
 
-| Camera | 0 against 1 | 1 against 1 again (noise) | Where 0 against 1 differs beyond the noise |
+| Camera | 1 against 1 again (noise) | 1 against 0 | Where 1 against 0 differs beyond the noise |
 |---|---|---|---|
-| lobby | 34,697 | 36,486 | the same lower-screen patch that differs in the noise pair, plus **18 single pixels** |
-| tanks | 2,199 | 2,176 | the Shop button's pulsing "!" ring (HUD), plus **18 single pixels** |
-| side | 2,491 | 0 | the Shop button's pulsing "!" ring (HUD, caught at another moment), plus **4 single pixels** |
+| lobby | 166,454 | 169,964 | the water surface's moving texture under the tanks (a patch at the bottom, different in all three shots) and the HUD |
+| tanks | **0** | 515 | the Shop button's pulsing "!" ring in the HUD (494), and 21 scattered pixels |
+| side | 3,877 (all HUD) | 4,857 (4,844 HUD) | the HUD ring at another moment, and 13 scattered pixels |
 
-The only differences that come from the switch are 18, 18 and 4 scattered pixels out of 3.07 million. That's edge
-anti-aliasing from the same place reached by a different chain of CFrame sums. A moved fish would change hundreds of
-pixels in one place. Nothing in the tanks moved.
+Every fish was 4 studs on average from where its Root would put it, and is drawn exactly where 0 draws it. A fish
+drawn even a stud off would change thousands of pixels in one place. What is left (21 and 13 pixels out of 3.07
+million) is edge anti-aliasing: the same place reached through a different chain of CFrame sums.
+
+(A first A/B, `ab.json` and `r2-ab-*`, ran straight after a pass with 0, with the clock frozen. Every Root already sat
+on its lap, so the fold had nothing to carry and that test showed nothing either way. Kept only as a record.)
 
 ### What this decides
 
