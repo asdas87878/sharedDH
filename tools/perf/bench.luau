@@ -318,6 +318,39 @@ local function server()
 		if not ok or type(cmd) ~= "table" then
 			return
 		end
+		-- (perf round 3) in a place that streams a camera far from the player sees only what streamed in round the
+		-- player: "focus" (x, y, z) streams round that point instead (Player.ReplicationFocus on a still part there),
+		-- until a release. Done the same in a place that doesn't stream, so the two are shot the same way.
+		if type(cmd.focus) == "table" then
+			local at = Vector3.new(cmd.focus[1], cmd.focus[2], cmd.focus[3])
+			local spot = workspace:FindFirstChild("ZZPerfFocus")
+			if not spot then
+				spot = Instance.new("Part")
+				spot.Name = "ZZPerfFocus"
+				spot.Anchored = true
+				spot.CanCollide = false
+				spot.CanQuery = false
+				spot.CanTouch = false
+				spot.Transparency = 1
+				spot.Size = Vector3.one
+				spot.Parent = workspace
+			end
+			spot.Position = at
+			for _, player in game:GetService("Players"):GetPlayers() do
+				player.ReplicationFocus = spot
+				if workspace.StreamingEnabled then
+					task.spawn(pcall, player.RequestStreamAroundAsync, player, at, 10)
+				end
+			end
+		elseif cmd.kind == "release" then
+			local spot = workspace:FindFirstChild("ZZPerfFocus")
+			for _, player in game:GetService("Players"):GetPlayers() do
+				player.ReplicationFocus = nil
+			end
+			if spot then
+				spot:Destroy()
+			end
+		end
 		if cmd.kind == "build" then
 			local tankN, ringN = build()
 			result.Value = HttpService:JSONEncode({ tankFish = tankN, ring = ringN })

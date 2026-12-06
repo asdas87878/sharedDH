@@ -249,15 +249,20 @@ Endless.Skip = "EndlessCopy"
 -- says how many parts a model has in all)
 Endless.Stretch = "Stretch"
 Endless.Held = "EndlessParts"
+-- (a place that streams, tools/perf/stream_map.luau: a model in a folder of the lane holding one reach of that folder's
+-- loose parts, so streamed out it still draws as a stand-in. Never in the stretch or the tail: those stay loose)
+Endless.Chunk = "StreamChunk"
 
 -- The folder of the lane a thing is in
 function Endless.folder(thing: Instance): Instance?
 	local group = thing.Parent
-	return if group and group.Name == Endless.Stretch then group.Parent else group
+	return if group and (group.Name == Endless.Stretch or group:GetAttribute(Endless.Chunk) ~= nil)
+		then group.Parent
+		else group
 end
 
 function Endless.unit(child: Instance): Unit?
-	if child:GetAttribute(Endless.Skip) then
+	if child:GetAttribute(Endless.Skip) or child:GetAttribute(Endless.Chunk) ~= nil then
 		return nil
 	end
 	local parts: { BasePart } = {}

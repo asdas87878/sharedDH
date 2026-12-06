@@ -1031,6 +1031,24 @@ Config.Perf = {
 	TankRootStill = 1,
 }
 
+-- Streaming (perf round 3, docs/perf/round3.md). The place switch is Workspace.StreamingEnabled itself (only Studio can
+-- set it): tools/perf/stream_map.luau apply | undo sets it with the radii and groups the lane for its stand-ins. These
+-- numbers do nothing in a place that doesn't stream.
+Config.Streaming = {
+	-- the server asks for the map ahead of whoever moves fast (riding, the hop, the dive, a sub): where they will be
+	-- this many seconds on, every AheadEvery seconds, while they go at least AheadFrom studs a second
+	Ahead = 1,
+	AheadEvery = 0.5,
+	AheadLead = 2.5,
+	AheadFrom = 40,
+	AheadWait = 4, -- the longest one ask may take, seconds (RequestStreamAroundAsync's timeout)
+	-- the creatures (wild, ridden, tank, seahorses) arrive whole on a machine, never a part at a time (Model Atomic)
+	Whole = 1,
+	-- a player's machine waits this long at most for the dock (a Persistent model, it comes just after joining) before
+	-- its controllers start
+	DockWait = 20,
+}
+
 -- The boost a pack starts for the whole server (PackService; docs/design/starter-packs.md)
 Config.Boost = {
 	On = 1, -- 0: a running boost multiplies nothing

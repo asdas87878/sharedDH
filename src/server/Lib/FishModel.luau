@@ -141,6 +141,10 @@ local function finish(model: Model, root: BasePart, fish: Config.FishType, top: 
 	model:SetAttribute("Rider", 0)
 	model:SetAttribute("Reserved", 0)
 	CollectionService:AddTag(model, FishModel.Tag)
+	-- in a place that streams a fish comes to a machine whole, never a part at a time (Config.Streaming.Whole)
+	if workspace.StreamingEnabled and Config.Streaming.Whole ~= 0 then
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	end
 end
 
 local function placeholder(fish: Config.FishType): Model

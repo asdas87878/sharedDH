@@ -397,6 +397,50 @@ def shots(prefix: str, only: str | None = None):
     cmd({"kind": "release"}, 30)
 
 
+def lane_camera(s: float, back: float, up: float, ahead: float):
+    """A camera over the lane's middle (art/map/greybox/path.json, map coordinates + (3000, 0, 0) = Studio's): `back`
+    studs before s along the lane and `up` over it, looking at the middle `ahead` studs after s."""
+    data = json.loads((HERE.parent.parent / "art" / "map" / "greybox" / "path.json").read_text())
+    path = data["Path"]
+
+    def at(t):
+        t = max(0.0, min(t, path[-1][0]))
+        for a, b in zip(path, path[1:]):
+            if a[0] <= t <= b[0]:
+                u = (t - a[0]) / max(b[0] - a[0], 1e-6)
+                return [a[i] + (b[i] - a[i]) * u for i in (1, 2, 3)]
+        return path[-1][1:4]
+
+    eye, look = at(s - back), at(s + ahead)
+    return [eye[0] + 3000, eye[1] + up, eye[2], look[0] + 3000, look[1], look[2]]
+
+
+# (perf round 3, docs/perf/round3.md) the streaming stills: one camera each, the same before and after. The player's
+# streaming is focused on the camera's eye (bench.luau "focus"), as a player standing there would be.
+STREAM_SHOTS = [
+    # the lobby: from the dock's gate down the lane, a player's eye height over the hub floor
+    ("lobby", [3000, 40, -60, 3000, -40, 1400]),
+    # mid-dive: the Twilight, over the lane
+    ("mid", None, (11500, 300, 60, 900)),
+    # the lane's end: the Underworld, looking down its last stretch
+    ("end", None, (22300, 300, 60, 900)),
+]
+
+
+def streamshots(prefix: str, only: str | None = None, settle: int = 12):
+    for row in STREAM_SHOTS:
+        name, cf = row[0], row[1]
+        if only and name not in only.split(","):
+            continue
+        if cf is None:
+            cf = lane_camera(*row[2])
+        focus = cf[0:3]
+        info = cmd({"kind": "hold", "cf": cf, "settle": settle, "focus": focus}, 90)
+        shot(SHOTS / f"{prefix}-stream-{name}.png")
+        save(prefix, f"census-stream-{name}", info["client"])
+    cmd({"kind": "release"}, 30)
+
+
 # The Config.Perf switches the A/B stills turn off and on (bench.luau's cfgToggle syntax)
 PERF_OFF = "cfg:Perf.TankOnePass=0;Perf.TankBulk=0;Perf.TankCull=0"
 PERF_ON = "cfg:Perf.TankOnePass=1;Perf.TankBulk=1;Perf.TankCull=1"
@@ -488,7 +532,7 @@ def report(label: str):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("verb", choices=["install", "remove", "play", "stop", "suite", "toggles", "shots", "report", "cmd", "ab"])
+    ap.add_argument("verb", choices=["install", "remove", "play", "stop", "suite", "toggles", "shots", "report", "cmd", "ab", "streamshots"])
     ap.add_argument("arg", nargs="?")
     ap.add_argument("--label", default="before")
     ap.add_argument("--prefix", default="before")
@@ -516,6 +560,8 @@ def main():
         report(a.label)
     elif a.verb == "ab":
         ab()
+    elif a.verb == "streamshots":
+        streamshots(a.prefix, a.only)
     elif a.verb == "cmd":
         data = cmd(json.loads(a.arg))
         if data["client"].get("windows"):

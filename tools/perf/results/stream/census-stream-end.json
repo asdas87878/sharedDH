@@ -1,0 +1,25 @@
+{
+ "id": "c1796561495547",
+ "kind": "hold",
+ "census": {
+  "auraFx": 0,
+  "neon": 2459,
+  "lightsOn": 3,
+  "instances": 36450,
+  "emittersOn": 10,
+  "parts": 15332,
+  "highlights": 2,
+  "beamsOn": 9,
+  "engineReadable": false,
+  "trailsOn": 3,
+  "rate": 26,
+  "benchParts": 0,
+  "quality": "QualityLevel1",
+  "tankFish": 0,
+  "transparent": 65,
+  "viewport": "1983, 1026",
+  "emitters": 10,
+  "fishTagged": 3,
+  "auraRigs": 0
+ }
+}
