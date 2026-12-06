@@ -37,6 +37,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local RideStyles = require(ReplicatedStorage.Shared.RideStyles)
 local State = require(script.Parent.Parent.Lib.State)
 local TankLap = require(script.Parent.Parent.Lib.TankLap)
+local TankThin = require(script.Parent.Parent.Lib.TankThin)
 local ViewCull = require(script.Parent.Parent.Lib.ViewCull)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local TankPanel = require(script.Parent.Parent.UI.TankPanel)
@@ -186,7 +187,20 @@ local bulkTo: { CFrame } = {}
 -- Studio's counts for the perf bench (tools/perf/bench.luau reads them through TankRideController.perfCounts):
 -- fish placed, fish left out as unseen, fish caught up before a frame was drawn (and, after it, any a frame drew
 -- stale: must be 0), joint sets turned
-local counts = { placed = 0, culled = 0, caught = 0, turned = 0, frames = 0, stale = 0, folded = 0 }
+-- (and, summed each frame for an average over a window, perf round 3's s2 levers: fish taken out, fish shrunk, the
+-- tank sparkles a second in all)
+local counts = {
+	placed = 0,
+	culled = 0,
+	caught = 0,
+	turned = 0,
+	frames = 0,
+	stale = 0,
+	folded = 0,
+	hidden = 0,
+	fitted = 0,
+	sparkles = 0,
+}
 local isStudio = RunService:IsStudio()
 
 -- Perf round 2 (Config.Perf.TankRootStill; docs/perf/round2.md): the Root stays still and the lap goes into the one
@@ -263,7 +277,7 @@ end
 local function lapOf(model: Model): TankLap.Lap?
 	local lap: TankLap.Lap? = laps[model]
 	if not lap and lapWanted[model] then
-		lap = TankLap.of(model)
+		lap = TankLap.of(model, TankThin.shownLength(model))
 		if lap then
 			laps[model] = lap
 			lapWanted[model] = nil
@@ -280,6 +294,23 @@ end
 
 local function animate()
 	local p = Config.Perf
+	-- (perf round 3, s2: the look-changing tank levers, Config.Perf.TankFit ... TankSparkleTop; nothing while all 0. A
+	-- fish shrunk or grown back has its lap read again; one taken out of the world went through the tag's signal)
+	local eyeCamera = workspace.CurrentCamera
+	if eyeCamera then
+		for _, model in TankThin.step(eyeCamera.CFrame.Position) do
+			if tracked[model] then
+				laps[model] = nil
+				lapWanted[model] = true
+			end
+		end
+		if isStudio then
+			local c = TankThin.counts()
+			counts.hidden += c.hidden
+			counts.fitted += c.fitted
+			counts.sparkles += c.sparkleRate
+		end
+	end
 	local onePass = p.TankOnePass ~= 0
 	local still = onePass and p.TankRootStill ~= 0
 	local swim = Config.TankRide.Swim ~= 0
@@ -1162,6 +1193,13 @@ function TankRideController.Start()
 			lapWanted[model] = true
 		end
 	end
+	-- (perf round 3, s2) before a tank fish is shrunk or grown back, any fold on it comes off where it shows
+	TankThin.start(function(model: Model)
+		local f = folds[model]
+		if f then
+			unfold(f, true)
+		end
+	end)
 	-- (after every script that moves the camera, the perf bench's too: RenderPriority.Last + 1)
 	RunService:BindToRenderStep("TankCullCatchUp", Enum.RenderPriority.Last.Value + 50, catchUp)
 	-- (before each physics step, not on the frame drawn: the fish keeps its speed however often the screen is drawn.

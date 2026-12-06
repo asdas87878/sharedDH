@@ -21,8 +21,10 @@ export type Lap = {
 	radius: number,
 }
 
--- A shown fish's lap, or nil while its Root or its attributes have not come yet
-function TankLap.of(model: Instance): Lap?
+-- A shown fish's lap, or nil while its Root or its attributes have not come yet. `shown`: the length it is shown at on
+-- this machine when not its real size (Config.Perf.TankFit, Lib.TankThin): only the view test's ball takes it, its pace
+-- stays the server's
+function TankLap.of(model: Instance, shown: number?): Lap?
 	if not model:IsA("Model") then
 		return nil
 	end
@@ -49,7 +51,7 @@ function TankLap.of(model: Instance): Lap?
 		reach = reach,
 		phase = phase,
 		pace = pace,
-		radius = math.max(reach.X, reach.Z) + math.abs(reach.Y) + math.max(long, 20),
+		radius = math.max(reach.X, reach.Z) + math.abs(reach.Y) + math.max(shown or long, 20),
 	}
 end
 

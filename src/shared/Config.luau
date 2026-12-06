@@ -1029,6 +1029,26 @@ Config.Perf = {
 	-- Measured: the heavy bench's CPU -10 % (physics step 10 -> 6 ms, 50 -> 59 fps) with the tanks in view, no
 	-- visible change in a frozen A/B
 	TankRootStill = 1,
+	-- (perf round 3, task s2, docs/perf/round3.md "Tank fish and sparkles: the options") Levers that DO change the look,
+	-- options for Hugo to pick from: every one 0 = today, none chosen. On this machine only (Lib.TankThin); the server,
+	-- the money and the server's laps are untouched.
+	-- A1: a tank's fish is at most this many studs long (shrunk on our own copy; its lap and pace as today). 0: real size
+	TankFit = 0,
+	-- A2: a tank shows at most this many of its fish at once, the rest taken out of the world here; every TankSwap
+	-- seconds one fades out and one not shown fades in (TankFade seconds), so all are seen in turn. 0: all of them
+	TankCap = 0,
+	TankSwap = 6,
+	TankFade = 0.5,
+	-- A3: a tank further than TankThinFrom studs from the camera shows only this many fish (its biggest, in turn as
+	-- in A2); our own tank never. 0: all of them
+	TankThin = 0,
+	TankThinFrom = 100,
+	-- B1: no tank fish's Gold or Rainbow sparkles come faster than this many a second (Variants: 8 to 24). 0: as made
+	TankSparkleEach = 0,
+	-- B2: a tank's sparkles together at most this many a second, shared evenly by its fish shown. 0: no limit
+	TankSparkleTank = 0,
+	-- B3: only this many fish in each tank sparkle, its biggest. 0: all of them
+	TankSparkleTop = 0,
 }
 
 -- Streaming (perf round 3, docs/perf/round3.md). The place switch is Workspace.StreamingEnabled itself (only Studio can
