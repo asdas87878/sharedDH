@@ -2935,6 +2935,12 @@ Config.Death = {
 	HomeNear = 12,
 }
 
+-- Death looks (NULLROOM f2, 2026-12-06; Hugo picks): three trial looks over a lost run, on the victim's screen only
+-- (Controllers/DeathLookController; docs/design/death-looks.md, pictures in ~/Pictures/Ride a Fish/death-anims).
+-- 0: today's look. Drown 1 an iris closing on the head with a last bubble; Miss 1 a flash, the colour drained and a
+-- "?!" (a hop onto nothing); Eaten 1 jaws of teeth snapping shut over the screen (a Chomp or a Gulp). Read live.
+Config.DeathLooks = { Drown = 0, Miss = 0, Eaten = 0 }
+
 -- What a fish does when the meter hits 0 under you (Hugo, 2026-11-19, task e1: "as soon as it hits 0 either getting
 -- eaten or thrown off. Be creative for fishes and what they would do. Give low-tier fishes just the throwing off").
 -- RideService picks the outcome (Config.failOf), holds the rider on the fish in the "Failing" state for its Time,

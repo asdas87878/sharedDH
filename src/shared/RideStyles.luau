@@ -179,6 +179,11 @@ function RideStyles.nameOf(id: string): string
 	return byId[id] or "Cruiser"
 end
 
+-- Whether a creature is listed in a style by name (not just the Cruiser fallback): tools/redzone/check.luau
+function RideStyles.listed(id: string): boolean
+	return byId[id] ~= nil
+end
+
 function RideStyles.waveOf(id: string): Wave
 	return RideStyles.Waves[RideStyles.nameOf(id)]
 end
