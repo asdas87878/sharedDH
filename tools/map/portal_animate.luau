@@ -31,7 +31,8 @@ local groups: { Group } = {}
 local pulses: { { part: BasePart, a: Color3, b: Color3, swap: boolean } } = {}
 for _, m in root:GetChildren() do
 	local kind = m:GetAttribute("Kind")
-	if m:IsA("Model") and typeof(kind) == "string" then
+	-- (a model that only breathes, Kind "Pulse", has no pivot: its glow is done below)
+	if m:IsA("Model") and typeof(kind) == "string" and typeof(m:GetAttribute("Pivot")) == "CFrame" then
 		local g: Group = {
 			kind = kind,
 			pivot = m:GetAttribute("Pivot") :: CFrame,
