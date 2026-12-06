@@ -13,8 +13,9 @@ prop as a list of boxes). Run it again after any change; it prints the tables be
 
 ## The short of it
 
-- Each land is **about 40 seconds of riding** (the Core 44 s). The longest of lands 1-10 is the Coral Reef at 32 s; the
-  extended Underworld is 39 s. So each new land is a little longer than any land before it, which is what Hugo asked for.
+- Each land is **about 40 seconds of riding** (the Core 44 s): ×1.03 to ×1.12 the extended Underworld (39 s), the longest
+  land so far, and well past the longest of lands 1-9 (the Coral Reef, 32 s). So each new land is a little longer than
+  any land before it, which is what Hugo asked for.
 - They go down in one sequence: **magenta stars → teal machine → crimson body → blue screen → gold sun.** Warm and cool
   water take turns, and a **gold thread** (warm white-gold lights at every neck) grows stronger land by land until it is
   the whole sky at the Core.
@@ -29,13 +30,13 @@ prop as a list of boxes). Run it again after any change; it prints the tables be
 Ride pace is the Underworld's `Config.LandPace` 116 × `Speed.Ride` 1.6 = **185.6 studs/s**. Game length (`Lane.S`) is
 about **1.33 ×** the generator's length (from the Underworld loop: 3,299 game studs over 2,482 in the generator).
 
-The baseline from lands 1-10:
+The baseline (the Underworld was extended later, so it is now the longest land in both time and distance):
 
 | | game studs | seconds |
 |---|---|---|
-| Longest in time: Coral Reef | — | 32.3 (28.4 in generator studs) |
-| Longest in distance: Bone Graveyard | 3,837 | — |
-| The Underworld, extended | 7,233 | 39.0 |
+| Lands 1-9, longest in time: Coral Reef | — | 32.3 (28.4 in generator studs) |
+| Lands 1-9, longest in distance: Bone Graveyard | 3,837 | — |
+| **Land 10, the Underworld, extended (the one to beat)** | 7,233 | 39.0 |
 
 The five new lands:
 
@@ -80,6 +81,17 @@ The five new lands:
   Clockwork's water is **teal**, away from the Glitch's blue.
 - **Lands are told apart by hue, not by darkness** ([map-method](map-method.md)). None of the five is darker than the
   Underworld, and the Core is the brightest land in the game.
+
+## Where this moves off the concepts (needs Hugo's OK)
+
+| land | concept ([overview](../../art/concepts/next-areas/overview.jpg)) | here | why |
+|---|---|---|---|
+| 11 Starfall | deep violet | lighter magenta (301°) | the concept's violet sits about 20° from the Underworld's indigo, and the two lands are next to each other |
+| 12 Clockwork | warm copper and brown | brass and verdigris teal | the brief asked for brass-and-teal as the land's one idea; teal also keeps it apart from the warm Beast and Core |
+| 14 Glitch | violet water, cyan wireframes | screen-blue water, green wireframes | violet would repeat the Starfall; cyan wireframes would vanish against blue water |
+| 13 Beast, 15 Core | — | as the concepts | — |
+
+There is one design per land, not several options: each land follows the concept Hugo picked.
 
 ## The kit rules (all five lands)
 
@@ -146,7 +158,7 @@ cracks of light across the floor. The Ringed planet is a second, quieter landmar
 | Crystal cluster | obstacle | 10 (1) | 83 × 68 × 59 | five diamond-turned crystals out of one rock, the tallest glowing inside |
 | Star rock | obstacle | 8 (6) | 47 × 44 × 44 | a dark boulder with three little stars set in it |
 | Meteor | obstacle | 7 (2) | 98 × 38 × 95 | a half-buried rock with glowing cracks and a splash ring |
-| Comet | high | 5 (5) | 46 × 34 × 142 | hangs 120+ over the terraces, pointing down the lane |
+| Comet | high | 5 (5) | 50 × 36 × 113 | a glowing ball head, a tail tapering in two steps (cyan, then a thin pink end); hangs 120+ over the terraces, pointing down the lane |
 | Star bunting | neck | 10 (6) | 97 × 14 × 9 | the land's flags: a line of 8-point stars (the gold thread) |
 | Moon lamp | terrace | 4 (3) | 34 × 51 × 34 | a post with a pixel crescent, along terrace edges |
 
@@ -178,8 +190,9 @@ more cohesion here, so the land keeps five rules:
 | The Clock Room | 2,700-3,800 | the widest room (1,050): the clock tower in its middle, the lane passing on both sides |
 | Boiler Works | 3,800-5,600 | boilers and lamps on the terraces, steam marking the floor gears; the last piston gate opens onto the Beast's teeth |
 
-**Landmark:** the Clock tower, at 3,250, placed at ×1.8 (about 400 tall). It has an octagonal teal shaft, brass bands,
-a cream face in a 12-tooth brass gear, and a lamp on top.
+**Landmark:** the Clock tower, at 3,250, placed at ×2.3 (about 515 tall). It has an octagonal brass shaft with
+verdigris bands, a shadow-brass head, a cream face in a 12-tooth brass gear, and a lamp on top. The shaft is brass, not
+teal, so the tower stands off the teal water and walls.
 
 **Palette:**
 
@@ -188,11 +201,11 @@ a cream face in a 12-tooth brass gear, and a lamp on top.
 | floor | `#8fb3ad` | pale verdigris deck |
 | face | `#1f4a4f` | dark teal casing walls |
 | top | `#d9a441` | brass wall tops |
-| main | `#d9a441` | brass: gears, bands, trim |
+| main | `#d9a441` | brass: gears, the tower's shaft, trim |
 | soft | `#f6e7c1` | the clock face |
-| dark | `#8a5a22` | shadow brass: hubs, hands |
+| dark | `#8a5a22` | shadow brass: hubs, hands, the tower's head |
 | glow | `#ffc46b` | lamps, portholes |
-| accent | `#3fb8a4` | verdigris: pipes, housings |
+| accent | `#3fb8a4` | verdigris: pipes, housings, the tower's bands |
 
 **Water and light:**
 - Verdigris teal water, warm lamplight on the brass, amber shafts.
@@ -202,7 +215,7 @@ a cream face in a 12-tooth brass gear, and a lamp on top.
 
 | prop | role | parts (glow) | size | note |
 |---|---|---|---|---|
-| Clock tower | landmark | 23 (4) | 120 × 224 × 120, placed at ×1.8 | the one landmark |
+| Clock tower | landmark | 23 (4) | 120 × 224 × 120, placed at ×2.3 | the one landmark: brass shaft, verdigris bands |
 | Wall gear | wall | 6 | 64 × 64 × 64 | 3 plates = 12 teeth; pairs mesh and turn opposite ways |
 | Floor gear | obstacle | 8 | 72 × 46 × 72 | half sunk at a room edge, dark cut-outs |
 | Pipe and valve | wall | 7 | 120 × 66 × 120 | one pipe along every wall top (octagonal: 2 boxes), collars, a valve wheel |
@@ -256,7 +269,7 @@ land's entrance. The meeting ribs at every neck carry the look through the land.
 
 | prop | role | parts (glow) | size | note |
 |---|---|---|---|---|
-| Fang row | landmark | 13 | 150 × 81 × 150 | tapered diamond tiers, so the fangs read as teeth, not tombstones; 4 rows ≈ 52 parts |
+| Fang row | landmark | 13 | 152 × 114 × 24 | four fangs on a gum, each about 5 times taller than its root (root, shank, a thin point), so they read as fangs, not pawns; 4 rows = 52 parts |
 | Rib | wall | 4 | 73 × 172 × 163 | rises from a wall top, leans in over the terraces; two meet over a neck |
 | Acid pool | floor | 7 (5) | 64 × 34 × 64 | a glowing green pool in a fleshy octagonal rim, three bubbles |
 | Flesh stalk | obstacle | 5 (1) | 37 × 80 × 35 | two leaning stems, a pale bulb, a glow-worm tip |
@@ -363,7 +376,7 @@ with an 8-point sunburst behind it and 8 rays. It can be seen from the Avenue's 
 |---|---|---|---|---|
 | The Core | landmark | 13 (13) | 489 × 324 × 320, placed at ×1.6 | the end of the lane and of the world |
 | Gold pillar | obstacle | 9 (1) | 70 × 100 × 70 | in pairs down the avenue: octagonal, a dark band, a glowing cap |
-| Gold river | floor | 3 (3) | 56 × 19 × 104 per piece | flat gold glow slabs meandering toward the Core, 3 per 100 studs |
+| Gold river | floor | 3 (3) | 53 × 22 × 110 per piece | flat gold glow slabs meandering toward the Core, 3 per 100 studs |
 | Floating rock | high | 3 (1) | 28 × 36 × 28 | black rocks over the terraces, undersides lit gold |
 | Gold bars | terrace | 6 | 42 × 25 × 20 | a stack of six ingots |
 | Gold crystals | obstacle | 10 (1) | 83 × 68 × 59 | the Starfall's crystal cluster, in gold |

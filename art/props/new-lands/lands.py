@@ -338,12 +338,9 @@ def meteor(k):
 
 @prop("starfall", "Comet", "high", "hangs 120+ up over the terraces (never the lane), pointing down the lane: a glowing head, a tapering tail")
 def comet(k):
-    y = 0
-    k.box((0, y + 10, 0), (16, 16, 16), "glow", (30, 45, 0), glow=True)
-    k.box((0, y + 10, 0), (12, 12, 12), "#ffffff", (0, 20, 40), glow=True)
-    for i, (L, w, c) in enumerate(((40, 12, "accent"), (46, 8, "top"), (40, 4, "soft"))):
-        z0 = -8 - sum((40, 46, 40)[:i])
-        k.box((0, y + 10 + i * 1.5, z0 - L / 2), (w, w * 0.7, L), c, (0, 0, 0), glow=True)
+    k.ball((0, 10, 0), 22, "glow", glow=True)  # the head: a glowing ball, wider than the tail
+    k.box((0, 10, -8 - 22), (12, 9, 44), "accent", (0, 0, 0), glow=True)  # the tail tapers in two steps
+    k.box((0, 10.5, -8 - 44 - 25), (5, 4, 50), "top", (0, 0, 0), glow=True)
 
 
 @prop("starfall", "Star bunting", "neck", "the land's flags: a line of 8-point stars (2 plates each); the gold thread at every neck")
@@ -362,13 +359,13 @@ def moon_lamp(k):
 
 
 # ---------------------------------------------------------------- 12 Clockwork Deep
-@prop("clockwork", "Clock tower", "landmark", "the one landmark, in the middle of the widest room: octagonal teal shaft, brass bands, a cream face in a 12-tooth brass gear, a lamp on top")
+@prop("clockwork", "Clock tower", "landmark", "the one landmark, in the middle of the widest room: octagonal brass shaft, verdigris bands, a cream face in a 12-tooth brass gear, a lamp on top")
 def clock_tower(k):
     k.plates((0, 5, 0), 64, 10, 2, "dark", face="y")  # plinth
-    k.plates((0, 70, 0), 36, 120, 2, "accent", face="y")  # the shaft
-    k.plates((0, 64, 0), 40, 6, 2, "main", face="y")  # brass band
-    k.plates((0, 124, 0), 40, 6, 2, "main", face="y")
-    k.box((0, 152, 0), (50, 50, 50), "face")  # the clock's head
+    k.plates((0, 70, 0), 36, 120, 2, "main", face="y")  # the shaft: brass, so it stands off the teal water and walls
+    k.plates((0, 64, 0), 40, 6, 2, "accent", face="y")  # verdigris bands
+    k.plates((0, 124, 0), 40, 6, 2, "accent", face="y")
+    k.box((0, 152, 0), (50, 50, 50), "dark")  # the clock's head, shadow brass
     k.plates((0, 152, 25), 46, 3, 3, "main")  # the gear round the face
     k.plates((0, 152, 27), 36, 2, 2, "soft")  # the face
     k.box((0, 160, 28.5), (3, 18, 1.5), "dark", (0, 0, 0))  # hands
@@ -450,15 +447,16 @@ def steam_vent(k):
 
 
 # ---------------------------------------------------------------- 13 Inside the Beast
-@prop("beast", "Fang row", "landmark", "the Mouth: rows of fangs along both walls' lips and the floor's edges at the land's entry (4 rows = 52 parts)")
+@prop("beast", "Fang row", "landmark", "the Mouth: rows of fangs along both walls' lips and the floor's edges at the land's entry (4 rows = 52 parts); each fang 5 times taller than its root")
 def fang_row(k):
-    k.box((0, 6, 0), (150, 12, 22), "dark")
+    k.box((0, 6, 0), (150, 12, 22), "dark")  # the gum
     for i, x in enumerate((-54, -18, 18, 54)):
-        h = 46 if i % 3 == 0 else 36
+        h = 104 if i % 3 == 0 else 86  # a fang is about 5 times taller than its root: tall, pale, narrow
         lean = (-8, 5, -5, 8)[i]
-        for j, (f, w) in enumerate(((0.0, 18), (0.42, 12), (0.75, 6.5))):  # three diamond-turned tiers, a point
-            y = 12 + h * (f + (0.42, 0.33, 0.25)[j] / 2)
-            k.box((x + lean * f, y, 0), (w, h * (0.42, 0.33, 0.25)[j] + 2, w), "main", (0, 45, -lean * 0.5))
+        r = -lean * 0.5
+        k.box((x, 12 + h * 0.17, 0), (16, h * 0.34 + 2, 16), "main", (0, 45, r))  # root
+        k.box((x + lean * 0.35, 12 + h * 0.5, 0), (9, h * 0.34 + 2, 9), "main", (0, 45, r))  # shank
+        k.box((x + lean * 0.7, 12 + h * 0.82, 0), (5, h * 0.32, 5), "main", (0, 45, r))  # the point
 
 
 @prop("beast", "Rib", "wall", "rises from a wall top and leans in over the terraces (3 bone beams and a knuckle); at a neck two meet high over the lane")
@@ -642,8 +640,8 @@ def gold_pillar(k):
 
 @prop("core", "Gold river", "floor", "flat glowing slabs laid down the floor in a meander, all flowing toward the Core; 3 per 100 studs")
 def gold_river(k):
-    for i, (x, yaw) in enumerate(((0, 0), (8, 18), (20, 6))):
-        k.box((x, 0.6, -40 + i * 34), (12, 1.2, 36), "main", (0, yaw, 0), glow=True)
+    for i, (x, yaw) in enumerate(((0, 0), (5, 9), (11, 5))):  # a gentle bend, each slab overlapping the last
+        k.box((x, 0.6, -36 + i * 34), (16, 1.2, 42), "main", (0, yaw, 0), glow=True)
 
 
 @prop("core", "Floating rock", "high", "black rocks hanging over the terraces, drawn toward the Core, their undersides lit gold")

@@ -252,7 +252,7 @@ def shot(L, out, fast=False):
         lane.big = (700, 1400)
         lane.build(S)
         tower = (1050, 0)
-        draw(S, K["Clock tower"], (tower[0], tower[1], lane.floor(tower[0]) - 2), yaw=0, scale=1.8)
+        draw(S, K["Clock tower"], (tower[0], tower[1], lane.floor(tower[0]) - 2), yaw=0, scale=2.3)
         S.add_point((1050, 0, lane.floor(1050) + 300), "#ffc46b", power=2.5e6, radius=700)
         for side in (1, -1):  # big gears on the high walls' skyline, half over the top
             for x in range(250, 2700, 420):
