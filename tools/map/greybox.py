@@ -1782,11 +1782,11 @@ else:
     add("PortalLanding", "trim", (0.0, 1.0, HUB_BACK / 2), (14, 1, 14), (255, 255, 255), t=1.0, solid=False)
     # the area's far piece (the Beast: a huge dark fish), floating over the last room, turned broadside to the way
     # you come, kept under the water; nothing collides with it
-    for far_li, far_fn in A["Far"]:  # each area's far piece over the last room of its last land
+    for far_li, far_fn, far_side in A["Far"]:  # each area's far piece over the last room of its last land
         far_s = (starts[far_li + 1] if far_li + 1 < len(starts) else BUILD_TO) - 260.0
         bs = setpieces.bricks_of(far_fn, 0, seed=11)
         far_scale = 2.2
-        side_ = 1 if far_li % 2 else -1  # over one side of the room, off the riders' line down its middle
+        side_ = far_side if far_side is not None else (1 if far_li % 2 else -1)  # over one side, off the riders' line (the sun: ahead)
         base = across(far_s, (half(1, far_s) - half(-1, far_s)) / 2 + side_ * width(far_s) * 0.3)
         base = (base[0], min(floor_y(far_s) + 150.0, -70.0), base[2])
         yaw_ = math.degrees(heading(far_s)) + 90.0
@@ -1796,6 +1796,29 @@ else:
             lit = n == "Glow"  # a lit far piece (the comet) keeps its glow; a dark one (the Beast's fish) is a shadow
             add(f"Set_{count['prop']}_{'Glow' if lit else 'Shadow'}", "setglow" if lit else "set", (base[0] + q[0], base[1] + q[1], base[2] + q[2]), tuple(v * far_scale for v in size), col, *axes, solid=False)
         count["prop"] += 1
+    # a molten river down the lane where an area has one (the Golden Core): lit strips laid on the floor end to end,
+    # wandering a little either side of the middle; flat, and nothing collides with them
+    for li, river in enumerate(A["River"]):
+        if not river:
+            continue
+        s1 = starts[li + 1] if li + 1 < len(starts) else BUILD_TO - 60.0
+        at = starts[li] + 40.0
+        while at < s1 - 20.0:
+            nxt = at + 16.0
+            xa, xb = (width(t_) * 0.16 * math.sin(t_ / 260.0) + (half(1, t_) - half(-1, t_)) / 2 for t_ in (at, nxt))
+            pa, pb = across(at, xa), across(nxt, xb)
+            fwd = (pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2])
+            L = math.sqrt(sum(c * c for c in fwd))
+            az = tuple(c / L for c in fwd)
+            n_ = math.hypot(az[2], az[0])
+            ax = (az[2] / n_, 0.0, -az[0] / n_)
+            ay = (az[1] * ax[2] - az[2] * ax[1], az[2] * ax[0] - az[0] * ax[2], az[0] * ax[1] - az[1] * ax[0])
+            if ay[1] < 0:
+                ax, ay = tuple(-c for c in ax), tuple(-c for c in ay)
+            add("Glow", "glow", ((pa[0] + pb[0]) / 2 + ay[0] * 0.25, (pa[1] + pb[1]) / 2 + ay[1] * 0.25, (pa[2] + pb[2]) / 2 + ay[2] * 0.25),
+                (22.0, 0.6, L + 1.0), river, ax, ay, az, solid=False)
+            count["river"] = count.get("river", 0) + 1
+            at = nxt
     # the end: the main dive goes on (the endless laps); an area is closed by a canyon end across the lane, two tiers of
     # its own wall reaching back into the cliffs, and an unseen panel up to the surface
     end_s = BUILD_TO
