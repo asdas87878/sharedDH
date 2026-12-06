@@ -79,7 +79,7 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - **Not run:** six checks that need a saved place or extra data (`place_test`, `fish_dive_check`, `loop_test`,
     `sums_check`, `hit_test`, `air_check`).
   - **Logs:** `work/f3/` (on this PC only; `work/` is not in git).
-- **The Studio place was left clean by f3 and Kip (about 23:50).** At 00:05 m3 (Kiri) had it again: a playtest
+- **The Studio place was left clean by f3 and Kip (about 23:50).** At 00:05, and still at 00:20, m3 (Kiri) had it again: a playtest
   with `ZZPortalClient`, `ZZSecondClient` and the combined water (`full_check.py place`: 19 problems). Kiri was asked
   to clean up the same way. At 00:23 that playtest had been idle at the Dock for 26 min with no job driving it (m3's
   background job had been stopped to free memory). f3 stopped it, ran `second_dive_check.py remove`, deleted
