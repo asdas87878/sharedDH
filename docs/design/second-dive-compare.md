@@ -110,7 +110,7 @@ Already in his: Gold river (his the molten river down the lane); Gold bars (his 
 |---|---|---|
 | **X1** | The gold thread: warm white-gold lights at every neck, growing area by area until the Core is all gold | in his order: glow-worms (Beast) -> star bunting (Starfall) -> loading bar (Glitch) -> piston lamps (Clockwork) -> the Core; still builds |
 | **X2** | Length: about 40 s of riding per area (ours) instead of about 17 s (his; the Beast 22 s) | his whole dive is about 91 s, ours about 206 s; ours are each longer than the Underworld (39 s) |
-| **X3** | Wider lanes: ours are 360-520 at the necks and 650-1,250 in the rooms, wall to wall | his lane is 96-601 wide at most (the generator's own numbers) |
+| **X3** | Wider lanes: ours are 360-520 at the necks and 650-1,250 in the rooms, wall to wall | his areas are 179-601 wide wall to wall (path.json, past the Mouth) |
 | **X4** | Movement: gears and turntables turning, pistons pumping, the loading bar filling, rocks drifting | not in either version yet; needs client code (tweens on loose parts) |
 
 ## Where our ideas depend on our order
