@@ -170,12 +170,26 @@ laps' jump); the orange stays whole until a frame is calm (50 ms or less, at mos
 0.8 s fade (1.18 s from the cut to clear; 1.76 s while drawing and recording). Wild fish within 300 studs 3 s after:
 8 to 9 in three rides, 0 in one.
 
+**Why one ride had none** (read from `FishService`, 2026-12-06, review round 1): the water you come out in is empty until
+you are there. The laps, and the second dive's lands too, are stocked only while a player is within `Spawn.LiveReach`
+(1,500) of a slice along the stream (`readLive`; a slice nobody is near holds 0 and loses its fish). The server notices
+the rider at its next top-up (`TopUpEvery` 2 s). After that, no fish is made within `SightClear` (500) of a player. The
+one exception is the "come up" fish (`comeUp`), which start 170 behind the rider and pass them, and only once the
+rider's tracked speed (zeroed by the jump) is back over 30. So whether any fish are within 300 studs 3 s after the cut is a race.
+Not only the stand-in's two-lap jump: the real landing will do the same. Fix, for m1, on the server (FishService and
+PortalService are not this task's files): when the pull begins, stock the slices round `To` without counting it as anyone's sight
+(not `FishService.keepFor`, which counts as sight), so the top-ups during the ~2 s pull fill it out of sight. Sent to
+Kip.
+
 **Pictures** (2026-12-06, `~/Pictures/Ride a Fish/portal/final/`): `before-B.png`/`.gif` (p1), `after-B.png`/`.gif` (this
 build, `python tools/map/portal_shots.py capture B`), `ride-through-storyboard.gif`/`.png`: frames of a real ride
 through it (`python tools/studio/portal_check.py film 4`: the way through stretched four times on the test machine,
 because Studio's window shots come about every 2.5 s; a screen recording could not see Studio's window). Not a
 real-time clip: the shake does not show in it. **The core still reads lavender** at the approach: the fog colours any
-part there, and a black SurfaceGui on its face (tried) was fogged the same; left as it is.
+part there, and a black SurfaceGui on its face (tried) was fogged the same; left as it is. Hugo's call; untried, and
+maybe what does it: a black `Highlight` on the core disc (fill black, opaque, no outline), which may draw over the fog.
+**Drawing it:** put in the world within `Near` (1,400) and taken out only past `Near + Leave` (1,550), so a camera
+hovering at 1,400 doesn't add and take away ~870 parts every frame (review round 1).
 
 **Checks:** `lune run tools/map/portal_sums_check.luau` (where it stands, the face and canyon tests, the counts and the
 shares), `tools/map/portal_dump.luau` + `tools/map/portal_preview.py` (a rough picture of the build without Studio),
