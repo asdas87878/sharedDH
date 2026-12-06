@@ -102,9 +102,14 @@ published.
     proposed.** Not measured on a phone. If one shows a cost, cut the
     Deepwhale (9,662) first, then the Ruinback (8,144) and the Rune Whale (7,696), by merging their smallest detail
     blocks in `voxel.py`. The other four are within 11% of the line.
-- **Not done yet:** the spawn check in Studio per land (lands 11-15). It needs the second dive's map loaded, which Kip
-  (m1) is doing; then `second_dive_check.py tour`. The place in Studio is not saved. Hugo: delete
-  `Workspace.PortalAreas` (the second dive's map, 39k parts) before Ctrl+S.
+- **Spawn check in Studio, per land (done the same day, on the second dive's map, `second_dive_check.py tour 12`, with a
+  temporary server Script logging every wild fish in lands 11-15, since removed):** no errors; every land Riding to the
+  end, frame mean 16.6 ms, worst 32 ms, no frame over 33 ms; **no stand-ins in any land**, each swims its own kinds.
+  Fish seen in each land over the ride (a fish's land changes as it swims down, so upstream kinds drift in; this is what
+  is seen, not the stocking): land 11 own 49, strays 19 (lands 9-10); 12: 55 / 33 (9-11); 13: 59 / 50 (10-12);
+  14: 49 / 64 (10-13, and 2 of land 15's at the border); 15: 32 / 61 (10-14; Solar Thresher 20 of its own 32). Out of
+  the usual reach: 2 land-10 fish in land 13, a few land-11/12 ones in 14-15, all drifting. The place in Studio is not
+  saved. Hugo: delete `Workspace.PortalAreas` (the second dive's map, 39k parts) before Ctrl+S.
 - **For Hugo:**
   - Lands 14 and 15 have few Legendaries of their own, so the usual Reach 2 fills 22% and 24% of their herd from the
     lands before. Lands 2-10 reach at most 18%.
