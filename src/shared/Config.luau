@@ -252,52 +252,71 @@ Config.FishStats = {
 	Totality = { Speed = 126, Archetype = "Leaper" }, -- Mythic: a manta carrying an eclipse: a glider, like the other rays
 	TheDevourer = { Speed = 128, Archetype = "Predator,Frenzy" }, -- Secret: the end of the list: the one that chains bites down there, so it is not also the fastest (was 150)
 	-- lands 11-15, the second dive (NULLROOM m2, 2026-12-06; Claude's numbers, a DRAFT for Hugo; off with
-	-- Config.SecondDive.On): the 36 new kinds, by hand like the rest, round their land's pace (Config.LandPace). No new
-	-- Predator (the ten are the lands 1-10 cap); rays glide (Leaper), the slow armoured ones are Tanks, the colossi Breakers.
-	-- Each kind's mesh is far over Props.GiantVolume (they were built at full size), so every kind that is not a Tank or a
-	-- Breaker says Breaks = false: only those six break props, as in lands 1-10.
+	-- Config.SecondDive.On): the 36 new kinds, by hand like the rest, round their land's pace (Config.LandPace). Every
+	-- whale/colossus a Breaker, every angler and big-jawed hunter a Predator (Hugo, 2026-12-06, which lifts the old caps;
+	-- Pip's list); rays glide (Leaper), the slow armoured ones are Tanks. Two traits: never the land's fastest.
+	-- Props: ridden, they go by size as every fish does (Config.propBreak); wild, Config.breaks (Props.GiantVolumeSecond).
 	-- land 11: Inside the Beast
-	GutLamprey = { Speed = 108, Archetype = "", Breaks = false }, -- Rare: a lamprey: a wriggler, a little under the land's pace
-	Hallucigenia = { Speed = 98, Archetype = "", Breaks = false }, -- Epic: fourteen legs paddling: the slowest thing in the Beast
-	GulletChimaera = { Speed = 118, Archetype = "", Breaks = false }, -- Legendary: a ghost shark on its wings
-	HeartbeatRay = { Speed = 112, Archetype = "Leaper", Breaks = false }, -- Legendary: a manta that is a heart: a glider, like the other rays
-	GreatSwallower = { Speed = 124, Archetype = "", Breaks = false }, -- Mythic: all mouth, and quick to close on you
-	Veilwyrm = { Speed = 128, Archetype = "", Breaks = false }, -- Mythic: a glass wyrm: the Beast's fastest, by its number only
+	GutLamprey = { Speed = 108, Archetype = "" }, -- Rare: a lamprey: a wriggler, a little under the land's pace
+	Hallucigenia = { Speed = 98, Archetype = "" }, -- Epic: fourteen legs paddling: the slowest thing in the Beast
+	GulletChimaera = { Speed = 118, Archetype = "" }, -- Legendary: a ghost shark on its wings
+	HeartbeatRay = { Speed = 112, Archetype = "Leaper" }, -- Legendary: a manta that is a heart: a glider, like the other rays
+	GreatSwallower = { Speed = 124, Archetype = "Predator" }, -- Mythic: all mouth: it eats
+	Veilwyrm = { Speed = 128, Archetype = "Fast" }, -- Mythic: a glass wyrm: the Beast's fastest, and the launch
 	Deepwhale = { Speed = 106, Archetype = "Breaker" }, -- Mythic: huge and imposing: it goes through things
 	-- land 12: Starfall Trench
-	StarMinnow = { Speed = 120, Archetype = "Fast", Breaks = false }, -- Rare: a shooting star of a minnow
+	StarMinnow = { Speed = 120, Archetype = "Fast" }, -- Rare: a shooting star of a minnow
 	MeteorCrab = { Speed = 96, Archetype = "Tank" }, -- Epic: a crab in a boulder: slow, and it lasts
-	NebulaOrthocone = { Speed = 114, Archetype = "", Breaks = false }, -- Legendary: a straight shell, jetting
-	EclipseManta = { Speed = 116, Archetype = "Leaper", Breaks = false }, -- Legendary: a black disc: a glider, like the other rays
-	CometOarfish = { Speed = 132, Archetype = "Fast", Breaks = false }, -- Mythic: a comet: the Trench's fastest
-	ConstellationPlesiosaur = { Speed = 120, Archetype = "", Breaks = false }, -- Mythic: four paddles, a steady pull
-	RuneWhale = { Speed = 110, Archetype = "", Breaks = false }, -- Mythic: a whale written in light: unhurried
-	Tidemare = { Speed = 126, Archetype = "", Breaks = false }, -- Mythic: a horse of the sea at a gallop
+	NebulaOrthocone = { Speed = 114, Archetype = "Predator" }, -- Legendary: a straight shell, jetting: the Ordovician's top hunter
+	EclipseManta = { Speed = 116, Archetype = "Leaper" }, -- Legendary: a black disc: a glider, like the other rays
+	CometOarfish = { Speed = 132, Archetype = "Fast" }, -- Mythic: a comet: the Trench's fastest
+	ConstellationPlesiosaur = { Speed = 120, Archetype = "Predator" }, -- Mythic: four paddles and a long neck of teeth: it eats
+	RuneWhale = { Speed = 110, Archetype = "Breaker" }, -- Mythic: a whale written in light: it goes through things
+	Tidemare = { Speed = 126, Archetype = "Leaper" }, -- Mythic: a horse of the sea: it leaps
 	-- land 13: Glitch Sea
-	PixelFish = { Speed = 112, Archetype = "", Breaks = false }, -- Rare: the Glitch Sea's plain first fish
-	WireShark = { Speed = 122, Archetype = "", Breaks = false }, -- Epic: the card's Wireframe Shark (a restyled Hellfin): quick, and no eater (the ten Predators are lands 1-10's)
-	LoadingEel = { Speed = 104, Archetype = "", Breaks = false }, -- Epic: still loading: slow, by its number
-	BufferingRay = { Speed = 108, Archetype = "Leaper", Breaks = false }, -- Legendary: a ray, still buffering: a glider
-	ErrorAngler = { Speed = 102, Archetype = "", Breaks = false }, -- Legendary: an angler, still: a plain Legendary
-	WireSerpent = { Speed = 124, Archetype = "", Breaks = false }, -- Legendary: a restyled Ember Serpent in wire
-	GlitchMegalodon = { Speed = 120, Archetype = "", Breaks = false }, -- Legendary: the Missing Megalodon (a restyled Megalodon)
-	GlitchMosasaur = { Speed = 122, Archetype = "", Breaks = false }, -- Legendary: the Missing Mosasaur (a restyled Mosasaurus)
-	MissingWhale = { Speed = 114, Archetype = "", Breaks = false }, -- Mythic: a whale that has not loaded
+	PixelFish = { Speed = 112, Archetype = "" }, -- Rare: the Glitch Sea's plain first fish
+	WireShark = { Speed = 122, Archetype = "Predator" }, -- Epic: the card's Wireframe Shark (a restyled Hellfin): it eats, as the Hellfin does
+	LoadingEel = { Speed = 104, Archetype = "" }, -- Epic: still loading: slow, by its number
+	BufferingRay = { Speed = 108, Archetype = "Leaper" }, -- Legendary: a ray, still buffering: a glider
+	ErrorAngler = { Speed = 102, Archetype = "Predator" }, -- Legendary: an angler: it eats
+	WireSerpent = { Speed = 124, Archetype = "Fast" }, -- Legendary: a restyled Ember Serpent in wire: the launch, as Ember's
+	GlitchMegalodon = { Speed = 120, Archetype = "Predator,Frenzy" }, -- Legendary: the Missing Megalodon (a restyled Megalodon): it chains bites, as the Megalodon
+	GlitchMosasaur = { Speed = 122, Archetype = "Predator" }, -- Legendary: the Missing Mosasaur (a restyled Mosasaurus): it eats, as the Mosasaurus
+	MissingWhale = { Speed = 114, Archetype = "Breaker" }, -- Mythic: a whale that has not loaded: it goes through things
 	-- land 14: Clockwork Deep
-	WindupMinnow = { Speed = 118, Archetype = "Fast", Breaks = false }, -- Rare: wound up tight: a quick little toy
+	WindupMinnow = { Speed = 118, Archetype = "Fast" }, -- Rare: wound up tight: a quick little toy
 	BrassHorseshoeCrab = { Speed = 98, Archetype = "Tank" }, -- Epic: a brass clock on legs: slow, and it lasts
-	ShearjawEdestus = { Speed = 124, Archetype = "", Breaks = false }, -- Legendary: a shark with shears for jaws
-	MainspringNautilus = { Speed = 110, Archetype = "", Breaks = false }, -- Legendary: a coiled spring, jetting
-	FurnaceLeedsichthys = { Speed = 106, Archetype = "Tank" }, -- Mythic: a boiler of a filter-feeder: slow, and it lasts
-	Maelstrom = { Speed = 130, Archetype = "", Breaks = false }, -- Mythic: a whirlpool serpent: the Deep's fastest (its uncoil with speed is not built: see FishStats' note in Handoff)
+	ShearjawEdestus = { Speed = 124, Archetype = "Predator" }, -- Legendary: a shark with shears for jaws: it eats
+	MainspringNautilus = { Speed = 110, Archetype = "" }, -- Legendary: a coiled spring, jetting
+	FurnaceLeedsichthys = { Speed = 106, Archetype = "Tank,Breaker" }, -- Mythic: a boiler of a filter-feeder: slow, it lasts, and it goes through things
+	Maelstrom = { Speed = 130, Archetype = "Breaker" }, -- Mythic: a whirlpool serpent: the Deep's fastest, and it goes through things (its uncoil: Config.Uncoil, a stub)
 	-- land 15: The Golden Core
-	GoldFlakeFish = { Speed = 116, Archetype = "", Breaks = false }, -- Rare: the Core's plain first fish
+	GoldFlakeFish = { Speed = 116, Archetype = "" }, -- Rare: the Core's plain first fish
 	IngotCowfish = { Speed = 100, Archetype = "Tank" }, -- Epic: a bar of gold: slow, and it lasts
-	SolarThresher = { Speed = 126, Archetype = "", Breaks = false }, -- Legendary: a thresher with a blade of sunlight
-	SunMola = { Speed = 108, Archetype = "", Breaks = false }, -- Mythic: the sun as a sunfish: slow and grand
-	MoltenDunkleosteus = { Speed = 118, Archetype = "", Breaks = false }, -- Mythic: armour with gold in its seams
+	SolarThresher = { Speed = 126, Archetype = "Predator" }, -- Legendary: a thresher with a blade of sunlight: it eats
+	SunMola = { Speed = 108, Archetype = "Tank" }, -- Mythic: the sun as a sunfish: slow, and it lasts
+	MoltenDunkleosteus = { Speed = 118, Archetype = "Predator,Tank" }, -- Mythic: armour with gold in its seams: it eats, and it lasts
 	Ruinback = { Speed = 112, Archetype = "Breaker" }, -- Mythic: a city on a dragon's back: the last land's colossus goes through things
 } :: { [string]: FishStat }
+
+-- A STUB (NULLROOM m2, 2026-12-06): the Maelstrom uncoils with speed (art/creatures/TrialMaelstrom/voxel.py, `pose` and
+-- `story`): one number, 0 coiled right up (at rest, stopped, hit) to Cruise at full speed, eased; each plate's joint in
+-- the first turns straightens by that share of its bend. Nothing reads this yet: bending the plates in the game is new
+-- code (a per-fish animation, f2's kind of work), not built. Its exported game mesh swims coiled, as the model is drawn.
+Config.Uncoil = {
+	Maelstrom = { Cruise = 0.75 }, -- voxel.py's CRUISE: 1 would be every joint straight (half uncoiled)
+} :: { [string]: { Cruise: number } }
+
+-- How far a kind that uncoils is uncoiled, from its speed as a share of its full speed (0 to 1); 0 for every other
+-- kind. The stub's sum only: smoothstep, as voxel.py eases it.
+function Config.uncoilOf(id: string, speedShare: number): number
+	local u = Config.Uncoil[id]
+	if not u then
+		return 0
+	end
+	local t = math.clamp(speedShare, 0, 1)
+	return u.Cruise * t * t * (3 - 2 * t)
+end
 
 ----------------------------------------------------------------------------------------------------------------------
 -- Archetypes and variants: the passive archetypes, how each one shows, and the odds of a coloured fish
@@ -2801,9 +2820,9 @@ Config.FishPace = {
 	InfernalAngler = "Plod", BrimstoneEel = "Dart", Hellmaw = "Zoom", Ringbearer = "Plod", HellfinShark = "Hunt", TheDevourer = "Hunt",
 	-- lands 11-15, the second dive (NULLROOM m2; off with Config.SecondDive.On)
 	-- land 11
-	GutLamprey = "Dart", Hallucigenia = "Plod", GulletChimaera = "Hunt", Veilwyrm = "Zoom", Deepwhale = "Plod",
+	GutLamprey = "Dart", Hallucigenia = "Plod", GulletChimaera = "Hunt", GreatSwallower = "Hunt", Veilwyrm = "Zoom", Deepwhale = "Plod",
 	-- land 12
-	StarMinnow = "Dart", MeteorCrab = "Plod", CometOarfish = "Zoom", RuneWhale = "Plod", Tidemare = "Zoom",
+	StarMinnow = "Dart", MeteorCrab = "Plod", CometOarfish = "Zoom", ConstellationPlesiosaur = "Hunt", RuneWhale = "Plod", Tidemare = "Zoom",
 	-- land 13
 	PixelFish = "Dart", WireShark = "Hunt", LoadingEel = "Plod", ErrorAngler = "Plod", WireSerpent = "Zoom", GlitchMegalodon = "Hunt", GlitchMosasaur = "Hunt", MissingWhale = "Plod",
 	-- land 14
@@ -2880,6 +2899,10 @@ Config.Wall = {
 Config.Props = {
 	-- who breaks, wild (ridden: SmallSize and on, below)
 	GiantVolume = 12000, -- a WILD fish whose box is this many cubic studs or more breaks props, archetype or not
+	-- the same for a kind of the second dive (Home 11 or more; NULLROOM m2): they were built at full size, every one
+	-- far over 12,000 (21,000 to 182,000), so only the four biggest count (Sun Mola, Solar Thresher, Missing
+	-- Megalodon, Veilwyrm): with the Tanks and Breakers, 10 of 36 break props wild, about as many as in lands 1-10
+	GiantVolumeSecond = 165000,
 	WildBreaks = 1, -- 1: a wild fish that would break props does, when it is inside one and at least Herd.BreakLength long (0: only ridden fish)
 	-- what one hit takes out (the server's)
 	Reach = 2, -- boxes this near the fish's nose (past its own half width) are knocked
@@ -5231,7 +5254,8 @@ function Config.volumeOf(fish: FishType): number
 end
 
 function Config.giant(fish: FishType): boolean
-	return Config.volumeOf(fish) >= Config.Props.GiantVolume
+	local p = Config.Props
+	return Config.volumeOf(fish) >= (if fish.Home > 10 then p.GiantVolumeSecond else p.GiantVolume)
 end
 
 -- A size, for the props (Props.SmallSize): the cube root of a box's volume, studs. A ridden fish's box is

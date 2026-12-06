@@ -3,6 +3,66 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-06 · The partner's 36 new fish in the game, behind the second dive's switch (NULLROOM m2, Aki)
+
+All 36 of the partner's trial fish are in the game files: models uploaded and installed in the Studio place, Config
+rows, Index, icons. All of it is **off** with `Config.SecondDive.On` 0: no herd, no Index, the game as before. Not
+published.
+- **Placement** (each in its card's land, in the partner's order; Claude's call for the restyles and the extras, from
+  `docs/design/new-fish-log.md`):
+  - 11, Inside the Beast: Gut Lamprey R, Hallucigenia E, Gullet Chimaera L, Heartbeat Ray L, Great Swallower M,
+    **Veilwyrm M (extra)**, **Deepwhale M (extra)**.
+  - 12, Starfall Trench: Star Minnow R, Meteor Crab E, Nebula Orthocone L, Eclipse Manta L, Comet Oarfish M,
+    Constellation Plesiosaur M, **Rune Whale M (extra)**, **Tidemare M (extra)**.
+  - 13, Glitch Sea: Pixel Fish R, **Wire Hellfin E (restyle; the card's Wireframe Shark)**, Loading Eel E,
+    Buffering Ray L, ERROR Angler L, **Wire Serpent L (restyle)**, **Missing Megalodon L (restyle)**,
+    **Missing Mosasaur L (restyle)**, Missing Whale M.
+  - 14, Clockwork Deep: Windup Minnow R, Brass Horseshoe Crab E, Shearjaw Edestus L, Mainspring Nautilus L,
+    Furnace Leedsichthys M, **Maelstrom M (extra)**.
+  - 15, The Golden Core: Gold Flake Fish R, Ingot Cowfish E, Solar Thresher L, Sun Mola M, Molten Dunkleosteus M,
+    **Ruinback M (extra)**.
+- **Models:** exported with `voxel_kit.py --export`. All are uploaded as Hugo's account (8607502680) by
+  `tools/creatures/upload_cloud.mjs`, the Open Cloud key from roll-and-surf's `.env.local`. Ids are in `assets.json`
+  and `add_2026-12-06_log.json`. All 36 are installed in the place by `install.py`, which now keeps a model's
+  see-through parts (`clearParts`, the Veilwyrm's glass). **Before a publish:** the live game's owner must be able to
+  load assets owned by Hugo's account.
+- **Config (a DRAFT for Hugo):**
+  - `FishStats`: speeds by hand, round the land's pace 116. Traits by Hugo's new rule, Pip's list: whales and colossi
+    Breakers, anglers and big jaws Predators.
+  - `OxygenBase`: the Underworld's level, 240M-390M. `LandFactor` (m1) makes each land need twice the one before, so a
+    land-11 Legendary needs 9B, a land-15 Mythic 600B.
+  - `FishPace`: rows for all 36.
+  - `BaseScale`: 1 for all (they were built at full size, 46-113 studs).
+- **Props:** all 36 meshes are over `Props.GiantVolume` (12,000), so the second dive has its own line,
+  `Props.GiantVolumeSecond` 165,000 (`Config.giant`, Home over 10). Wild, only the Tanks, the Breakers and the 4 biggest
+  break props. Ridden, they go by size like every fish.
+- **A fix in `Lib/FishModel`:** a part named `<Part>_Clear<N>` now rides on `<Part>`, as `_Glow` does. Before, the
+  Veilwyrm's glass was welded to the first part, and one blade ended up 1,486 studs away while ridden.
+- **The Maelstrom's uncoil is a STUB:** `Config.Uncoil` and `Config.uncoilOf(id, speedShare)` hold the sum from its
+  `voxel.py`. Nothing reads them yet. Bending the plates in the game is new code, a per-fish animation, and it is not
+  built. The game mesh swims coiled.
+- **Icons:** page 4 (`rbxassetid://77656537039000`) is cut from the partner's own render sheets
+  (`docs/attachments/voxel-trial<fish>.jpg`, the Three-quarter panel) with the drawn icons' dark outline, by
+  `tools/ui/fish_icons/cut_second_dive.py`. Contact sheet: `art/ui/fish_icons/second_dive_contact.png`.
+- **Checked:**
+  - Offline: `lune run tools/creatures/second_dive_fish_check.luau <place>`, 317 passed. Off, none of the 36 shows.
+    On, each is in its land, rarity, row, Oxygen base, icon, Index set, and the props rule. It also prints each land's
+    herd shares. The Index tests (index, panel, ring) pass.
+  - Studio, main map, `SecondDiveOn` 1: all 36 seat and swim (`sandboxReset`, Riding in 1.5-1.9 s, 111-229
+    studs/s).
+  - Frame rate: 70 copies of the 7 fish over 5,789 triangles in view held 16.7 ms a frame (60 fps), the same as 70
+    lighter ones and as none. **No decimation proposed.** Not measured on a phone. If one shows a cost, cut the
+    Deepwhale (9,662) first, then the Ruinback (8,144) and the Rune Whale (7,696), by merging their smallest detail
+    blocks in `voxel.py`. The other four are within 11% of the line.
+- **Not done yet:** the spawn check in Studio per land (lands 11-15). It needs the second dive's map loaded, which Kip
+  (m1) is doing; then `second_dive_check.py tour`. The place in Studio is not saved: Hugo, Ctrl+S.
+- **For Hugo:**
+  - Lands 14 and 15 have few Legendaries of their own, so the usual Reach 2 fills 22% and 24% of their herd from the
+    lands before. Lands 2-10 reach at most 18%.
+  - In land 15 the Solar Thresher is the only Legendary: 52% of the herd.
+  - Sizes by eye.
+  - All numbers are drafts.
+
 ## 2026-12-06 · For Hugo: today's map and fish from the user's PC, to integrate (the user: "send them to hugo for him to integrate")
 
 Everything below was made on the user's PC today and is pushed now. None of it is in the game or in any place yet.

@@ -460,11 +460,13 @@ local function fromRig(template: Model, fish: Config.FishType, rig: Creatures.Ri
 			part.Material = Enum.Material.Neon
 		end
 	end
-	-- what the entry doesn't hinge rides on its part (<Part>_Glow on <Part>), or on the first part
+	-- what the entry doesn't hinge rides on its part (<Part>_Glow and <Part>_Clear<N>, a see-through piece, on
+	-- <Part>), or on the first part
 	local first = byName[rig.Parts[1][1] :: string]
 	for _, p in parts do
 		if not joined[p] then
-			weld(byName[(string.gsub(p.Name, "_Glow$", ""))] or first, p)
+			local own = string.gsub((string.gsub(p.Name, "_Glow$", "")), "_Clear%d*$", "")
+			weld(byName[own] or first, p)
 		end
 	end
 	finish(model, root, fish, rig.Seat[2] * k)
