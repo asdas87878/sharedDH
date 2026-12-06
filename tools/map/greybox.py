@@ -1553,7 +1553,8 @@ if PROPS2:
         if s0 >= BUILD_TO:
             break
         gate_s = min(necks, key=lambda n_: abs(n_ - s0))
-        for gs in ([gate_s] + [n_ for n_ in necks if gate_s + 100 < n_ < s1 - 100] if A and A.get("GateEveryNeck") else [gate_s]):
+        next_gate = min(necks, key=lambda n_: abs(n_ - s1)) if li + 1 < len(starts) else None  # the next land's own gate
+        for gs in ([gate_s] + [n_ for n_ in necks if gate_s + 100 < n_ < s1 - 100 and n_ != next_gate] if A and A["GateEveryNeck"][li] else [gate_s]):
             span = width(gs) * 0.92
             mid_x = (half(1, gs) - half(-1, gs)) / 2
             if A:  # an area's arch stays under the water: its top at least 12 under the surface
@@ -1781,17 +1782,19 @@ else:
     add("PortalLanding", "trim", (0.0, 1.0, HUB_BACK / 2), (14, 1, 14), (255, 255, 255), t=1.0, solid=False)
     # the area's far piece (the Beast: a huge dark fish), floating over the last room, turned broadside to the way
     # you come, kept under the water; nothing collides with it
-    if A.get("Far"):
-        far_s = BUILD_TO - 260.0
-        bs = setpieces.bricks_of(A["Far"], 0, seed=11)
+    for far_li, far_fn in A["Far"]:  # each area's far piece over the last room of its last land
+        far_s = (starts[far_li + 1] if far_li + 1 < len(starts) else BUILD_TO) - 260.0
+        bs = setpieces.bricks_of(far_fn, 0, seed=11)
         far_scale = 2.2
-        base = across(far_s, (half(1, far_s) - half(-1, far_s)) / 2)
+        side_ = 1 if far_li % 2 else -1  # over one side of the room, off the riders' line down its middle
+        base = across(far_s, (half(1, far_s) - half(-1, far_s)) / 2 + side_ * width(far_s) * 0.3)
         base = (base[0], min(floor_y(far_s) + 150.0, -70.0), base[2])
         yaw_ = math.degrees(heading(far_s)) + 90.0
         for n, p_, size, col, ax, studs, group in bs:
             q = props.turn(tuple(v * far_scale for v in p_), yaw=yaw_)
             axes = tuple(props.turn(a_, yaw=yaw_) for a_ in ax)
-            add(f"Set_{count['prop']}_Shadow", "set", (base[0] + q[0], base[1] + q[1], base[2] + q[2]), tuple(v * far_scale for v in size), col, *axes, solid=False)
+            lit = n == "Glow"  # a lit far piece (the comet) keeps its glow; a dark one (the Beast's fish) is a shadow
+            add(f"Set_{count['prop']}_{'Glow' if lit else 'Shadow'}", "setglow" if lit else "set", (base[0] + q[0], base[1] + q[1], base[2] + q[2]), tuple(v * far_scale for v in size), col, *axes, solid=False)
         count["prop"] += 1
     # the end: the main dive goes on (the endless laps); an area is closed by a canyon end across the lane, two tiers of
     # its own wall reaching back into the cliffs, and an unseen panel up to the surface
