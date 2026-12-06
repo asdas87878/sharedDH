@@ -77,9 +77,11 @@ measures, by 6% and 21% in time, which reads as "a little longer". It is also th
 469 studs at its narrowest, so a portal fills it best. And it has the fewest props near it: 13 within 60 studs, where
 the other necks have 113 and 184.
 
-**B, the end of lap 1, is the cheaper fallback.** It is only `Laps` 1, with the loop's code as it is. But it is 6%
+**B, the end of lap 1, is the cheaper fallback.** It needs only `Laps` 1, with the loop's code as it is. But it is 6%
 *shorter* than the Coral Reef by the generator's measure (10% longer by the game's). Its end is 592 wide and flares to
-625 just before, so it is not a clean neck.
+625 just before, so it is not a clean neck. **B still ends in the open:** the built end wall (the map's tail past z
+23,068) is put away in lap 0 while the loop is on (`FishService` `putTailAway`), and nothing goes into the last lap. So
+B needs the same unseen barrier and back wall as A. All it saves is the lane cut.
 
 ### The end point (A)
 
@@ -105,7 +107,7 @@ The loop's code stays and only its numbers change. `Config.Endless.On` stays 1.
 - **Endless comes back with `Laps` 44 and `EndAt` 0.**
 - The odds ramp (`OddsMinute` 1% a minute past the built end) stays. At the portal it has reached only about +0.4%
   (3,900 studs past the built end at 175 studs/s). Nothing to change.
-- Fallback B needs only `Laps` 1. Its end point is (2,776.2, -2,577.3, 25,508.0), 2,577 m.
+- Fallback B needs `Laps` 1 and the closing pieces (above). Its end point is (2,776.2, -2,577.3, 25,508.0), 2,577 m.
 
 ## 2. Auras 13 and 14
 
@@ -123,9 +125,21 @@ The live curve, from `Config.Aura.Prices` and `Shared/Auras`. The x20 table in [
 
 - **Multipliers:** today's steps are +0.5 (tiers 1 to 6), +1 (7 to 10) and +2 (11, 12). The next two continue
   the last step: x14, x16. Another option is x15, x18, a +3 step for a bigger feel at the top. In the model it changes
-  no hour. So late in the game a multiplier is felt only in the Oxygen number, and coins come from the fish.
-- **Prices:** 14 takes the last step again (x3.33). 13 is a little gentler (x2.4), so its wait after seahorse 12 stays
-  near the late game's other waits (1.6 to 2.2 h between buys from aura 11 on).
+  no hour, because late in the game coins come from the fish. **Past `Oxygen.Cap` (50B; the typical player passes
+  it at about 12.5 h, before aura 13):**
+  - taming is 1.5 times slower from the Cap on (`Tame.CapSlow`), with or without the new auras;
+  - more max adds at most 5% seconds on a fish (`Config.pastCap`).
+
+  So auras 13 and 14 make neither worse. What their Oxygen buys is holding the biggest catches sooner: a Colossal
+  Rainbow of the Underworld's top fish needs up to 351B, and the typical player has about 100B at 16 h and 230B at
+  24 h. The sim does not model taming or seconds on a fish.
+- **Prices:** 14 takes the last step again (x3.33), and 13 is a little gentler (x2.4). The waits for a typical player:
+  - aura 13 comes **2h 56m** after seahorse 12;
+  - aura 14 comes **8h 04m** after that;
+  - the late game's waits today are 1.6 to 2.2 h between buys from aura 11 on.
+
+  $100T / $300T would make those waits 2h 28m and 6h 10m. The two new tiers are meant as the long goals after
+  everything else.
 - **Colours:** no tier today is green, and none is a deep gold.
 
 | Tier | Name | Main | Second (40% toward white) | Blurb (for `Tier.Blurb`, a placeholder) |
@@ -177,7 +191,7 @@ the whole way down. No existing price changes.
 
 | Option | The numbers | Pacing effect (typical, with auras 13/14 as chosen) | Claude's take |
 |---|---|---|---|
-| **O1. A one-time reward at the portal** | 4,650,000,000 Oxygen (1 x the Underworld's commonest need, as `Index.SetOxygen` pays per need), no coins. Once per player, so it needs a saved flag (one more field in a save part) | Modelled 10 min after reaching the Underworld (5h 04m). Every later buy comes 7 to 49 min sooner: seahorse 10 6h 35m (from 6h 42m), seahorse 12 12h 46m (from 13h 34m), aura 13 15h 41m (from 16h 30m), aura 14 23h 58m (from 24h 34m). Half the reward (2.33B) moves them about half as much (seahorse 12 13h 07m, aura 13 16h 01m) | Only if the portal leads nowhere yet. If it opens the next areas, the next area is the reward |
+| **O1. A one-time reward at the portal** | 4,650,000,000 Oxygen (1 x the Underworld's commonest need: a fifth of what a land's Index set pays, `Index.SetOxygen` 5), no coins. Once per player, so it needs a saved flag (one more field in a save part) | Modelled 10 min after reaching the Underworld (5h 04m). Every later buy comes 7 to 49 min sooner: seahorse 10 6h 35m (from 6h 42m), seahorse 12 12h 46m (from 13h 34m), aura 13 15h 41m (from 16h 30m), aura 14 23h 58m (from 24h 34m). Half the reward (2.33B) moves them about half as much (seahorse 12 13h 07m, aura 13 16h 01m) | Only if the portal leads nowhere yet. If it opens the next areas, the next area is the reward |
 | **O2. Seahorse levels 13 and 14** | 2.4M/s for $250T, 3.6M/s for $800T. Each also needs a `Train.Robux` price (today's last is 799: say 999 and 1,299), a `CoinFallback` (x20 on: about 10Qi and 200Qi) and a Robux product in `Products.Upgrades` | Aura 13 16h 30m, seahorse 13 21h 37m, aura 14 29h 07m, seahorse 14 41h 42m. The gap after the Underworld grows from a median of 107 to 131 min | Not now. It stretches the last buy from about 24 h to about 42 h and adds Robux products, for Oxygen that buys nothing new once the Underworld is held |
 | O3. Better odds deeper in | `OddsMinute` up from 1% | At the portal the ramp gives +0.4%. Even x10 gives about +4% on Big and up and on the colours, about +0.4% on income | Leave as is |
 
@@ -218,7 +232,7 @@ in lap 2 plus the two shifts.
 ## Questions for Hugo
 
 1. The end: **A** (about 39 s, 1.2 times the longest stage, needs a small cut in the loop's code) or **B** (about
-   36 s by the game's measure, no new loop code)?
+   36 s by the game's measure, 27 s by the generator's; no cut in the loop's code, the same closing pieces)?
 2. Auras 13 and 14: **Hadal x14, $120T, emerald** and **Maelstrom x16, $400T, gold**? Or x15 / x18?
 3. What does the portal do when you reach it: a reward once (O1), the way to the next areas, or nothing yet?
 
