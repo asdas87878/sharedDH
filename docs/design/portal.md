@@ -153,10 +153,10 @@ server.
   too, and on a phone every shake is 0.7 of itself (`Shake.Touch`).
 - **Phones:** the orange covers the notch and the bars (`ScreenInsets` None, `IgnoreGuiInset`).
 - **Where you come out: a stand-in.** (2026-12-06, later: Hugo picked the partner's second-dive map, which has a
-  `PortalLanding` for this portal; NULLROOM m1 wires `To` to it. g2 is dropped.) `Config.Portal.To` is nil until land 11 (Starfall Trench) is built (task g2): you
+  `PortalLanding` for this portal; m1 set `Config.Portal.To` to the water past it whenever `Config.SecondDive.On` is 1.
+  g2 is dropped.) With the second dive off, `To` is nil and you
   come out at the same place two laps back (lap 0's copy of the neck, 4,880 studs back, 708 higher), in the Underworld,
-  so the ride and the herd go on. g2 sets `To` to land 11's start (a CFrame: where, and the way on); the turn to its way
-  is done.
+  so the ride and the herd go on. `To` is a CFrame (where, and the way on); the turn to its way is done.
 - **For m1 (was g2: wiring `To` to the partner's `PortalLanding`):** in a place that streams, ask the server to stream
   round `To` (`player:RequestStreamAroundAsync`, server side) as the pull begins; `landed()` only looks for ground there
   and waits at most `HoldMost`, so without it a far landing is cut into before it has arrived. And: the dam is not solid (`CanCollide` false) and the lane still goes on past it (`Config.Endless.Laps` 44).
@@ -175,11 +175,15 @@ you are there. The laps, and the second dive's lands too, are stocked only while
 (1,500) of a slice along the stream (`readLive`; a slice nobody is near holds 0 and loses its fish). The server notices
 the rider at its next top-up (`TopUpEvery` 2 s). After that, no fish is made within `SightClear` (500) of a player. The
 one exception is the "come up" fish (`comeUp`), which start 170 behind the rider and pass them, and only once the
-rider's tracked speed (zeroed by the jump) is back over 30. So whether any fish are within 300 studs 3 s after the cut is a race.
-Not only the stand-in's two-lap jump: the real landing will do the same. Fix, for m1, on the server (FishService and
-PortalService are not this task's files): when the pull begins, stock the slices round `To` without counting it as anyone's sight
-(not `FishService.keepFor`, which counts as sight), so the top-ups during the ~2 s pull fill it out of sight. Sent to
-Kip.
+rider's tracked speed (zeroed by the jump) is back over 30. One comes about every 0.4 s, which is probably where the 8 to 9 came
+from. So whether any fish are within 300 studs 3 s after the cut is a race. A second possible cause: the check counts
+`workspace.Fish` on the player's own machine, and the place streams, so after a 4,880-stud jump the fish there may not have
+reached that machine yet (the stand-in asks for no streaming ahead). All of this is read from the code, not measured.
+It is not only the stand-in's two-lap jump: the real landing would do the same. **Fixed for the real landing by m1
+(Kip, same day):** `FishService.stockFor(player, place, seconds)` stocks the slices round `To` without counting them as
+anyone's sight (`keepFor` would), and `PortalService` calls it on "PortalStream" for 12 s, before streaming round `To`.
+So the top-ups during the ~2 s pull fill the landing out of sight. Still to measure: herd within 300 studs 3 s after the
+cut, with `FishService.stats()` Made and Came before and after.
 
 **Pictures** (2026-12-06, `~/Pictures/Ride a Fish/portal/final/`): `before-B.png`/`.gif` (p1), `after-B.png`/`.gif` (this
 build, `python tools/map/portal_shots.py capture B`), `ride-through-storyboard.gif`/`.png`: frames of a real ride
