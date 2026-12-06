@@ -162,3 +162,82 @@ A full map reload (`load_greybox.py`) rebuilds the dock as a Folder and the lane
 - The StreamingMesh stand-ins could not be seen on their own. On a desktop everything visible is inside the radius. At
   320 they are behind the haze. The phone lobby still is the evidence that the lane still reads.
 - The dive's steering is the test's, not a player's. A neck jam is put right by a remount.
+
+## Tank fish and sparkles: the options (task s2, Echo, 2026-12-06)
+
+Hugo allowed the look-changing levers, but he picks the versions. Each version below is its own switch in
+`Config.Perf`, **0 is today, and every one is 0 in the file**. Nothing is chosen and nothing is published. All of them
+are client only (`src/client/Lib/TankThin.luau`, hooked into `TankRideController.animate`): the server, the tank's
+money and the server's laps (`TankRideService.lapOf`) are untouched. Each switch is read live and puts back exactly what
+it changed (scale, the fish shown, the sparkles' Rate) when set to 0.
+
+| Version | Switch (value benched) | What the player sees |
+|---|---|---|
+| A1 fit | `TankFit` = 40 | No tank fish longer than 40 studs (a Colossal was ~190 in a 42 x 57 tank). Shrunk on our own copy; its lap and pace stay the server's, so a shrunk big fish still turns slowly on its small lap, as today |
+| A2 cap | `TankCap` = 6 (`TankSwap` 6 s, `TankFade` 0.5 s) | A tank shows 6 of its fish at once. Every 6 s of the tank clock one fades out and the next fades in, so every fish is seen in turn |
+| A3 thin | `TankThin` = 4, `TankThinFrom` = 100 | A tank more than 100 studs from the camera shows its 4 biggest (in turn, as A2). Our own tank is never thinned. 10 studs of grace so an edge tank doesn't flicker |
+| B1 each | `TankSparkleEach` = 6 | No tank fish's Gold or Rainbow sparkles come faster than 6 a second (today 8 to 24) |
+| B2 per tank | `TankSparkleTank` = 60 | A tank's sparkles together at most 60 a second, shared evenly |
+| B3 top | `TankSparkleTop` = 3 | Only the 3 biggest fish in each tank sparkle |
+
+A hidden fish (A2, A3) is taken out of the world on this machine (parented to nil, as the bench's `tankFish` switch
+does), so its parts and joints cost nothing. CollectionService then forgets it for every controller, and it comes back as
+a new arrival. If the server destroys its folder while it is out (a tank rebuilt), it is destroyed with it. Tanks are
+told apart by `TankCentre` (X, Z), not by folder.
+
+### Numbers
+
+The heavy lobby (`bench.py`'s build: 136 tank fish, every one Gold or Rainbow, so the sparkles are the worst case, the
+ring and the hero), Studio on Hugo's PC, the cloud place in a playtest (unsaved, only the four files pushed). Each
+version is a `cfg:` switch in one playtest: 12 s with today, then 12 s with the version, 3 s to settle each, three rounds
+in alternating order at two cameras (`lobby` (3000, 70, 40) and `tanks` (3000, 24, -130)). Medians; the CPU change of
+each round is listed. Raw: `tools/perf/results/r3-s2/`.
+
+| Version | Camera | CPU ms a frame, today -> version | Each round | 1% low fps | fps | GPU ms | Fish hidden |
+|---|---|---|---|---|---|---|---|
+| A1 fit 40 | lobby | 49.4 -> 45.2 | -4.9, -4.2, -8.1 | 32 -> 39 | 56.4 -> 57.4 | 5.0 -> 4.7 | 0 (136 shrunk) |
+| A1 fit 40 | tanks | 48.6 -> 37.5 | -13.5, -8.6 | 35 -> 41 | 54.5 -> 59.9 | 5.2 -> 4.6 | 0 (136 shrunk) |
+| **A2 cap 6** | lobby | 49.7 -> **36.2** | -14.9, -12.1, -14.8 | 31 -> 38 | 56.5 -> 59.8 | 4.9 -> 4.7 | 86 of 136 |
+| **A2 cap 6** | tanks | 47.8 -> **32.7** | -15.2, -15.0 | 41 -> 46 | 56.5 -> 60.0 | 5.1 -> 4.6 | 86 |
+| **A3 thin 4 past 100** | lobby | 50.4 -> **34.1** | -12.5, -16.3, -17.6 | 37 -> 45 | 55.9 -> 60.0 | 4.9 -> 4.8 | 89 (all 8 tanks far) |
+| A3 thin 4 past 100 | tanks | 48.6 -> 42.4 | -6.2, -6.2 | 37 -> 42 | 56.0 -> 59.9 | 5.1 -> 5.0 | 51 (the 4 side tanks far) |
+| B1 each 6/s | lobby | 50.3 -> 50.0 | -0.9, -1.4, -0.2 | 33 -> 38 | 54.9 -> 56.6 | 5.0 -> 4.9 | sparkles 3,264 -> 816/s |
+| B1 each 6/s | tanks | 48.5 -> 46.1 | -2.4, +1.7, -2.9 | 37 -> 29 | 55.9 -> 55.9 | 5.1 -> 5.2 | 816/s |
+| B2 60/s a tank | lobby | 51.3 -> 50.9 | +0.6, -2.7, +0.1 | 33 -> 37 | 55.4 -> 55.2 | 5.2 -> 5.0 | 480/s |
+| B2 60/s a tank | tanks | 46.8 -> 48.4 | 0.0, -1.2, +1.9 | 36 -> 35 | 56.1 -> 55.5 | 4.9 -> 4.9 | 480/s |
+| B3 top 3 | lobby | 50.9 -> 51.4 | 0.0, +1.3, +0.2 | 34 -> 37 | 55.0 -> 54.8 | 5.0 -> 4.9 | 576/s |
+| B3 top 3 | tanks | 48.4 -> 48.2 | -0.2, -1.8, +1.7 | 35 -> 35 | 55.4 -> 55.9 | 5.1 -> 5.0 | 576/s |
+| floor: no tank fish | lobby | 51.3 -> 25.7 | -25.3, -26.4, -25.5 | 38 -> 48 | 54.9 -> 60.0 | 5.0 -> 4.6 | 136 |
+| floor: no tank fish | tanks | 50.3 -> 21.9 | -27.2, -24.2, -28.4 | 39 -> 50 | 54.6 -> 60.0 | 5.1 -> 4.7 | 136 |
+| floor: no emitters at all | lobby / tanks | 50.0 -> 48.5 / 48.7 -> 44.0 | | 40 -> 33 / 34 -> 38 | | | |
+
+(Some `tanks` rows have two rounds, not three: a round's first parts were lost to a second copy of the run colliding on
+the runner and were run again; the pairing of a round's today and version windows is kept.)
+
+**What it says:**
+- **The fish count is the lever.** The tank fish cost ~26 ms here (the floor). A2 (6 a tank) takes ~14 ms off at both
+  cameras, about 55 % of the tanks' cost, and holds 60 fps at both. A3 takes ~16 ms off where every tank is far
+  (the lobby), but only ~6 ms looking at the south tanks, where they are near and full.
+- **A1 (fit) is cheaper than expected:** ~4 ms at the lobby, ~11 ms at the tanks camera. The same parts and joints are
+  turned, but a smaller fish's whole lap is out of view more often, so `TankCull` leaves more of them out. Its gain
+  depends on where the camera looks.
+- **The sparkle caps are in the noise** (B1, B2, B3: -2 to +2 ms between rounds), and even all particle emitters off
+  is only 1.5 to 5 ms. Today's 3,264 sparkles a second over the tanks cost little CPU. The B versions are a look choice,
+  not a frame-rate one.
+- A2 and A3 can be stacked (each tank shows the smaller of the two), and A1 with either.
+
+### Stills
+
+Same cameras as `bench.py shots`' `lobby` (3000, 170, 90) -> (3000, 0, -120) and `tanks` (3000, 75, -95) -> (3000, 8,
+-192), the ring and hero hidden. The A versions are shot with the tank clock held and the particles paused (the same
+moment as today), the B versions live with today live beside them. See the sheet below.
+
+### Not done or not known
+
+- Measured in Studio only, one process (server and client together), one desktop. The CPU numbers are the whole process.
+- A1: the shrunk fish keeps the server's lap (its reach was worked out for its real size), so a big fish turns slowly in
+  the middle of the tank, as today. A client reach would make it swim round, but the server's `lapOf` (the take-out's
+  start place, RIDE A FISH's nearest fish) would then disagree with what is drawn.
+- A2: RIDE A FISH in the tank popup (no fish aimed) picks the nearest fish by the server's lap, which may be one hidden
+  at that moment. It is then taken out as usual.
+- The swaps were not watched in motion (the fade is 0.5 s; no video).
