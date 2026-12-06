@@ -18,7 +18,7 @@ seperated by portals. they are just distinct. But its one large area they are co
   are free: the five areas as planned (3,100 + 4 × 2,400 = 12,700 of lane) fit, so keep the later areas at about 2,400.
 - **Size (all five built, 2026-12-06):** room 240 wide, 200 deep; lane 96 wide at the room, growing to about 600 and
   narrowing to about 260 at the end; 12,700 studs of lane, about 1,540 deep, reaching z about 12,440; 39,437 boxes;
-  25 necks. Loader: 66 files, about 4.9 MB.
+  25 necks. Loader: 68 files (start, 66 of parts, a check), about 4.9 MB.
 
 | Land | Area | Lane (studs) | Slope |
 |---|---|---|---|
