@@ -2638,6 +2638,10 @@ Config.Shake = {
 		FitShudder = { Move = { 0.2, 0.25, 0 }, Turn = { 0.4, 0.3, 0.8 }, Rate = 26, In = 0.05, Hold = 0.5, Out = 0.6, Shape = 1.3 },
 		-- riding (a rumble, held): slow and loose, like a camera held by hand on something alive
 		Ride = { Move = { 0.16, 0.2, 0.04 }, Turn = { 0.3, 0.26, 0.7 }, Rate = 5, In = 0, Hold = 0, Out = 0.3, Shape = 1 },
+		-- the portal (Config.Portal, PortalController): the pull, a rumble grown with the orange, quicker as it grows
+		PortalPull = { Move = { 0.9, 0.9, 0.3 }, Turn = { 1.5, 1.1, 3 }, Rate = 15, In = 0, Hold = 0, Out = 0.3, Shape = 1 },
+		-- and coming out: one last shake, the nose thrown down and back as the orange fades
+		PortalPop = { Move = { 0.8, 1, 0.3 }, Turn = { 1.3, 0.8, 2.6 }, Rate = 12, In = 0, Hold = 0.06, Out = 0.75, Shape = 1.6, Knock = { -2.6, 1.2, 0.6 }, KnockRate = 2.4, KnockDamp = 0.4 },
 	} :: { [string]: ShakePreset },
 }
 
@@ -2656,10 +2660,6 @@ Config.Wake = {
 -- sea was hunting. A hunter is a thing to see, so there are 12 now, and 14 plodders: 15 until the Boxfish's cut.)
 -- stylua: ignore
 Config.FishPace = {
-		-- the portal (Config.Portal, PortalController): the pull, a rumble grown with the orange, quicker as it grows
-		PortalPull = { Move = { 0.9, 0.9, 0.3 }, Turn = { 1.5, 1.1, 3 }, Rate = 15, In = 0, Hold = 0, Out = 0.3, Shape = 1 },
-		-- and coming out: one last shake, the nose thrown down and back as the orange fades
-		PortalPop = { Move = { 0.8, 1, 0.3 }, Turn = { 1.3, 0.8, 2.6 }, Rate = 12, In = 0, Hold = 0.06, Out = 0.75, Shape = 1.6, Knock = { -2.6, 1.2, 0.6 }, KnockRate = 2.4, KnockDamp = 0.4 },
 	-- land 1
 	Clownfish = "Dart", Cuttlefish = "Dart", Pufferfish = "Plod", SeaTurtle = "Plod", Seahorse = "Plod",
 	Archelon = "Plod", PearlSerpent = "Zoom", ReefShark = "Hunt",
@@ -3875,24 +3875,6 @@ Config.Endless = {
 	OddsMost = 0.1, -- and never by more than this share
 }
 
--- The dive-in (2026-11-16, the user: "make the dive in feel the best possible ... fish spawn too far away initially",
--- and, asked whether stepping off the start strip should itself be the first hop onto a fish: "Yes, aim for that".
--- docs/design/dive-in.md). Until then you dropped into 46 studs of water with about four fish in the first room, all
--- swimming away at the herd's pace 17 to 40 studs under you, and floated until you found the button. Now the sea
--- gathers at the gate (slower and higher there, picking up to its pace over the first stretch), stepping in is a hop
--- that takes the nearest fish by itself, and nothing sends a player who has not yet ridden back to the dock or
--- drowns them for missing. Every number is Claude's first go: unmeasured and unplayed.
-Config.Dive = {
-	AutoHop = 1, -- 1: dropping off the dock into the water starts a hop by itself; 0: you float, as before
-	HopDelay = 0.15, -- seconds in the water first: the splash, and the server's word that we are in
-	Reach = 110, -- that hop's reach, at least, studs: the dive must find a fish, however short the hop's own reach is made (Jump.GrabRange, GrabNear)
-	AutoGrab = 1, -- 1: that hop takes the nearest fish in reach by itself; 0: it waits for a press or the glide's end, as any hop
-	GrabAfter = 0.5, -- seconds into the hop before it may (the pop is seen first)
-	GateShare = 0.5, -- (0.45 until 2026-11-17; 0.6 was tried and left the first room empty); the sea's pace at the gate, as a share of the land's: fish gather there. 1: no gathering
-	RampTo = 220, -- and it is back to the whole pace this far down the stream, studs (0: no gathering, no rise)
-	Rise = 0, -- at the gate fish swim this much higher than their place in the herd, studs, sinking to it by RampTo (12 until 2026-11-17, the user: "I don't like how far up you are in the first zone after you dive in". The first fish you land on is now down in the herd, 20 to 30 studs under the surface)
-	-- The plunge (the same day: "when you first dive in, some VFX, a few bubbles, your camera follows a certain
-	-- direction just for the dive in so that it feels and looks better"). As the dive's hop begins:
 -- The Underworld's end portal, B (Hugo's pick, 2026-12-06: the coral and bone arch round a deep swirl of orange and
 -- blue-purple), and the way through it (Controllers/PortalController; docs/design/portal.md). All on the player's own
 -- machine: built, moved and drawn there, nothing on the server. OFF until the lands past it are in (NULLROOM g2).
@@ -3927,6 +3909,24 @@ Config.Portal = {
 	MostParticles = 16, -- a second
 }
 
+-- The dive-in (2026-11-16, the user: "make the dive in feel the best possible ... fish spawn too far away initially",
+-- and, asked whether stepping off the start strip should itself be the first hop onto a fish: "Yes, aim for that".
+-- docs/design/dive-in.md). Until then you dropped into 46 studs of water with about four fish in the first room, all
+-- swimming away at the herd's pace 17 to 40 studs under you, and floated until you found the button. Now the sea
+-- gathers at the gate (slower and higher there, picking up to its pace over the first stretch), stepping in is a hop
+-- that takes the nearest fish by itself, and nothing sends a player who has not yet ridden back to the dock or
+-- drowns them for missing. Every number is Claude's first go: unmeasured and unplayed.
+Config.Dive = {
+	AutoHop = 1, -- 1: dropping off the dock into the water starts a hop by itself; 0: you float, as before
+	HopDelay = 0.15, -- seconds in the water first: the splash, and the server's word that we are in
+	Reach = 110, -- that hop's reach, at least, studs: the dive must find a fish, however short the hop's own reach is made (Jump.GrabRange, GrabNear)
+	AutoGrab = 1, -- 1: that hop takes the nearest fish in reach by itself; 0: it waits for a press or the glide's end, as any hop
+	GrabAfter = 0.5, -- seconds into the hop before it may (the pop is seen first)
+	GateShare = 0.5, -- (0.45 until 2026-11-17; 0.6 was tried and left the first room empty); the sea's pace at the gate, as a share of the land's: fish gather there. 1: no gathering
+	RampTo = 220, -- and it is back to the whole pace this far down the stream, studs (0: no gathering, no rise)
+	Rise = 0, -- at the gate fish swim this much higher than their place in the herd, studs, sinking to it by RampTo (12 until 2026-11-17, the user: "I don't like how far up you are in the first zone after you dive in". The first fish you land on is now down in the herd, 20 to 30 studs under the surface)
+	-- The plunge (the same day: "when you first dive in, some VFX, a few bubbles, your camera follows a certain
+	-- direction just for the dive in so that it feels and looks better"). As the dive's hop begins:
 	Plunge = 10, -- the dive's hop goes down, not up: this much deeper than where it began, studs. An ordinary hop from floating rises Jump.Apex (20), which took the dive back up to the surface: measured, in at 21 studs under, then up to 12 before the pull-in. That was the "far up"
 	PlungeTime = 0.6, -- over this long, seconds
 	Splash = 46, -- bubbles thrown out where you went in (0: none),
