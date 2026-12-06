@@ -79,7 +79,13 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - **Logs:** `work/f3/` (on this PC only; `work/` is not in git).
 - **The Studio place was left clean by f3 and Kip (about 23:50).** At 00:05 m3 (Kiri) had it again: a playtest
   with `ZZPortalClient`, `ZZSecondClient` and the combined water (`full_check.py place`: 19 problems). Kiri was asked
-  to clean up the same way. **Before any publish, run `full_check.py place`: it must show only the two items below.**
+  to clean up the same way. At 00:23 that playtest had been idle at the Dock for 26 min with no job driving it (m3's
+  background job had been stopped to free memory). f3 stopped it, ran `second_dive_check.py remove`, deleted
+  `PortalAreas` and ran `98_water.luau` again.
+  - **m3's own helpers are still in the place, left for Kiri:** `ZZM3Sampler`, `ZZM3Server`, `ZZPortalServer`,
+    `ZZM3Client` and `ZZPortalClient`. `full_check.py place`: 12 problems, all of them these five scripts and the
+    two items below.
+  - **Before any publish, run `full_check.py place`: it must show only the two items below.**
   The clean state f3 left:
   - The second dive's map is deleted, `98_water.luau` is run again (the main water), and every helper and switch is
     out.
