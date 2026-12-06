@@ -30,6 +30,10 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
     Thresher, the plain throw for the Maelstrom. Then home to the dock, no errors.
   - **What it doesn't show:** these are the stand-in styles for 35 of the 36 (until Hugo OKs the style rows, f2's
     note).
+  - **A gap: the Maelstrom has no fail move.** Its stand-in outcome is the plain throw (`Fail.Outcomes.Throw`, Time
+    0). That goes straight from Riding to Drowning, with no `Fail` effect sent and no death animation on the fish.
+    So do the other 7 "Throw" fish in f2's table until their rows go in. f2's table plans Coil for the Maelstrom
+    (`docs/design/new-fish-struggles.md`). Not fixed here: it waits on Hugo's OK of those rows.
   - **Log:** `work/f3/redzone_lands.log`.
 - **One ride from land 11 to the dive's end** (`second_dive_check.py through 150`): **not a clean result.** A second
   copy of this session was sending its own check commands into the same playtest at the time, so some seats are
@@ -38,16 +42,24 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
     Free near the lane's end.
   - **Leg 1 failed in land 12 on all three runs:** each time 16.9 s after the seat, 1.8 s into land 12. Without endless
     air, riding drains 2% of the max every 0.37 s, which empties the check's meter at about that point. So this is the
-    check's meter, not the join: the leg that crossed the same join with air on did not fail. One run failed this way
-    with the air switch set, most likely because the switch hadn't taken yet. Not proved.
+    check's meter, not the join: the leg that crossed the same join with air on did not fail.
+    - **Measured** (`work/f3/land12_poll.txt`): a server poll during one no-air run. The meter fell 2e11 (2% of the
+      check's 1e13) every 0.33 to 0.42 s from the reset on. Fifty ticks take about 18.5 s, and the fail came 18.6 s
+      after the reset (1.7 s seat + 16.9 s).
+    - With `AdminEndlessAir` read back as true on the server, the meter held at 1e13 while riding.
+    - One run failed this way with the switch set, most likely set in the other copy's earlier Play.
   - **After the fails:** the rider was back at land 11's start (2,678 m). The check has no re-seat of its own, so
     this was most likely the other copy's command. The `s=` in those lines is the check's last lane place, not where
     the rider was.
   - **For m1:** run `through` once more on a quiet Studio, with `AdminEndlessAir` set before the seat.
   - **Log:** `work/f3/through_air.log`.
 - **`full_check.py all` on `fb34a50d`, both switches off** (the game as it would ship): boot, seahorse, sub trip, dive,
-  fail and black all pass, with no errors on the server or the client. The one miss is the known pen line (it expects a
-  local mesh path), as at v114.
+  fail and black all pass, with no errors on the server or the client. The one miss is the known pen line, as at v94
+  and v114:
+  - all 8 pens do show the level-1 seahorse (9 meshes each, level 1, no old machine, no preview);
+  - the check fails them because their mesh is the uploaded `rbxassetid://117076770064883`, not the local mesh path
+    the check expects. The check is out of date, not the game.
+  - Log: `work/f3/full_check_all.log`.
 - **Offline (lune, from a clean worktree):**
   - **Pass:** aura (66), volume (135, after Kip's `130050a8` fix), boards (92, 98), fuse (174, 102), index (109,
     190, 128), offline (131, 186), plots (52), ride (55, 14), packs (26), saddles (104), stand sub, portal sums.
@@ -61,7 +73,11 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - The second dive's map is deleted, `98_water.luau` is run again (the main water), and every helper and switch is
     out.
   - Edit mode, mouse and camera reset; `full_check.py place`: 179 of 179 scripts the same bytes as main.
-  - Left as before: `ServerStorage.HandMapBackup` (in v54, v94 and v114) and Rojo's session lock.
+  - Left as before:
+    - `ServerStorage.HandMapBackup`: Hugo's backup of his hand-placed props (`tools/studio/hand_map.py`, 366
+      props, no scripts), in v54, v94 and v114. Deleting it is Hugo's call.
+    - `ServerStorage.__Rojo_SessionLock`: Rojo's own while `rojo serve` is connected. Disconnect Rojo before a
+      publish so it doesn't go out.
   - Nothing saved by hand (it's a Team Create place).
 - **Streaming (s1):** not in the place. `tools/perf/stream_map.luau MODE="status"` (read only): StreamingEnabled
   false, the Dock a Folder, no chunks, the same as live.
