@@ -3,6 +3,42 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-06 · v94 published: the tank-fish perf work, and with it the Secret events (NULLROOM perf mission, Saki; Hugo's "publish changes when finished")
+
+**Published 2026-12-06 00:18:27.574 UTC as place version 94** (Studio's log: "Publish succeeded for placeId
+94178868733665", "Add publish notes to v94"). Published with File > Publish (not Publish As) from the cloud place opened in
+Studio (launched `task:EditPlace+placeId:94178868733665`, edit version 72), so v94 = main at `99567fc8`. **Rollback: v54**
+(2026-12-03 15:42:57 UTC), the last publish in this PC's Studio logs. Versions 55 to 93 are cloud saves; a publish from the
+partner's PC would not show here.
+
+**Checked before the publish:**
+- `full_check.py place`: 172 of 172 script files the same bytes, 83 of 83 creature data, 2 of 2 map scripts; no `ZZ*`.
+- 4,689 MeshParts, 4,680 of them hosted `rbxassetid://` (the other 9 are Studio's own CoreGui view cube), the same as v22 to v54.
+- `tools/perf/census.luau` in Edit gave the same counts as Kuro's before census (`census-edit.json`), with 0 differences.
+  So the bench's switches (Neon, emitters, shadows, lights) left nothing behind.
+- `Products`, `PurchaseService` and `PackService` are unchanged since v54. No product was made or changed.
+- `full_check.py all` passed every step except the known pen line, which expects a local mesh path; the place holds the
+  hosted ids. No errors on the server or the client.
+- The gate: o1's review passed. CPU went 26.5 → 18.8 ms a frame (−29 %) with the tanks behind the camera, with no change at
+  the bench's own cameras, and the compare sheet showed no visible change.
+
+**Live from v94, besides the perf work (`Config.Perf`):**
+- **The Secret events are ON for everyone** (`Secrets.On` 1, still with draft `Every`, `Chance` and `Most` numbers), with
+  the phone round and the news-line holds.
+- Still known: on the phone the CAUGHT card sits over the land strip in layout 0.
+- `ServerStorage.HandMapBackup` is still in the place, as in v54.
+
+**Live smoke: v94 not seen yet.**
+- Sober joined at 00:19:38 UTC, about 70 s after the publish, and landed on server `020ed74e`. It was the only public server
+  (9 of 50 players), and it was already running before the publish, so it runs v54.
+- What was seen: the dock, the HUD, the stalls, the boards and the offline-earnings window (left unclaimed; it stays owed).
+  The client log had no script errors.
+- New servers run v94 once the old one empties or fills.
+- Not checked live: fish in the tanks, client FPS, the view cull's catch-up when turning to the tanks, a Secret event.
+
+**Studio now:** in Edit on the cloud place, helpers removed, mouse Default, camera Fixed, menu closed. Its Rojo pane offers to
+connect to `shared-qh` (Duck Hunters' project on port 34872): never press Connect there.
+
 ## 2026-12-03 · The dock's spawn put back in Hugo's place, not solid (place only, not saved)
 
 - **What was wrong** (the user: "spawnpoint is messed up"): Hugo's open place (v54) had no `Dock.DockSpawn` and no
