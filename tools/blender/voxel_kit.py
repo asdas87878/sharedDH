@@ -23,11 +23,20 @@ A model file is Python. It sets:
   FRAME, ORTHO         optional: how far the cameras stand back (1 = a 12-stud fish), the side view's width in studs
   build(m)             makes the parts: p = m.part(name, pivot, parent), then p.box(...) and the rest (see Part)
   GLOW                 optional: {colour name: strength}: colours that shine by themselves (Roblox's Neon)
+  CLEAR                optional: {colour name: how see-through, 0 to 1}: glass colours (Roblox's Transparency). Keep clear
+                       cubes and solid cubes in parts of their own: a part's cubes only have their outer skin
   LIGHTS               optional: [(part, (x, y, z), "#hex", watts, radius)]: small lights; y not 0 makes a pair
   SHADE, LIFT          optional: how dark the "name-" tone is (0.8) and how light the "name+" tone is (1.12)
   part.fine            optional, set in build(): a part's cubes are this many times smaller than U (see Part)
+  HEAD                 optional: (x, z) of the head's middle in cubes, when it is carried off the body's line: the
+                       close views of the head aim there
   FLOATING             optional: names of parts whose pieces float on purpose (a crown of shards, orbiting rocks): the
                        gate doesn't ask them to touch anything or to have a buried root
+  GRADE                optional: a pixelled gradient from a darker underside to a lighter top, in the renders only (the
+                       game mesh keeps flat colours): {"colours": [names], "at": f(part name, (x, y, z) in cubes) giving
+                       0 (underside) to 1 (top) for that point, "low": 0.7 and "high": 1.1 (times the colour at 0 and at 1),
+                       "steps": flat tones (4), "pixels": small pixels to a cube (3), "dither": how far two tones are
+                       mixed pixel by pixel, in steps (1)}
   SWIM                 a fish swim: {"chain": [part names, head first], "amplitudes": [degrees per joint], "phaseStep", "headCounter"}
   pose(parts, phase)   or its own swim: turns the parts (a dict of objects by name) for phase 0 to 2 pi
   TEXTURES             optional: a list of rules that lay a cartoon tile (tools/art/creature_tiles.py) over the colours
@@ -81,7 +90,9 @@ Roblox's axes: 1 unit = 1 stud, +Y up, the head toward -Z, the creature's right 
 its bounding box. The same layout as tools/blender/fish_kit_export.py writes, with parts added.
 It also writes <Name>.glb, the file the game imports: one mesh object to a part, named as in the json, its origin at the
 part's pivot, parented as the parts are; the colours baked in as vertex colours (no texture); the faces of a glowing colour
-split off as <Part>_Glow (same origin and parent as <Part>), since Neon is set per part. And "swimKeys" in the json: every
+split off as <Part>_Glow (same origin and parent as <Part>), since Neon is set per part; the faces of a see-through colour
+(CLEAR) likewise as <Part>_Clear60 (60: per cent see-through; _Glow_Clear60 when it glows too), listed with their
+Transparency under "clearParts" in the json. And "swimKeys" in the json: every
 part's turn at twelve moments of one swim cycle, as quaternions in Roblox's axes, so the game needs none of this Python.
 
 The grid: the creature points to -X, up is +Z. A cube (i, j, k) spans x [i, i + 1) and z [k, k + 1), and is centred on
@@ -553,13 +564,21 @@ def hidden_faces(part):
     if part.name in _HIDDEN:
         return _HIDDEN[part.name]
     own = solids(part)
+    glass = set(getattr(M, "CLEAR", {}))
+
+    def hides(colour, mine):  # glass hides nothing but other glass: a solid face under it still shows
+        return mine or str(colour).rstrip("+-") not in glass
+
     out = []
     for i, a in enumerate(own):
         gone = set()
+        mine = str(a["colour"]).rstrip("+-") in glass
         for k, (n, d, poly, pts) in enumerate(a["planes"]):
             def covered(pt):
                 q = tuple(pt[c] + 0.02 * n[c] for c in range(3))
-                return cell_of(q) in part.cells or any(j != i and in_shape(q, b, 0.0) for j, b in enumerate(own))
+                cell = cell_of(q)
+                return (cell in part.cells and hides(part.cells[cell], mine)) or any(
+                    j != i and in_shape(q, b, 0.0) and hides(b["colour"], mine) for j, b in enumerate(own))
             if all(covered(pt) for pt in pts):
                 gone.add(k)
         out.append(gone)
@@ -927,6 +946,22 @@ for name, strength in getattr(M, "GLOW", {}).items():
             bsdf = K.mats[key].node_tree.nodes.get("Principled BSDF")
             bsdf.inputs["Emission Color"].default_value = bsdf.inputs["Base Color"].default_value
             bsdf.inputs["Emission Strength"].default_value = strength
+# glass: colours you can see through (Roblox: Transparency); only the near wall is drawn, as Roblox draws a mesh
+for name, amount in getattr(M, "CLEAR", {}).items():
+    for key in (name, name + "-", name + "+"):
+        if key in K.mats:
+            mat = K.mats[key]
+            mat.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 1.0 - amount
+            if hasattr(mat, "surface_render_method"):
+                mat.surface_render_method = "BLENDED"
+            else:
+                mat.blend_method = "BLEND"
+            mat.use_backface_culling = True
+            for flag, value in (("use_transparency_overlap", False), ("show_transparent_back", False), ("use_transparent_shadow", True)):
+                if hasattr(mat, flag):
+                    setattr(mat, flag, value)
+            if hasattr(mat, "shadow_method"):
+                mat.shadow_method = "NONE"
 for i, (part_name, (lx, ly, lz), colour, watts, radius) in enumerate(getattr(M, "LIGHTS", [])):
     for side in ((1, -1) if ly else (1,)):
         data = bpy.data.lights.new(f"Glow{i}", "POINT")
@@ -1042,6 +1077,60 @@ if VARIANT == "rainbow":
         nt.links.new(pale.outputs[2], deep.inputs[6])
         nt.links.new(deep.outputs[2], bsdf.inputs["Base Color"])
 
+GRADE = None if EXPORT else getattr(M, "GRADE", None)
+if GRADE:  # a pixelled gradient, underside to top, on the named colours (and their tones): the tone is stepped, and a
+    # step's edge is broken up pixel by pixel. Where a point is between underside and top comes from the model (the
+    # "grade_t" UVs, written below); the pixels lie on each face (the "grade" UVs)
+    g_steps, g_dither = GRADE.get("steps", 4), GRADE.get("dither", 1.0)
+    g_low, g_high = GRADE.get("low", 0.7), GRADE.get("high", 1.1)
+    for name, mat in K.mats.items():
+        if name.rstrip("+-") not in GRADE["colours"]:
+            continue
+        nt = mat.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+
+        def gnode(kind, **settings):
+            made = nt.nodes.new(kind)
+            for key, value in settings.items():
+                setattr(made, key, value)
+            return made
+
+        def gmath(operation, a, b=None, c=None):
+            made = gnode("ShaderNodeMath", operation=operation)
+            for socket, value in zip(made.inputs, (a, b, c)):
+                if value is None:
+                    continue
+                if isinstance(value, (int, float)):
+                    socket.default_value = value
+                else:
+                    nt.links.new(value, socket)
+            return made.outputs[0]
+
+        where = gnode("ShaderNodeUVMap", uv_map="grade")
+        scaled = gnode("ShaderNodeVectorMath", operation="SCALE")
+        scaled.inputs["Scale"].default_value = GRADE.get("pixels", 3) / U
+        nt.links.new(where.outputs["UV"], scaled.inputs[0])
+        pixel = gnode("ShaderNodeVectorMath", operation="FLOOR")
+        nt.links.new(scaled.outputs["Vector"], pixel.inputs[0])
+        cell = gnode("ShaderNodeSeparateXYZ")  # an ordered two by two pattern (0, 2 / 3, 1), as pixel art dithers
+        nt.links.new(pixel.outputs["Vector"], cell.inputs[0])
+        odd_x, odd_y = gmath("FLOORED_MODULO", cell.outputs["X"], 2.0), gmath("FLOORED_MODULO", cell.outputs["Y"], 2.0)
+        grain = gmath("MULTIPLY_ADD", gmath("FLOORED_MODULO", gmath("MULTIPLY_ADD", odd_x, 2.0, gmath("MULTIPLY", odd_y, 3.0)), 4.0), 0.25, 0.125)
+        height = gnode("ShaderNodeSeparateXYZ")
+        nt.links.new(gnode("ShaderNodeUVMap", uv_map="grade_t").outputs["UV"], height.inputs[0])
+        rough = gmath("ADD", gmath("MULTIPLY", height.outputs["X"], g_steps), gmath("MULTIPLY_ADD", grain, g_dither, -g_dither / 2))
+        step = gmath("MINIMUM", gmath("MAXIMUM", gmath("FLOOR", rough), 0.0), g_steps - 1.0)
+        tone = gmath("MULTIPLY_ADD", step, (g_high - g_low) / max(g_steps - 1, 1), g_low)
+        mix = gnode("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY")
+        mix.inputs[0].default_value = 1.0
+        base = bsdf.inputs["Base Color"]
+        if base.is_linked:
+            nt.links.new(base.links[0].from_socket, mix.inputs[6])
+        else:
+            mix.inputs[6].default_value = base.default_value
+        nt.links.new(tone, mix.inputs[7])
+        nt.links.new(mix.outputs[2], base)
+
 TILES = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "art", "style", "tiles")
 rules = list(getattr(M, "TEXTURES", []))
 if VARIANT == "gold" and not rules:
@@ -1122,6 +1211,25 @@ if rules:
                 covered += 1
                 break
     print(f"voxel kit: textures on {covered} faces")
+if GRADE:
+    bpy.context.view_layer.update()
+    for part_name, ob in objects.items():
+        me = ob.data
+        place, level = me.uv_layers.new(name="grade"), me.uv_layers.new(name="grade_t")
+        turn = ob.matrix_world.to_3x3()
+        for poly in me.polygons:
+            if me.materials[poly.material_index].name.split("|")[0].rstrip("+-") not in GRADE["colours"]:
+                continue
+            n = turn @ poly.normal
+            flat = abs(n.z) > 0.9
+            across = None if flat else kc.Vector((-n.y, n.x, 0.0)).normalized()
+            for loop in poly.loop_indices:
+                c = ob.matrix_world @ me.vertices[me.loops[loop].vertex_index].co
+                t = GRADE["at"](part_name, (c.x / U, c.y / U, c.z / U))
+                level.data[loop].uv = (min(max(t, 0.0), 1.0), 0.0)
+                place.data[loop].uv = (c.x, c.y) if flat else (c.dot(across), c.z)
+        if "tile" in me.uv_layers:  # the tiles' pictures read the first UV map
+            me.uv_layers["tile"].active_render = True
 print(f"voxel kit: {M.NAME}: {len(objects)} parts, {cubes} cubes of {U} studs, {triangles} triangles, "
       f"{(hi[0] - lo[0]) * U:.1f} x {(hi[1] - lo[1] - 1) * U:.1f} x {(hi[2] - lo[2]) * U:.1f} studs")
 print(f"voxel kit: {triangles} triangles drawn, of {all_triangles} with every face of every piece" + (" (welded)" if WELD else ""))
@@ -1219,8 +1327,8 @@ def export_game(folder):
     bpy.context.view_layer.update()
 
     # the GLB: vertex colours for the palette, glowing faces as parts of their own, Roblox's axes baked in
-    glowing = set(getattr(M, "GLOW", {}))
-    pieces, glow_parts = {}, []
+    glowing, glass = set(getattr(M, "GLOW", {})), getattr(M, "CLEAR", {})
+    pieces, glow_parts, clear_parts, twins = {}, [], {}, {}
     for part_name, ob in objects.items():
         me = ob.data
         # the colours are written as plain numbers, not turned to linear light: Roblox shows a mesh's vertex colours as they
@@ -1232,24 +1340,34 @@ def export_game(folder):
             r, g, b = (int(palette.get(colour, "#FF00FF").lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4))
             for loop in poly.loop_indices:
                 tint.data[loop].color = (r, g, b, 1.0)
-            lit.append(colour.rstrip("+-") in glowing)
+            lit.append((colour.rstrip("+-") in glowing, glass.get(colour.rstrip("+-"), 0)))
         pieces[part_name] = ob
-        if any(lit) and not all(lit):
-            twin = ob.copy()
-            twin.data = me.copy()
-            twin.name = twin.data.name = part_name + "_Glow"
-            K.scene.collection.objects.link(twin)
-            for target, keep_lit in ((ob, False), (twin, True)):
+        # one object to each kind of face: plain, glowing, see-through (by how much), both. The first kind keeps the part's
+        # name, the others are twins named after what they are
+        kinds = sorted(set(lit))
+        targets = {}
+        for kind in kinds:
+            target = ob
+            if kind != kinds[0]:
+                target = ob.copy()
+                target.data = me.copy()
+                target.name = target.data.name = part_name + ("_Glow" if kind[0] else "") + (f"_Clear{round(kind[1] * 100)}" if kind[1] else "")
+                K.scene.collection.objects.link(target)
+                pieces[target.name] = target
+                twins.setdefault(part_name, []).append(target.name)
+            targets[kind] = target
+            if kind[0]:
+                glow_parts.append(target.name)
+            if kind[1]:
+                clear_parts[target.name] = kind[1]
+        if len(kinds) > 1:
+            for kind, target in targets.items():
                 bm = bmesh.new()
                 bm.from_mesh(target.data)
                 bm.faces.ensure_lookup_table()
-                bmesh.ops.delete(bm, geom=[f for f, is_lit in zip(bm.faces, lit) if is_lit != keep_lit], context="FACES")
+                bmesh.ops.delete(bm, geom=[f for f, its in zip(bm.faces, lit) if its != kind], context="FACES")
                 bm.to_mesh(target.data)
                 bm.free()
-            pieces[twin.name] = twin
-            glow_parts.append(twin.name)
-        elif all(lit) and lit:
-            glow_parts.append(part_name)
     bpy.context.view_layer.update()
     # Blender writes (x, y, z) to a glTF as (x, z, -y); the game wants (kit y, kit z, kit x): so turn the kit's
     # (x, y, z) into (y, -x, z) first, in the mesh and in each object's place, and leave every object unturned
@@ -1262,7 +1380,7 @@ def export_game(folder):
         ob.matrix_world = shift @ Matrix.Translation(turn @ world[name])
     bpy.context.view_layer.update()
     for part in model.parts.values():
-        for name in (part.name, part.name + "_Glow"):
+        for name in [part.name] + twins.get(part.name, []):
             if name in pieces and part.parent:
                 pieces[name].parent = pieces[part.parent]
                 pieces[name].matrix_parent_inverse = pieces[part.parent].matrix_world.inverted()
@@ -1287,6 +1405,7 @@ def export_game(folder):
                "paletteCells": {n: palette[n] for n in order}, "glow": getattr(M, "GLOW", {}), "swim": swim,
                "studs": getattr(M, "TEXTURES", []), "glb": stem + ".glb", "glbNote": "1 unit (a glTF metre) = 1 stud; vertex colours; "
                "one object to a part, origin at its pivot", "glowParts": glow_parts,
+               **({"clear": glass, "clearParts": clear_parts} if glass else {}),  # nothing new for a model with no glass
                "swimKeys": {"moments": moments, "what": "each moving part's turn about its pivot at evenly spaced moments of one "
                             "swim cycle, as a quaternion [x, y, z, w] in Roblox's axes: CFrame.new(0, 0, 0, x, y, z, w)",
                             "parts": moving}},
@@ -1336,7 +1455,11 @@ if INSPECT:  # close views from the sides nobody draws: below, behind, above, an
              "rear": ((back_x + 13.0 * f, -12.0 * f, 7.0 * f), (mid_x + 2.0 * f, 0.0, 0.5), 60),
              "rear_low": ((back_x + 9.0 * f, -11.0 * f, -8.0 * f), (mid_x + 2.0 * f, 0.0, 0.0), 60),
              "above": ((mid_x - 4.0 * f, -5.0 * f, 22.0 * f), (mid_x, 0.0, 0.0), 60)}
+    head = getattr(M, "HEAD", None)  # a head carried off the body's line (a horse's, on its neck): aim its views there
     for name, (where, at, lens) in views.items():
+        if head and name.startswith("head"):
+            dx, dz = head[0] * U - (front_x + 2.5 * f), head[1] * U
+            where, at = (where[0] + dx, where[1], where[2] + dz), (at[0] + dx, at[1], at[2] + dz)
         cam = K.camera("Inspect_" + name, lens=lens)
         kc.look_from(cam, where, at)
         K.render(cam, os.path.join(OUT, "inspect", name + ".png"), 1000, 760)
