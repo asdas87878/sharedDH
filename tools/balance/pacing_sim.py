@@ -424,7 +424,7 @@ def main():
         row += "".join(f"{clock(v['lands'][z]):>11}" for v in out["packs"].values())
         print(row)
     if W.lands > W.under + 1:
-        print("On top of the Underworld (each land's time less the Underworld's, the same run's median):")
+        print("On top of the Underworld (this land's median less the Underworld's median):")
         for z in range(W.under + 1, W.lands):
             row = f"{W.names[z][:19]:<20}{'':>19}"
             for v in list(out["profiles"].values()) + list(out["packs"].values()):

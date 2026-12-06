@@ -21,7 +21,8 @@ it has there.
    13.5 h.
 3. **Nothing else has to grow.** Each landing refills the meter, so a longer Underworld costs riding seconds and hops,
    not Oxygen, and no hour moves. There are two optional extras with their pacing effects: a one-time reward at the
-   portal, and seahorse levels 13 and 14. Claude would leave out the second.
+   portal, and seahorse levels 13 and 14. Claude would leave out the second unless lands 11-15 come (the long
+   option there includes them).
 4. **The portal site:** the Underworld's first neck, as it stands in lap 2. It is **474 studs wall to wall** (469 at
    the narrowest point), the walls stand **about 415 to 490 studs over the floor**, and the floor is at **2,668 m**.
    The closing barrier behind the portal must reach the surface height (y 14), the same as the side barriers.
@@ -195,8 +196,8 @@ the whole way down. No existing price changes.
 
 | Option | The numbers | Pacing effect (typical, with auras 13/14 as chosen) | Claude's take |
 |---|---|---|---|
-| **O1. A one-time reward at the portal** | 4,650,000,000 Oxygen (1 x the Underworld's commonest need: a fifth of what a land's Index set pays, `Index.SetOxygen` 5), no coins. Once per player, so it needs a saved flag (one more field in a save part) | Modelled 10 min after reaching the Underworld (5h 04m). Every later buy comes 7 to 49 min sooner: seahorse 10 6h 35m (from 6h 42m), seahorse 12 12h 46m (from 13h 34m), aura 13 15h 41m (from 16h 30m), aura 14 23h 58m (from 24h 34m). Half the reward (2.33B) moves them about half as much (seahorse 12 13h 07m, aura 13 16h 01m) | Only if the portal leads nowhere yet. If it opens the next areas, the next area is the reward |
-| **O2. Seahorse levels 13 and 14** | 2.4M/s for $250T, 3.6M/s for $800T. Each also needs a `Train.Robux` price (today's last is 799: say 999 and 1,299), a `CoinFallback` (x20 on: about 10Qi and 200Qi) and a Robux product in `Products.Upgrades` | Aura 13 16h 30m, seahorse 13 21h 37m, aura 14 29h 07m, seahorse 14 41h 42m. The gap after the Underworld grows from a median of 107 to 131 min | Not now. It stretches the last buy from about 24 h to about 42 h and adds Robux products, for Oxygen that buys nothing new once the Underworld is held |
+| **O1. A one-time reward at the portal** | 4,650,000,000 Oxygen (1 x the Underworld's commonest need: a fifth of what a land's Index set pays, `Index.SetOxygen` 5), no coins. Once per player, so it needs a saved flag (one more field in a save part) | Modelled 10 min after reaching the Underworld (5h 04m). Every later buy comes 7 to 49 min sooner: seahorse 10 6h 35m (from 6h 42m), seahorse 12 12h 46m (from 13h 34m), aura 13 15h 41m (from 16h 30m), aura 14 23h 58m (from 24h 34m). Half the reward (2.33B) moves them about half as much (seahorse 12 13h 07m, aura 13 16h 01m) | Only if the portal leads nowhere yet. If it opens the next areas (Lands 11-15, below), the next area is the reward |
+| **O2. Seahorse levels 13 and 14** | 2.4M/s for $250T, 3.6M/s for $800T. Each also needs a `Train.Robux` price (today's last is 799: say 999 and 1,299), a `CoinFallback` (x20 on: about 10Qi and 200Qi) and a Robux product in `Products.Upgrades` | Aura 13 16h 30m, seahorse 13 21h 37m, aura 14 29h 07m, seahorse 14 41h 42m. The gap after the Underworld grows from a median of 107 to 131 min | Not now. It stretches the last buy from about 24 h to about 42 h and adds Robux products, for Oxygen that buys nothing new once the Underworld is held. **With lands 11-15 it does buy something: part of the long option there** |
 | O3. Better odds deeper in | `OddsMinute` up from 1% | At the portal the ramp gives +0.4%. Even x10 gives about +4% on Big and up and on the colours, about +0.4% on income | Leave as is |
 
 ## 4. Where the portal stands
@@ -248,7 +249,9 @@ The rules are the same as for lands 1 to 10. There is no new reward type (Hugo, 
   remembers its size and colour.
 
 Lands 2 to 10 step about x7.2 a land in need, with seahorse levels and auras keeping up. Past the Underworld the seahorse
-ladder is nearly flat (1M, then 1.6M a second), so a x7 step would take days. The two options take smaller steps.
+ladder is nearly flat (1M, then 1.6M a second), so a x7 step does not work: run with x7.2 a land and nothing else
+new, the typical player reaches land 12 at 22h 18m, land 13 at 93 h, and land 14 not within 120 h. The two options
+take smaller steps.
 
 ### The two options
 
@@ -263,7 +266,7 @@ ladder is nearly flat (1M, then 1.6M a second), so a x7 step would take days. Th
 | New rows to build | fewer | more: 4 seahorse levels with Robux products, 1 aura |
 
 The sub prices are about 45 minutes of the tank's income at the moment the player can first hold the sub's land, the
-same rule as `Config.Sub`'s comment gives for tiers 1 to 6. The new seahorse levels continue O2's x1.5 Oxygen step, at
+same kind of rule as `Config.Sub`'s comment gives for tiers 1 to 6, a little dearer (there 23 to 41 minutes). The new seahorse levels continue O2's x1.5 Oxygen step, at
 about x2.5 in price.
 
 **Needs and what the fish give** (the usual fish is a Normal plain Hellfin Shark's 4.65B; income per second for a
