@@ -36,7 +36,7 @@ def install():
     slim = {k: {"bones": v["bones"], "meshes": {m: {"centre": x["centre"], "size": x["size"]}
                                                  for m, x in v["meshes"].items()}} for k, v in data.items()}
     src = src.replace("local DATA = {} -- (filled in by skin_bench.py install)",
-                      "local DATA = game:GetService(\"HttpService\"):JSONDecode(" + bench.long_string(json.dumps(slim)) + ")")
+                      "local DATA = game:GetService(\"HttpService\"):JSONDecode([===[" + json.dumps(slim) + "]===])")
     job = bench.SCRATCH / "skin_install.luau"
     job.parent.mkdir(parents=True, exist_ok=True)
     job.write_text(

@@ -302,6 +302,54 @@ lap fold and the first part's swim key still go through it, so `TankRideControll
 - Roster: **131 meshes** (83 bodies, 48 glows), 1,403 parts today, 1,114 bones in all. Three kinds have more than 26
   bones (up to 41) and two (AuroraJelly, GiantSquid) need a second subset in a mesh. The writer does this.
 - **Studio, Edit (spike):** a local version-4.00 skinned mesh loads **skinned**: `HasSkinnedMesh` is true on the body and
-  on the glow made from `rbxasset://`, and no Bones come with it (the script makes them). Whether it bends could not be
-  seen yet: Studio's window stopped redrawing (every capture is one stale frame) and needs a restart. The bench, the
-  stills and the frozen A/B wait on that.
+  on the glow made from `rbxasset://`, and no Bones come with it (the script makes them).
+
+### The bench: today's 136 tank fish against their skinned twins
+
+`tools/perf/round2/skin_bench.py` (its head says how to run each part) on `bench.py`'s heavy lobby: the same 136 tank
+fish (the bench's 14 kinds, Big to Colossal, Gold and Rainbow alternating), each swapped in place for its skinned twin
+(same kind, size, variant, lap and Root place), and back. The rigid ones are kept aside while the twins show, so both
+sides are the very same fish. Variants are baked on both sides (the bench's rigid fish take this PC's local baked meshes,
+`Baked`; the twins take `ridefish_skin/*.gold|.rainbow.mesh`). `TankRootStill` 1 (in the place) on both sides. The bones
+swim through the bench's client script (the controller's keys, beat, jaw, reach and view cull, still on a held clock),
+the root joint through the controller as always. Checked live: all 136 twins set up, about 900,000 bone turns written
+in one stretch, the largest 28°. Raw JSON in `tools/perf/results/round2/skin-*.json`.
+
+**Census of the 136 tank fish** (`skin-census.json`):
+
+| | Parts | Motor6Ds | Welds | Bones |
+|---|---|---|---|---|
+| today | 3,824 | 2,206 | 1,482 | 0 |
+| skinned | **408** (136 × Root, Body, Glow) | **136** | 136 | 2,206 |
+
+**The stops** (`skin-stops-{rigid,skin}-{1,2}.json`; two passes of all five stops each way, in alternating order, 20 s
+windows; means of the two passes):
+
+| Stop | CPU ms a frame | main | workers | physics ms | moving primitives | GPU ms a frame | fps | 1 % low | frame p95 ms |
+|---|---|---|---|---|---|---|---|---|---|
+| lobby | 47.5 → **30.3** (-36 %) | 15.8 → 9.9 | 27.4 → 16.5 | 7.2 → 4.7 | 4,438 → **1,013** | 4.9 → 6.1 | 58.2 → 59.9 | 35.3 → 42.2 | 19.8 → 18.4 |
+| tanks | 44.8 → **26.7** (-40 %) | 14.8 → 9.0 | 26.0 → 14.2 | 7.0 → 4.4 | 4,502 → 1,068 | 5.3 → 6.2 | 58.3 → 60.0 | 36.0 → 47.3 | 20.2 → 18.2 |
+| hero | 43.7 → **28.8** (-34 %) | 15.1 → 9.8 | 24.5 → 15.3 | 6.8 → 4.5 | 4,507 → 1,077 | 4.7 → 6.1 | 59.4 → 60.0 | 36.3 → 43.1 | 19.2 → 18.3 |
+| orbit | 48.6 → **30.3** (-38 %) | 16.1 → 10.1 | 28.2 → 16.4 | 7.1 → 4.5 | 4,456 → 1,053 | 5.0 → 6.2 | 57.1 → 60.0 | 35.4 → 46.6 | 20.9 → 18.4 |
+| glow (no tank in reach) | 17.8 → 18.2 | 5.7 → 5.6 | 9.1 → 9.6 | 1.4 → 1.5 | 570 → 572 | 5.8 → 6.2 | 60 → 60 | 49.3 → 51.4 | 17.8 → 17.8 |
+
+The passes don't overlap: lobby CPU 46.3 and 48.8 rigid, 31.1 and 29.5 skinned. **About 17 ms of CPU a frame goes**
+wherever the tanks are in view: the main thread loses about 6 ms (fewer parts to move and draw-prepare each frame) and
+the worker threads about 11 ms (the physics step 7 → 4.5 ms, and the engine's per-part work: moving primitives 4,440 →
+1,050). **The GPU pays about 1.2 ms a frame** (5 → 6 ms) for the skinning. That is the only cost, and the GPU here has
+room. The Lua heap doesn't move (about 880 MB either way). With nothing to win at the glow stop, it is the control.
+
+**The toggles** (`skin-toggles-*.json`; rigid then skinned, three times at each camera, 12 s windows), CPU ms a frame:
+
+| Camera | rigid (three windows) | skinned | 1 % low fps, mean |
+|---|---|---|---|
+| lobby | 45.8, 46.4, 46.3 | 29.0, 29.6, 29.2 | 38.8 → 48.6 |
+| tanks | 44.9, 41.2, 45.1 | 27.4, 26.1, 26.9 | 40.8 → 45.5 |
+| hero | 44.0, 42.7, 44.3 | 28.7, 28.2, 27.8 | 42.2 → 48.3 |
+| awaySea (all tanks behind the camera, the control) | 17.8, 17.9, 18.0 | 18.6, 17.9, 19.9 | 50.5 → 50.3 |
+
+**Read this with one caveat.** Studio's window had stopped redrawing during this run (the known trap: every capture
+was one stale frame; it needs a Studio restart). The engine still stepped and rendered, and both sides ran under the
+same condition in the same session, so the comparison holds. But the fps sit near 60 on both sides (round 2's own
+rigid-side fps was 59 with the window drawing, so this is close), and the absolute GPU figures may be low. The
+CPU, physics and part counts are the solid numbers. To confirm, rerun `stops` once Studio draws again.

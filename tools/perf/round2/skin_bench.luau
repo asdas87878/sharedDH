@@ -44,6 +44,15 @@ local function server()
 	result.Name = "ZZSkinBenchResult"
 	result.Parent = ServerStorage
 
+	-- the client's probe (once a second: fish set up, bones set, the largest bone turn seen), so a runner job on the
+	-- server can tell the bones really swim
+	local net = ReplicatedStorage:FindFirstChild("ZZSkinBenchNet") or Instance.new("RemoteEvent")
+	net.Name = "ZZSkinBenchNet"
+	net.Parent = ReplicatedStorage
+	net.OnServerEvent:Connect(function(_, json)
+		result:SetAttribute("Client", json)
+	end)
+
 	local meshCache = {}
 	local function meshPart(id: string, name: string, variant: string): MeshPart
 		local suffix = if variant == "Gold" then ".gold" elseif variant == "Rainbow" then ".rainbow" else ""
@@ -321,6 +330,8 @@ local function server()
 				return { swapped = n, census = count() }
 			elseif cmd.kind == "solo" then
 				return { solo = makeSolo(cmd) }
+			elseif cmd.kind == "probe" then
+				return { client = result:GetAttribute("Client") }
 			elseif cmd.kind == "count" then
 				return { census = count() }
 			end
@@ -357,7 +368,9 @@ local function client()
 	}
 	local fish: { [Model]: Fish } = {}
 	local view = ViewCull.new()
-	local counts = { frames = 0, turned = 0, bonesSet = 0 } -- (kept for a debugger; nothing reads them yet)
+	local counts = { frames = 0, turned = 0, bonesSet = 0, fish = 0, maxTurnDeg = 0 }
+	local net = ReplicatedStorage:WaitForChild("ZZSkinBenchNet", 30)
+	local lastSent = 0
 
 	local function setUp(model: Model, now: number): Fish?
 		local id = model:GetAttribute("Rig")
@@ -463,6 +476,16 @@ local function client()
 			ViewCull.take(view, camera, Config.Perf.CullMargin)
 		end
 		counts.frames += 1
+		if net and now - lastSent > 1 then
+			lastSent = now
+			local n = 0
+			for _ in fish do
+				n += 1
+			end
+			counts.fish = n
+			net:FireServer(HttpService:JSONEncode(counts))
+			counts.maxTurnDeg = 0
+		end
 		for model, s in fish do
 			if not model.Parent then
 				fish[model] = nil
@@ -526,6 +549,8 @@ local function client()
 				end
 				r.bone.Transform = turn
 				counts.bonesSet += 1
+				local _, angle = turn:ToAxisAngle()
+				counts.maxTurnDeg = math.max(counts.maxTurnDeg, math.deg(math.abs(angle)))
 			end
 		end
 	end)
