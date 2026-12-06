@@ -70,5 +70,13 @@ style, as today's Megalodon and whales do. Its fail stays the one in the table.
   struggles as a giant, **"Fade"** (slows hard and stays slow, red pulse), not the rays' Flutter. The MantaRay (45.6
   long) flutters. If Hugo wants the flutter on it, that is a different rule (a giant exception, or a smaller ray), not a
   row. Its fail is Flip, as planned.
+- **Filmed in Studio** (2026-12-06, the place on main):
+  - `~/Pictures/Ride a Fish/death-anims/heartbeat-ray-struggle.gif`: two calm frames, then the red zone (its red
+    pulse; the Fade's slowdown doesn't show in stills). The struggle was forced with `Config.Angry.Test` and endless
+    air, so the HUD's Oxygen is a test number. The command is `python tools/studio/struggle_shots.py HeartbeatRay 12`.
+  - `~/Pictures/Ride a Fish/death-anims/heartbeat-ray-flip.gif`: its fail at 0. Live, the game picked Flip
+    (`failOf`). The frames are a replay held frame by frame (`tools/studio/fail_capture.py HeartbeatRay`), so the
+    HUD shows 100.
+  - No client errors during the ride. The DeathLooks controller (all off) loads clean.
 - The other 35: not in the game yet. Each goes in as one line in a `RideStyles` list and one `Fail.ByCreature` row,
   once it has its game Id (task m2 is installing them).
