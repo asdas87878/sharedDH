@@ -142,7 +142,15 @@ local C = {
 		Color3.fromRGB(78, 70, 206),
 		Color3.fromRGB(52, 50, 160),
 	},
-	rim = { Color3.fromRGB(176, 128, 255), Color3.fromRGB(110, 150, 255) },
+	rim = { Color3.fromRGB(120, 80, 255), Color3.fromRGB(90, 130, 255) },
+	-- the orange arms past the first layer glow (2026-12-06, the first still in Studio: plain orange, shaded, read as
+	-- brick and mauve through the Underworld's fog). Deep oranges, so the glow stays orange and does not blow out to
+	-- yellow; the yellow (orange[4]) is kept for the inner tips, the core's light
+	neonOrange = {
+		Color3.fromRGB(255, 110, 20),
+		Color3.fromRGB(255, 125, 24),
+		Color3.fromRGB(255, 140, 30),
+	},
 }
 Build.Colours = C
 
@@ -476,9 +484,15 @@ function Build.build(
 					local colour, material
 					if orange then
 						local u = math.clamp((i - 1) / 4 * 0.6 + t * 0.6, 0, 1)
-						colour = C.orange[math.clamp(1 + math.floor(u * 4), 1, 4)]
-						-- (the inner ends of the deeper layers glow: the light of the core)
-						material = if i >= 3 and t > 0.55 then Enum.Material.Neon else nil
+						if i >= 3 and t > 0.55 then
+							-- (the inner ends of the deeper layers glow yellow: the light of the core)
+							colour, material = C.orange[4], Enum.Material.Neon
+						elseif i >= 2 then
+							colour = C.neonOrange[math.clamp(1 + math.floor(u * 3), 1, 3)]
+							material = Enum.Material.Neon
+						else
+							colour = C.orange[math.clamp(1 + math.floor(u * 4), 1, 4)]
+						end
 					else
 						colour = C.purple[math.clamp(1 + math.floor((i - 1) / 4 * 2 + t * 2), 1, 4)]
 						material = if i == 1 and t < 0.3 then Enum.Material.Neon else nil
@@ -520,6 +534,24 @@ function Build.build(
 	core.Name = "Core"
 	core.Parent = root
 	disc(core, LIP_F + 4, CORE_R, 12, 4, C.core)
+	-- (a part's colour is fogged like the water at this range, so the core read lavender: its face is a black picture
+	-- that takes no light, round)
+	local face = blk(core, at(PX, PY, LIP_F + 1), Vector3.new(CORE_R * 2, CORE_R * 2, 1), C.core)
+	face.Name, face.Transparency = "CoreFace", 1
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back -- (the side toward the rider: at() turns the way on into -Z)
+	gui.LightInfluence = 0
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 2
+	gui.Parent = face
+	local black = Instance.new("Frame")
+	black.Size = UDim2.new(1, 0, 1, 0)
+	black.BackgroundColor3 = Color3.new(0, 0, 0)
+	black.BorderSizePixel = 0
+	black.Parent = gui
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = black
 	local back = Instance.new("Model")
 	back.Name = "Back"
 	back.Parent = root

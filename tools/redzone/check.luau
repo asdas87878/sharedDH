@@ -6,8 +6,8 @@
 --                                   the fail outcome (Config.failOf's ByStyle) are a shark's, whatever the body
 --   an outcome from Config.failOf    what it does to you at 0 (eaten, thrown, rolled ...)
 -- and the red-fish-in-a-row seconds (Oxygen.StrainTime, RedTimes) are the same numbers whatever the land.
--- Lands 1 to 10 must pass in full; a fish of land 11 or later (Home > 10) too. The style check for lands 1 to 10 is
--- only listed, not failed (some were left on the Cruiser fallback on purpose).
+-- Every fish must pass in full. A NEW fish (the partner's 36, by name with or without "Trial", see NEW below; or any
+-- of land 11 or later) must also be in a ride style by name; for lands 1 to 10 that is only listed.
 -- usage: rojo build -o "$TMPDIR/place.rbxl" && lune run tools/redzone/check.luau "$TMPDIR/place.rbxl"
 local process = require("@lune/process")
 local Harness = require("../index/harness")
@@ -50,10 +50,57 @@ do
 	table.clear(world.warnings) -- (requiredOf's warning for the ghost)
 end
 
+-- The partner's 36 new fish (docs/design/new-fish-log.md, docs/design/new-fish-struggles.md), whatever Id and land
+-- they end up with in the game (with or without the "Trial" of their folders)
+local NEW = {}
+for _, name in
+	{
+		"Maelstrom",
+		"RuneWhale",
+		"Tidemare",
+		"Ruinback",
+		"Veilwyrm",
+		"Deepwhale",
+		"WireShark",
+		"WireSerpent",
+		"GlitchMegalodon",
+		"GlitchMosasaur",
+		"GutLamprey",
+		"Hallucigenia",
+		"GulletChimaera",
+		"GreatSwallower",
+		"StarMinnow",
+		"MeteorCrab",
+		"NebulaOrthocone",
+		"CometOarfish",
+		"PixelFish",
+		"BufferingRay",
+		"MissingWhale",
+		"WindupMinnow",
+		"BrassHorseshoeCrab",
+		"ShearjawEdestus",
+		"FurnaceLeedsichthys",
+		"GoldFlakeFish",
+		"IngotCowfish",
+		"SolarThresher",
+		"SunMola",
+		"HeartbeatRay",
+		"EclipseManta",
+		"ConstellationPlesiosaur",
+		"LoadingEel",
+		"ErrorAngler",
+		"MainspringNautilus",
+		"MoltenDunkleosteus",
+	}
+do
+	NEW[name] = true
+	NEW["Trial" .. name] = true
+end
+
 local newLands, oldLands = 0, 0
 local fallback: { string } = {}
 for _, fish in Config.Fish do
-	local new = fish.Home > 10
+	local new = fish.Home > 10 or NEW[fish.Id] == true
 	if new then
 		newLands += 1
 	else
@@ -79,9 +126,9 @@ for _, fish in Config.Fish do
 		table.insert(fallback, fish.Id)
 	end
 end
-print(string.format("%d fish of lands 1-10, %d of land 11 or later", oldLands, newLands))
+print(string.format("%d fish of lands 1-10, %d new (the partner's 36, or land 11 or later)", oldLands, newLands))
 if newLands == 0 then
-	print("  (no fish of land 11 or later yet: the checks above are ready for them)")
+	print("  (none of the new fish is in the game yet: the checks above are ready for them)")
 end
 if #fallback > 0 then
 	print("  lands 1-10 on the Cruiser fallback (not a fail): " .. table.concat(fallback, ", "))

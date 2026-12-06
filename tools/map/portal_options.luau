@@ -476,7 +476,8 @@ elseif OPTION == "B" then
 		and client.Controllers:FindFirstChild("PortalController")
 		and client.Controllers.PortalController:FindFirstChild("Build")
 	assert(module, "no PortalController.Build in StarterPlayerScripts.Client: sync src into the place first")
-	local Build = (require :: any)(module)
+	-- (a clone: Studio keeps the first copy of a module it required for the session, so a synced change would not show)
+	local Build = (require :: any)(module:Clone())
 	local site = Build.measure(CF0, function(x: number): number?
 		return groundAt(x)
 	end)
