@@ -7,6 +7,7 @@
 -- server's own, never one the client names; once per Config.Portal.Again a player. Off (Config.Portal.On 0, or no
 -- To): nothing.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -24,7 +25,9 @@ function PortalService.Start()
 			return
 		end
 		local to = Config.Portal.To
-		if Config.Portal.On ~= 1 or not to then
+		-- (in Studio a check switches the portal on for its Play with Workspace's "PortalOn" 1)
+		local on = Config.Portal.On == 1 or (RunService:IsStudio() and workspace:GetAttribute("PortalOn") == 1)
+		if not on or not to then
 			return
 		end
 		local now = os.clock()

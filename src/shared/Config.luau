@@ -3983,6 +3983,10 @@ Config.SecondDive = {
 	-- planned (progression-2, "Lands 11-15"). Aki's (m2) new kinds take over a land as soon as it has some.
 	Roster = 10,
 }
+-- (Studio only: Workspace's "SecondDiveOn" 1 switches it on for a test, nothing changed here; never in a live game)
+if game:GetService("RunService"):IsStudio() and workspace:GetAttribute("SecondDiveOn") == 1 then
+	Config.SecondDive.On = 1
+end
 if Config.SecondDive.On == 1 then
 	local sd = Config.SecondDive
 	local at = sd.Landing + Vector3.new(0, 0, sd.Ahead)
