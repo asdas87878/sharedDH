@@ -26,7 +26,10 @@ run `apply` in Edit, then save or publish (one step, see "Turning it on").
 | Home to the dock after the dive | floor found | floor found | floor found |
 
 The CPU cost of streaming needs care: see "Memory and CPU". The empty lobby is the same. The heavy lobby was 3 to 14 fps
-lower in Studio's single process. That process also runs the server's streaming work, which a phone doesn't carry.
+lower in Studio's single process, in both streaming runs. The cause is not known.
+
+Found on the way, not s1's: the cloud place has no `Workspace.FarView` (the later lands' silhouettes over the water,
+which LookController looks for), so from the lobby the lane reads only as the canal to the fog's end, as before s1.
 
 ## What it is
 
@@ -90,8 +93,8 @@ streaming. Files in `~/Pictures/Ride a Fish/perf/`:
 - `round3-pair-mid.png` (the Twilight) and `round3-pair-end.png` (the Underworld's last stretch): the same; only a news
   banner and a fish differ.
 - `round3-pair-phone-lobby.png`: the lobby at the phone-size radius (320 / 320, a fresh join, 3,328 parts). The canal
-  still reads to the haze. The farthest wall step on the left ends a little sooner. That is the stand-ins past 320
-  doing their job.
+  still reads to the haze. The farthest wall step on the left ends a little sooner: past 320 the walls are coarser
+  stand-ins (or not there yet), but the canal's length still reads.
 
 ## The dive
 
@@ -133,7 +136,8 @@ one pass. Streaming was run twice, at the start and at the end. Results are in `
 - **CPU: the same in the empty lobby, worse in the heavy lobby in Studio:** +3 to +13 ms of CPU, 3 to 14 fps lower,
   across both streaming runs.
   - The heavy lobby is CPU-bound on the tank fish, and Studio runs the server and the client in one process.
-  - The server's streaming work for 136 moving models is counted here, and a player's machine never does it.
+  - One possible cause, not measured: the server's streaming work for 136 moving models is counted here, and a player's
+    machine never does it. The cause is not known.
   - The client side alone can't be read in Studio. It needs a live check: the same heavy lobby on a phone, streaming
     on vs off.
   - Until then, count this as a possible cost. If it is real on a device, the first thing to try is `Config.Streaming.Whole` 0 (tank
