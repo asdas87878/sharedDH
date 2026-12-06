@@ -3,6 +3,71 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-06 · Lands 11-15 checked end to end, nothing published (NULLROOM f3, Shiro)
+
+A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were in. No game code was changed. Main at
+`fb34a50d`. **Not published; Hugo: "not yet".**
+- **f0's and f1's "not found" is out of date.** The partner's map and 36 fish came in through git (`ff95fc2e`, the entry
+  "For Hugo: today's map and fish" below), and m1 and m2 wired them in. Nothing else of the partner's is waiting to be
+  wired. All 36 model ids are in `tools/creatures/assets.json`.
+- **Each fish in its land (offline, `fb34a50d`):** `second_dive_fish_check.luau` passes 317 of 317. A spawn table
+  (FishService's own `pool()` rule, kinds against lands 1-15) shows the following.
+  - **Switch on:** every one of the 36 is stocked in its own land and the next two (Reach 2), never in lands 1-10. Lands
+    11 and 12 also get lands 9 and 10's kinds (18% and 14% of their herd). That is the same Reach rule every land has.
+  - **Switch off:** none of the 36 swims anywhere, and the Index has ten lands.
+  - **In Studio** (Aki's per-land count, m2 entry): no stand-ins, and every land has its own kinds. A few kinds strayed
+    further than their two lands as the herd swam down, about 10 of some 520 fish seen.
+  - **For Hugo:** do you want Underworld and Graveyard fish swimming in Inside the Beast and Starfall Trench? If not,
+    the second dive needs its own Reach rule at the portal (a code change).
+- **The portal leads to land 11:** Kip's `portal_check` (m1 entry): cut to (-12001, -31, 130), still riding the same
+  fish, `Zones.locate` = land 11 "Inside the Beast", 4 wild fish within 300 studs.
+- **Red zone and fail in lands 11-15 (Studio, real play, map in, switch on in Studio only):**
+  - **Setup:** one ride per land on its own kind, with a 1,000 meter so the fish is too strong.
+  - **Every time:** the fish turned Angry on the touch (style Fade, Drag for the Maelstrom), and the meter went from
+    313 to 0 in 2.5 s. The fail played: Roll for Gut Lamprey and Eclipse Manta, Chomp for ERROR Angler and Solar
+    Thresher, the plain throw for the Maelstrom. Then home to the dock, no errors.
+  - **What it doesn't show:** these are the stand-in styles for 35 of the 36 (until Hugo OKs the style rows, f2's
+    note).
+  - **Log:** `work/f3/redzone_lands.log`.
+- **One ride from land 11 to the dive's end** (`second_dive_check.py through 150`, endless air):
+  - **The ride:** 11, 12, 13, 14 and 15 in turn, 12 to 24 s a land, worst frame 30 ms, no errors.
+  - **Open for m1:**
+    1. The first leg ended in a fail 1.8 s into land 12 on all three runs, at the same spot. Without endless air,
+       riding drains 2% of the max every 0.37 s, which empties the check's meter at about that point. It still
+       happened once with the air switch set, so the cause is not proved.
+    2. At the dive's end (14,820 of 15,092 studs) the ride went Free and the rider was in land 11 again (2,679 m),
+       with one 170 ms frame.
+  - **Log:** `work/f3/through_air.log`.
+- **`full_check.py all` on `fb34a50d`, both switches off** (the game as it would ship): boot, seahorse, sub trip, dive,
+  fail and black all pass, with no errors on the server or the client. The one miss is the known pen line (it expects a
+  local mesh path), as at v114.
+- **Offline (lune, from a clean worktree):**
+  - **Pass:** aura (66), volume (135, after Kip's `130050a8` fix), boards (92, 98), fuse (174, 102), index (109,
+    190, 128), offline (131, 186), plots (52), ride (55, 14), packs (26), saddles (104), stand sub, portal sums.
+  - **Fail, as on the live build `1de7d84d`:** robux `pending_test` 2 and `upgrade_test` 3. Not new.
+  - **Red-zone check:** 607 pass, 35 fail (the 35 style rows waiting on Hugo, as f2 said).
+  - **Other checks:** StyLua clean; selene 0 errors, 8 warnings.
+  - **Not run here:** `escort_check` (Kip ran it after his fix), and five checks that need a saved place or extra
+    data.
+  - **Logs:** `work/f3/` (on this PC only; `work/` is not in git).
+- **The Studio place is clean:**
+  - The second dive's map is deleted, `98_water.luau` is run again (the main water), and every helper and switch is
+    out.
+  - Edit mode, mouse and camera reset; `full_check.py place`: 179 of 179 scripts the same bytes as main.
+  - Left as before: `ServerStorage.HandMapBackup` (in v54, v94 and v114) and Rojo's session lock.
+  - Nothing saved by hand (it's a Team Create place).
+- **Ready to publish:** only main as it is: `SecondDive.On` 0 and `Portal.On` 0, which is today's game plus the off
+  switches. Lands 11-15, the portal and the 36 fish are not ready until:
+  - Hugo picks the pacing (`docs/design/progression-2.md`, question 4);
+  - Hugo OKs the 35 style rows and Heartbeat Ray's prototype (`docs/design/new-fish-struggles.md`);
+  - the live owner can load the 36 meshes (uploaded as Hugo's account);
+  - m1's open items are settled: the dive's end, a server wall at the portal, the "PortalStream" ask, the land strip's
+    five tiles;
+  - lands 11-15 get saddles (`Config.Saddles.Land` has ten);
+  - the Index tabs fit on a phone (37-39 px against a 55 px minimum, m2 entry);
+  - the Maelstrom gets its uncoil (a stub now).
+- **Rollback:** v114 is the live version by the notes (Noa checked no newer publish). Not checked on Roblox itself.
+
 ## 2026-12-06 · The partner's second dive wired into the game, off (NULLROOM m1, Kip)
 
 The partner's map (`Workspace.PortalAreas.SecondDive`, x -12,000) is the game's lands 11-15 in his order, one long
