@@ -3,7 +3,7 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
-## 2026-12-06 · The partner's new fish: not found in git, the cloud place or either Roblox inventory (NULLROOM f0, Oki; Hugo's "pull all the changes and then integrate the new fishes")
+## 2026-12-06 · The partner's new fish: not found in git, the cloud place or either account's Roblox inventory (NULLROOM f0, Oki; Hugo's "pull all the changes and then integrate the new fishes")
 
 **Result: there is nothing of the partner's to integrate yet.** No new fish, rig, animation or script from the partner is in
 any place this PC can see. The fish are most likely only on the partner's PC: a Blender or Studio file, or vault work
@@ -11,18 +11,21 @@ that hasn't been pushed. **Fish -> land 11-15 -> rarity: no rows**, because no f
 saved, and no `partner-sync-2026-12-06` branch was made, since there was nothing to copy.
 
 What was checked (all read-only, Studio in Edit, nothing pushed or saved):
-- **git:** `git pull origin main` was already up to date at `d2571b37`. The partner's PC commits as `blastmanv2` (+0000), and
-  its last commits are 12-03 (Secret news holds, the dock spawn) and 12-05 (`tools/sounds/find.py`). No fish files, no
+- **git:** `git pull origin main` was already up to date at `d2571b37`. The partner's PC appears to commit as `blastmanv2` (+0000,
+  "Hugo's place" in the wording), and its last commits are 12-03 (Secret news holds, the dock spawn) and 12-05 (`tools/sounds/find.py`). No fish files, no
   `art/creatures` changes. No other remote branch has commits after 11-29.
-- **The cloud place** (94178868733665, open in Hugo's Studio as a live Team Create session, so the partner's cloud edits
-  would show up in it):
+- **The cloud place** (94178868733665, open in Hugo's Studio since 11:07 UTC as a Team Create session, `NetworkClient` present).
+  Partner edits made after it opened show up only if that link is still live, which wasn't checked independently: the window
+  has stopped redrawing. After a Studio restart, re-run the two read-only probes on the freshly loaded place to close this
+  (`node ~/Projects/studio-runner/studio-run.mjs /var/tmp/agent-scratch/claude-52a71e324ddd4089aa01/f0/fish.luau`, then
+  `.../f0/scan.luau`). What they found in this session:
   - `ReplicatedStorage.FishModels` holds 87 models: the 83 creatures in `src/shared/Creatures`, plus the four old reef fish
     that `Config.luau` already uses (BlueChromis, Boxfish, Butterflyfish, FlyingFish). `FishVariants` Rainbow and Gold hold
     the same 87.
   - In all 174,968 instances there are 0 Animation, AnimationController, Humanoid, Bone, KeyframeSequence, Sound or
     PackageLink. The only MeshPart whose mesh no fish, sub or trainer uses is our own `Surface.WaterKit`.
   - `full_check.py place`: 9 scripts differ from main and 2 are missing (StreamService, TankThin). Each differing script is
-    byte-for-byte one of our own earlier commits (`Config` = `2dc7084c`, `TankRideController` = `1de7d84d`, `Auras` =
+    identical (apart from the runner's trailing newline) to one of our own earlier commits (`Config` = `2dc7084c`, `TankRideController` = `1de7d84d`, `Auras` =
     `2244681a`, ...). That is today's NULLROOM work not yet synced, not the partner's.
   - Versions 95-113 are cloud saves of this session, as the v114 entry below says. The version jump isn't the partner.
 - **Roblox accounts** (public inventory API):
@@ -31,6 +34,8 @@ What was checked (all read-only, Studio in Edit, nothing pushed or saved):
     there are only Duck and forest models (12-03, 12-04, 12-06), and 0 MeshPart, Animation, Package or Decal since 12-01.
   - Hugo (8607502680): no assets since 12-01.
   - The universe 10778557502 has one place. No Discord channel the room can read is about Ride a Fish.
+  - **Not checked:** group uploads. The partner is a Developer in group 7034032 ("The classic group."), and models
+    uploaded to a group don't appear in a user's inventory. Private group models can't be seen from here.
 
 **To move on, Hugo needs from the partner either:** the asset ids of the uploaded fish models (shared with Hugo's user
 8607502680, as for the 82 fish before), or the files (`.rbxm` / `.blend`, or pushed into `art/creatures/`). Also each fish's
