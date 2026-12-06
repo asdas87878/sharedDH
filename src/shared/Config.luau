@@ -136,6 +136,11 @@ Config.BaseScale = {
 	GraveRay = 2, GraveTurtle = 1.8, SkullAngler = 1.6, WraithEel = 1.7, BoneLeviathan = 1.8, HalfboneMegalodon = 2, PhantomWhale = 2,
 	-- land 10
 	BrimstoneEel = 1.7, CinderRay = 2, HellfinShark = 1.8, InfernalAngler = 1.7, AbyssalWatcher = 1.9, Hellmaw = 1.9, Ringbearer = 1.6, Totality = 1.7, TheDevourer = 2.1,
+	-- lands 11-15, the second dive (NULLROOM m2, 2026-12-06; off with Config.SecondDive.On): the 36 new kinds were built
+	-- at their full size (the user: "ur scale is far too small. with all. make sure its larger": 50 to 115 studs), so
+	-- they are 1 and not listed, except the longest few, brought under about 100 studs so a Huge or Colossal one still fits
+	-- land 11: Inside the Beast
+	HeartbeatRay = 1,
 } :: { [string]: number }
 
 export type FishStat = {
@@ -244,6 +249,11 @@ Config.FishStats = {
 	Ringbearer = { Speed = 110, Archetype = "Tank" }, -- Mythic: a turtle with a planet on its back: the slowest Mythic down there
 	Totality = { Speed = 126, Archetype = "Leaper" }, -- Mythic: a manta carrying an eclipse: a glider, like the other rays
 	TheDevourer = { Speed = 128, Archetype = "Predator,Frenzy" }, -- Secret: the end of the list: the one that chains bites down there, so it is not also the fastest (was 150)
+	-- lands 11-15, the second dive (NULLROOM m2, 2026-12-06; Claude's numbers, a DRAFT for Hugo; off with
+	-- Config.SecondDive.On): the 36 new kinds, by hand like the rest, round their land's pace (Config.LandPace). No new
+	-- Predator (the ten are the lands 1-10 cap); rays glide (Leaper), the slow armoured ones are Tanks, the colossi Breakers.
+	-- land 11: Inside the Beast
+	HeartbeatRay = { Speed = 112, Archetype = "Leaper" }, -- Legendary: a manta that is a heart: a glider, like the other rays
 } :: { [string]: FishStat }
 
 ----------------------------------------------------------------------------------------------------------------------
@@ -754,6 +764,11 @@ Config.OxygenBase = {
 	Ringbearer = 350000000, -- Mythic
 	Totality = 380000000, -- Mythic
 	TheDevourer = 390000000, -- Secret
+	-- lands 11-15, the second dive (NULLROOM m2, 2026-12-06; a DRAFT; off with Config.SecondDive.On): the Underworld's
+	-- level, and Config.LandFactor (in Config.requiredOf, by the kind's Home) makes each land need more. The Legendaries
+	-- centre on 310M, the Hellfin Shark's, so a land's usual fish needs b1's number (progression-2, "Lands 11-15")
+	-- land 11 (Inside the Beast)
+	HeartbeatRay = 300000000, -- Legendary
 } :: { [string]: number }
 
 -- Times the base, by the fish's rarity (the old RarityDrain's numbers: gentle at the bottom, steep toward the top)
@@ -2579,7 +2594,8 @@ Config.Pace = {
 Config.SizePace = { Tiny = 1, Normal = 1, Big = 1, Giant = 1, Huge = 1, Colossal = 1 } :: { [string]: number }
 -- Each land's ride pace, studs a second: about what its middling fish is ridden at (Config.FishStats). The herd swims
 -- at shares of this (Herd.SpeedShare, Pace.Plod, Pace.Zoom, the darters' bursts). A land past the list has the last.
-Config.LandPace = { 46, 55, 60, 65, 82, 90, 100, 104, 112, 116 } :: { number }
+-- (11-15, the second dive: the Underworld's, as new-lands.md's lengths assume; Config.SecondDive)
+Config.LandPace = { 46, 55, 60, 65, 82, 90, 100, 104, 112, 116, 116, 116, 116, 116, 116 } :: { number }
 -- The water each character keeps to, studs above the floor in open water, from and to: its whole BODY, belly to
 -- back, not its middle. The slow ones low, the herd over them, the fast ones over the herd, with clear water between,
 -- so the layers slide over each other without touching. A fish too tall for its layer rests on the layer's floor and
@@ -3935,6 +3951,39 @@ Config.Portal = {
 	MostParticles = 16, -- a second
 }
 
+-- The second dive (the partner's map, 2026-12-06; NULLROOM m1; docs/design/portal-areas.md, docs/design/second-dive.md):
+-- one long dive behind the portal, built by tools/studio/areas/second/*.luau as Workspace.PortalAreas.SecondDive at
+-- x -12,000, its five areas in HIS order as lands 11 to 15: Inside the Beast (its Beast's Mouth marker is the same
+-- land), Starfall Trench, Glitch Sea, Clockwork Deep, The Golden Core. Hugo, 2026-12-06: his map and order as is.
+-- The game sees it as more of the same dive: FishService builds its own lane and stream and keeps them at s past
+-- Offset (Shared/Dives), the lands are published after the main ten (each Zone has its Dive), the HUD, the best depth
+-- and the client's Course pick the dive by where you are. OFF (0) on main: nothing is read, built or published, and
+-- the game is the one dive as before. Read when a server starts (and by the clients when they read the lands).
+Config.SecondDive = {
+	On = 0, -- 1: the second dive is read off the map (if it is there) and swum, its lands 11-15; 0: off, today's game
+	Offset = 1000000, -- its stream's s (and its lane's) start here: far past the main stream with every endless lap
+	SplitX = -6000, -- a place further toward -x than this is in the second dive (the main map is x -1,000 to 7,000)
+	FirstLand = 11, -- its first land's number: its lands follow the main dive's ten
+	-- marker names that are part of the land before them (the Beast's Mouth is the start of Inside the Beast)
+	Merge = { ["BEAST'S MOUTH"] = true } :: { [string]: boolean },
+	-- the depth gauge goes on from the portal: the Underworld's end portal is at 2,668 m (progression-2, "The end
+	-- point"), land 11 starts 32 deeper (new-lands.md, "Depths"), and the Beast's Mouth's floor is 46 studs down: so
+	-- metres there = 2,700 + (46 - 46). Metres in the second dive = studs below the surface + this
+	MetresAdd = 2654,
+	-- where the portal puts you (Config.Portal.To when On is 1): the room's PortalLanding marker (greybox.py, the
+	-- area's HUB_BACK -200: its middle, 1 over the floor), facing down the lane (+z), and this much further along it
+	Landing = Vector3.new(-12000, 4, -100),
+	Ahead = 0, -- studs past the marker toward the gate (the room is 200 deep; 140 is in the water past the gate)
+	-- a land with none of its own kinds yet (Config.Fish Home = that land) swims this land's: the Underworld's, as b1
+	-- planned (progression-2, "Lands 11-15"). Aki's (m2) new kinds take over a land as soon as it has some.
+	Roster = 10,
+}
+if Config.SecondDive.On == 1 then
+	local sd = Config.SecondDive
+	local at = sd.Landing + Vector3.new(0, 0, sd.Ahead)
+	Config.Portal.To = CFrame.lookAt(at, at + Vector3.new(0, 0, 1))
+end
+
 -- The dive-in (2026-11-16, the user: "make the dive in feel the best possible ... fish spawn too far away initially",
 -- and, asked whether stepping off the start strip should itself be the first hop onto a fish: "Yes, aim for that".
 -- docs/design/dive-in.md). Until then you dropped into 46 studs of water with about four fish in the first room, all
@@ -4549,7 +4598,23 @@ Config.ZoneMix = {
 	{ Epic = 25, Legendary = 70, Mythic = 5 },
 	{ Epic = 5, Legendary = 87, Mythic = 8 },
 	{ Legendary = 88, Mythic = 12 },
+	-- lands 11-15, the second dive (Config.SecondDive; Kip and Aki, m1/m2, 2026-12-06: each new land has a Rare, one or
+	-- two Epics, its Legendaries and Mythics; Legendary stays the commonest, so the land's usual fish is still a
+	-- Legendary and b1's needs hold). A DRAFT. While a land swims the Underworld's roster (SecondDive.Roster) only its
+	-- Legendary and Mythic shares are used
+	{ Rare = 4, Epic = 14, Legendary = 72, Mythic = 10 },
+	{ Rare = 4, Epic = 14, Legendary = 72, Mythic = 10 },
+	{ Rare = 4, Epic = 14, Legendary = 72, Mythic = 10 },
+	{ Rare = 4, Epic = 14, Legendary = 72, Mythic = 10 },
+	{ Rare = 4, Epic = 14, Legendary = 72, Mythic = 10 },
 } :: { { [string]: number } }
+
+-- The land factor (b1, docs/design/progression-2.md "Lands 11-15"; NULLROOM m1): what a kind needs, and so earns,
+-- sells for and pays in the Index, is its base x this for the land it lives in (its Home). 1 for lands 1-10 (none
+-- listed). Lands 11-15 in the second dive's order (Beast, Starfall, Glitch, Clockwork, Golden Core): b1's numbers by
+-- land NUMBER. A DRAFT: Moderate, x2 a land. Long is { [11] = 3, [12] = 9, [13] = 27, [14] = 81, [15] = 243 } (with
+-- subs, seahorse levels and an aura of its own, progression-2). Hugo picks.
+Config.LandFactor = { [11] = 2, [12] = 4, [13] = 8, [14] = 16, [15] = 32 } :: { [number]: number }
 
 -- The same ten tables under plain names, for the sandbox panel: MixShallows.Common is ZoneMix[1].Common, and so on.
 -- Not a second copy: the same tables, so a share changed on the panel is the share the next spawn uses.
@@ -4649,7 +4714,11 @@ do
 			})
 			i = #FISH
 		end
-		if NO_SPAWN[id] then
+		-- the second dive's kinds (lands 11-15, NULLROOM m2) are in the game only with it: while Config.SecondDive.On is
+		-- 0 they are kept out of the herd and the Index like a fish not in the roster yet (their templates and rows stay,
+		-- so a Studio check or the sandbox can still make one by its Id)
+		local second = (Config :: any).SecondDive
+		if NO_SPAWN[id] or (rig.Zone > 10 and not (second and second.On == 1)) then
 			FISH[i].Reach = -1
 		end
 	end
@@ -4663,7 +4732,8 @@ Config.FishById = {} :: { [string]: FishType }
 
 -- What one fish needs, a whole number (Config.OxygenBase, task e1): its kind's base x its rarity's, size's and
 -- colour's numbers x any listed special's (Config.SpecialOxygen; `special`: archetype ids, comma-separated, the
--- kind's own when nil), rounded up once at the end. Never by land, depth or place. At least 1.
+-- kind's own when nil) x the land factor of the land it lives in (Config.LandFactor: 1 for lands 1-10), rounded up
+-- once at the end. Never by where it is caught, depth or place. At least 1.
 local warnedBase: { [string]: boolean } = {}
 function Config.requiredOf(fish: FishType, sizeTier: string?, variant: string?, special: string?): number
 	local base = Config.OxygenBase[fish.Id]
@@ -4678,6 +4748,7 @@ function Config.requiredOf(fish: FishType, sizeTier: string?, variant: string?, 
 		* (Config.RarityOxygen[fish.Tier] or 1)
 		* (Config.SizeOxygen[sizeTier or "Normal"] or 1)
 		* (Config.VariantOxygen[variant or ""] or 1)
+		* (Config.LandFactor[fish.Home] or 1)
 	if next(Config.SpecialOxygen) ~= nil then
 		for _, id in string.split(special or fish.Archetype, ",") do
 			local times = Config.SpecialOxygen[id]
@@ -5267,6 +5338,10 @@ function Config.indexLands(): number
 	local lands = 0
 	for _, fish in Config.Fish do
 		lands = math.max(lands, fish.Home)
+	end
+	-- (the second dive's lands only while it is on: Config.SecondDive)
+	if Config.SecondDive.On ~= 1 then
+		lands = math.min(lands, Config.SecondDive.FirstLand - 1)
 	end
 	return lands
 end
