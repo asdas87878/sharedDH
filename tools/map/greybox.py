@@ -1782,14 +1782,14 @@ else:
     add("PortalLanding", "trim", (0.0, 1.0, HUB_BACK / 2), (14, 1, 14), (255, 255, 255), t=1.0, solid=False)
     # the area's far piece (the Beast: a huge dark fish), floating over the last room, turned broadside to the way
     # you come, kept under the water; nothing collides with it
-    for far_li, far_fn, far_side in A["Far"]:  # each area's far piece over the last room of its last land
+    for far_li, far_fn, far_side, far_flat, far_up in A["Far"]:  # each area's far piece over the last room of its last land
         far_s = (starts[far_li + 1] if far_li + 1 < len(starts) else BUILD_TO) - 260.0
         bs = setpieces.bricks_of(far_fn, 0, seed=11)
         far_scale = 2.2
         side_ = far_side if far_side is not None else (1 if far_li % 2 else -1)  # over one side, off the riders' line (the sun: ahead)
         base = across(far_s, (half(1, far_s) - half(-1, far_s)) / 2 + side_ * width(far_s) * 0.3)
-        base = (base[0], min(floor_y(far_s) + 150.0, -70.0), base[2])
-        yaw_ = math.degrees(heading(far_s)) + 90.0
+        base = (base[0], min(floor_y(far_s) + far_up, -70.0), base[2])
+        yaw_ = math.degrees(heading(far_s)) + (0.0 if far_flat else 90.0)  # a long piece broadside, a flat one (gear, sun) face on
         for n, p_, size, col, ax, studs, group in bs:
             q = props.turn(tuple(v * far_scale for v in p_), yaw=yaw_)
             axes = tuple(props.turn(a_, yaw=yaw_) for a_ in ax)

@@ -51,3 +51,10 @@ doing this kind of work carry it. Keep it up to date HERE from now on, the way C
   land's wall. The deep lands keep their old tones. Build with `PALETTE=art/map/palettes/proposal.json PROPS2=1`. **Recolour the loaded
   place, never reload for a colour:** `tools/map/prop_recolour_luau.py <old> <new>` (by each brick's position; it skips what a
   person painted). One hub model alone: `HUB_ONLY=Dressing/Ledge python tools/map/hub_luau.py` then `tools/studio/hub_only.luau`.
+- **The second dive (2026-12-06, [docs/design/portal-areas.md](docs/design/portal-areas.md)):** one portal (Hugo's) into one
+  room, then one long dive of five areas in a row (Inside the Beast, Starfall Trench, Glitch Sea, Clockwork Deep, The Golden
+  Core), at x −12,000 so it never shows from the main map. Each area is a region in `REGIONS` in `tools/map/areas.py`
+  (colours, water, props, set pieces) and a land in the dive's list. `AREA=second python tools/map/greybox.py` then
+  `AREA=second python tools/map/greybox_luau.py`; the loader (`tools/studio/areas/second/*.luau`) builds only
+  `Workspace.PortalAreas.SecondDive` (room folder `Room`, landing marker `PortalLanding`). Without `AREA` both build the
+  main map byte for byte as before: check that after any change to `greybox.py`.

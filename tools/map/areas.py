@@ -447,9 +447,9 @@ def _gear(k, cx, cy, z, radius, teeth, thick, c, tooth_c, hub_c, d=None):
 # ================================================================ Glitch Sea (card 4A)
 # A broken digital sea: a dark violet floor, neon green and pink checker blocks floating and stacked, cyan wireframe
 # arches over the lane, lit tiles in the floor. The walls the darkest, a lit violet haze, the neons the only bright things.
-GLITCH_FLOOR = (70, 62, 110)  # the floor and the wall tops (L* about 29)
+GLITCH_FLOOR = (90, 84, 140)  # the floor and the wall tops (L* about 37)
 GLITCH_FACE = (30, 24, 56)  # the walls' sides, the darkest (about 10)
-GLITCH_WATER = (110, 80, 170)  # the haze (about 40)
+GLITCH_WATER = (56, 40, 96)  # a dark haze (about 20), well under Starfall's lit violet next door: the neons carry it
 NEON_GREEN = (60, 255, 120)
 NEON_PINK = (255, 60, 200)
 NEON_CYAN = (60, 240, 255)
@@ -618,7 +618,7 @@ def buffer_ring(k, r, land=0):
     for j in range(8):
         a = math.tau * j / 8
         lit = j < 4
-        c = (60, 240 - j * 45, 255) if lit else (70, 62, 110)
+        c = (60, 240 - j * 45, 255) if lit else VOID
         _rbox(k, (math.cos(a) * 26, 38 + math.sin(a) * 26, 0), 9, 9, 9, c, roll=math.degrees(a), n="Glow" if lit else "Brick")
 
 
@@ -636,7 +636,7 @@ def missing_whale(k, r, land=0):
 # dark iron-brown walls, an amber haze lighter than both; brass, copper and the furnaces' orange for the pieces.
 CLOCK_FLOOR = (150, 96, 60)  # rust (L* about 45)
 CLOCK_FACE = (78, 46, 30)  # dark iron brown (about 22)
-CLOCK_WATER = (200, 140, 80)  # amber haze (about 62)
+CLOCK_WATER = (112, 68, 40)  # a smoky brown-orange haze (about 33): the brass and the furnaces stand out of it
 BRASS = (214, 170, 70)
 BRASS_SHADE = (176, 132, 52)
 COPPER = (190, 110, 60)
@@ -760,7 +760,7 @@ def gear_arch(k, r, span, land=0):
     for x, y, a in pts[1::2]:  # the teeth, standing out of the curve along its outward normal
         nx, ny = math.cos(a) * -rise, math.sin(a) * span / 2
         L = math.hypot(nx, ny)
-        nx, ny = -nx / L, ny / L
+        nx, ny = nx / L, ny / L
         _rbox(k, (x + nx * 10, y + ny * 10, 0), 9, 10, 10, BRASS_SHADE, roll=math.degrees(math.atan2(-nx, ny)))
     for side in (-1, 1):
         k.box(side * span / 2 * 0.98, 0, 0, 24, 14, 20, IRON)
@@ -799,7 +799,7 @@ def great_gear(k, r, land=0):
 # the river and the gold stand out, gold walls lighter than it, a bright warm haze.
 GOLD_FLOOR = (96, 62, 34)  # dark bronze (L* about 30)
 GOLD_FACE = (196, 140, 40)  # the walls' sides: gold (about 61)
-GOLD_WATER = (230, 190, 110)  # the bright warm haze (about 79)
+GOLD_WATER = (250, 228, 176)  # a blinding pale-gold haze (about 91): the gold stands darker against it
 GOLD = (240, 190, 60)
 GOLD_SHADE = (200, 150, 40)
 MOLTEN = (255, 200, 60)
@@ -928,9 +928,9 @@ def molten_fall(k, r, land=0):
     """the room's lit piece: a gold block tower with molten gold pouring from its top into a pool at its foot"""
     k.box(0, 0, 0, 22, 60, 22, GOLD_SHADE)
     k.box(0, 60, 0, 26, 6, 26, GOLD)
-    k.box(0, 2, 12, 8, 64, 3, MOLTEN, n="Glow", studs=False)
-    k.box(0, 0, 22, 36, 0.8, 28, GOLD_FLOOR, studs=False)
-    k.box(0, 0.3, 22, 30, 1.2, 22, MOLTEN, n="Glow", studs=False)
+    k.box(0, 2, -12.5, 8, 64, 3, MOLTEN, n="Glow", studs=False)  # the pour, on the side the riders come from
+    k.box(0, 0, -24, 36, 0.8, 28, GOLD_FLOOR, studs=False)
+    k.box(0, 0.3, -24, 30, 1.2, 22, MOLTEN, n="Glow", studs=False)
 
 
 def gold_hoard(k, r, land=0):
@@ -996,7 +996,7 @@ REGIONS = {
         "Dressing": ["scrap", "scrap", "lip_bolt", "ember_vent", "scrap", "scrap"],
         "Lip": "lip_bolt", "Tall": "tall_chimney_c",
         "Gate": gear_arch, "GateEveryNeck": False,
-        "Heroes": [clock_tower, gear_wall], "Far": great_gear,
+        "Heroes": [clock_tower, gear_wall], "Far": great_gear, "FarFlat": True,  # a flat piece faces the riders
     },
     "golden": {
         "Ground": GOLD_FLOOR, "Face": GOLD_FACE, "Water": GOLD_WATER, "Glow": MOLTEN,
@@ -1005,7 +1005,7 @@ REGIONS = {
         "Dressing": ["gold_bits", "gold_bits", "lip_nugget", "molten_pool", "gold_bits", "gold_bits"],
         "Lip": "lip_nugget", "Tall": "gold_obelisk",
         "Gate": gold_gate, "GateEveryNeck": False,
-        "Heroes": [molten_fall, gold_hoard], "Far": sun, "FarSide": 0,  # the sun straight ahead, over the dive's end
+        "Heroes": [molten_fall, gold_hoard], "Far": sun, "FarSide": 0, "FarFlat": True, "FarUp": 300.0,  # the sun straight ahead, high over the dive's end
         "River": MOLTEN,  # the card's molten gold river down the lane
     },
 }
@@ -1023,7 +1023,7 @@ def dive(key, folder, title, origin, lands, wide, room, look):
         "Zones": [{"name": n, "water": g["Water"], "glow": g["Glow"]} for (n, *_), g in zip(lands, R)],
         "GateEveryNeck": [g["GateEveryNeck"] for g in R],
         # each area's far piece over the last room of its last land
-        "Far": [(li, g["Far"], g.get("FarSide")) for li, g in enumerate(R) if g.get("Far") and (li + 1 == len(R) or lands[li + 1][3] != lands[li][3])],
+        "Far": [(li, g["Far"], g.get("FarSide"), g.get("FarFlat", False), g.get("FarUp", 150.0)) for li, g in enumerate(R) if g.get("Far") and (li + 1 == len(R) or lands[li + 1][3] != lands[li][3])],
         "River": [g.get("River") for g in R],
         "Room": room, "Look": look,
     }

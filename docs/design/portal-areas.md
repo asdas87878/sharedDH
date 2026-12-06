@@ -16,15 +16,18 @@ seperated by portals. they are just distinct. But its one large area they are co
 - **Where:** from **x −12,000** (the room at (−12000, 0, 0)), running toward +z: 5,000 studs clear of the main map's cliffs
   (x −1,000 to 7,000), so neither shows in the other's fog or streams to a player in the other. About 13,000 studs of +z
   are free: the five areas as planned (3,100 + 4 × 2,400 = 12,700 of lane) fit, so keep the later areas at about 2,400.
-- **Size so far:** room 240 wide, 200 deep; lane 96 wide at the room, growing to about 600; 5,500 studs of lane, 525 deep;
-  16,242 boxes; 12 necks.
+- **Size (all five built, 2026-12-06):** room 240 wide, 200 deep; lane 96 wide at the room, growing to about 600 and
+  narrowing to about 260 at the end; 12,700 studs of lane, about 1,540 deep, reaching z about 12,440; 39,437 boxes;
+  25 necks. Loader: 66 files, about 4.9 MB.
 
 | Land | Area | Lane (studs) | Slope |
 |---|---|---|---|
 | Beast's Mouth | Inside the Beast | 0 to 500 | 2.5° |
 | Inside the Beast | Inside the Beast | 500 to 3,100 | 4.5° |
 | Starfall Trench | Starfall Trench | 3,100 to 5,500 | 6° |
-| (to build) | Glitch Sea, Clockwork Deep, The Golden Core | about 2,400 each | steeper |
+| Glitch Sea | Glitch Sea | 5,500 to 7,900 | 7° |
+| Clockwork Deep | Clockwork Deep | 7,900 to 10,300 | 8° |
+| The Golden Core | The Golden Core | 10,300 to 12,700 | 9° |
 
 ## The areas built
 - **Inside the Beast (card 3B):** pink flesh floor, deep red walls, a deep red haze under the floor, bone teeth, a little
@@ -35,9 +38,20 @@ seperated by portals. they are just distinct. But its one large area they are co
   floor, white-gold stars, orange meteors. Props: crystal clusters, fallen meteors (dark crust, lit cracks), pale crystal
   steps, shard rows, scorched lumps, star dust. Set pieces: a **meteor gate** (two pale columns, a meteor falling between
   them, its trail streaming back), fallen stars in crystal craters, a crystal stair, a **comet** high over its last room.
+- **Glitch Sea:** dark violet floor and walls, a deep violet haze, neon green, pink and cyan. Props: checker stacks,
+  wireframe cubes, pixel towers, glitch slabs, floating bits, lit tiles. Set pieces: a **cyan wire arch over every neck**,
+  a missing-picture block (pink and black checks), a loading ring (lit and dark blocks), a checker **whale** over the side
+  of its last room.
+- **Clockwork Deep:** rust floor, dark brown walls, a brown haze, brass, copper, iron and ember. Props: standing gears,
+  pipe works, furnace stacks, bolt piles, cog lumps, ember vents, chimneys. Set pieces: a **gear arch** gate, a clock
+  tower, a gear wall, a **great gear** standing face on over its last room.
+- **The Golden Core:** dark brown floor, gold walls, a pale gold haze, gold, molten orange and a white sun. Props: gold
+  heaps, ingot stacks, veined rock, gold spires, nugget piles, molten pools, obelisks. Set pieces: a **gold gate**, a molten
+  fall, a hoard, a **molten river** down the lane (lit strips, 22 wide, wandering either side of the middle, no collision:
+  the dive's biggest Neon surface), and the **sun** straight ahead over the dive's end.
 
 Renders (Blender stand-ins for light and fog): `art/map/areas/second/renders/` (land02 the Beast, land03 Starfall,
-border02 the join, whole from above).
+land04 Glitch, land05 Clockwork, land06 the Golden Core, border02 a join, whole from above).
 
 ## For other chats
 - **Studio:** `tools/studio/areas/second/*.luau`, run in order with `run_luau.js`, builds
@@ -51,11 +65,14 @@ border02 the join, whole from above).
   The dive needs its own zones (the haze colours are in `REGIONS` in `tools/map/areas.py`) before a Play check.
 - **Rebuild:** `AREA=second python tools/map/greybox.py`, then `AREA=second python tools/map/greybox_luau.py`. Without AREA
   both build the main map exactly as before (checked byte for byte against the commit before, with and without PROPS2).
-- **A new area** is a region in `REGIONS` (colours, water, props, set pieces) and a land in the dive's list.
+- **A new area** is a region in `REGIONS` (colours, water, props, set pieces) and a land in the dive's list. Optional
+  keys: `FarSide` (0 = straight ahead, else 1 or -1; default alternates by land), `FarFlat` (the far piece faces the
+  rider instead of side on), `FarUp` (its height over the floor, default 150), `River` (a colour: a lit river down the
+  lane), `GateEveryNeck` (the gate over every neck, not only the area's first).
 
 ## Open
-1. Not yet seen in Studio (Studio was closed on this PC). The light, fog and glow need a Studio look.
+1. Not yet seen in Studio (Studio was closed on this PC). The light, fog and glow need a Studio look, and the Neon load
+   (the Golden Core's river most of all) a frame-rate check.
 2. The dive's water zones (above).
-3. Glitch Sea, Clockwork Deep and The Golden Core still to build.
-4. **The main map's arches may have their pieces turned the wrong way.** `setpieces.arc` turns each block by −tang about z,
+3. **The main map's arches may have their pieces turned the wrong way.** `setpieces.arc` turns each block by −tang about z,
    which crossed the curve in the Beast's ribs (fixed there with +tang). Not checked in a render of the main map.
