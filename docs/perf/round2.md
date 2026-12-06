@@ -353,3 +353,55 @@ was one stale frame; it needs a Studio restart). The engine still stepped and re
 same condition in the same session, so the comparison holds. But the fps sit near 60 on both sides (round 2's own
 rigid-side fps was 59 with the window drawing, so this is close), and the absolute GPU figures may be low. The
 CPU, physics and part counts are the solid numbers. To confirm, rerun `stops` once Studio draws again.
+
+### What would still look different (to confirm with the stills below)
+
+The triangles are proven the same (above), and each part stays as rigid as it is now, so the shape and colour of a
+still fish can't change. These can:
+1. **Gold and Rainbow in the live game.** Only the base meshes are uploaded. In the published game a variant is a
+   **tint per part** (`Variants.apply`: gold by each part's lightness; the rainbow a hue per part along the body, turning
+   slowly on each client). A one-mesh fish has one Color, so a tint would turn the whole fish one colour. A skinned
+   roster therefore needs **baked Gold and Rainbow meshes uploaded** too (`skin_meshes.py` already bakes them, by
+   `local_meshes.py`'s rules, as Hugo's PC shows them today). And the live rainbow's slow turn goes: a baked
+   gradient stands still. **Silver** has no baked mesh anywhere yet (always a tint): it needs a bake rule and its own
+   uploads, or it goes one flat grey.
+2. **The variants' sparkles** go on the biggest part (`Variants` `sparkle`, a box emitter on its surface). Today that is
+   the biggest segment; on a skinned fish it is the whole Body, so the sparkles spread over the whole fish's box
+   instead of one segment. Same rate. Fixable by sizing the emitter (or an attachment's) to the old biggest segment.
+3. **Culling by box:** a skinned part is culled by its own box, which may not follow its bones as a long serpent curls.
+   That would show as a fish popping at the screen's edge. To check by eye on the serpents (EmberSerpent, Mosasaurus).
+4. **Code that reads parts by name** (all outside the tank's swim): the saddle welds to a segment (only on ridden
+   fish), and AnimController drives wild and ridden rigs by Motor6D. The prototype is tank fish only. A tank fish that
+   becomes a ridden land fish is rebuilt rigid by the server today, so that path is untouched.
+
+### The whole roster: cost estimate
+
+| | Count | Time |
+|---|---|---|
+| Kinds to convert | 83 (all pass the exact check today) | **2 min** for all, by `skin_meshes.py` (Blender headless + check + local files) |
+| Meshes | 131 (83 bodies, 48 glows; 1,114 bones; 3 kinds over 26 bones, handled) | (in the above) |
+| Uploads, base only | **83** model uploads (one skinned GLB a kind: Body + Glow + armature) | about 1-2 min each by the connector on the Windows PC: **2-3 h** |
+| Uploads with baked Gold and Rainbow (needed, point 1) | **249** (83 × 3) | **6-8 h**, or about an hour with an Open Cloud key (none yet) |
+| ... and baked Silver | **332** | **8-10 h** by hand |
+| Game code: a skinned template path in `FishModel`, the tank swim and AnimController setting `Bone.Transform` (their `joint()` takes a Motor6D only), `Variants` per mesh, the sparkle box | about 1 day | then the tank-ride check (63 steps) and a full check |
+| Look check, kind by kind | 83 solo A/Bs by script (`skin_bench.py solo`) | **2-3 h**, unattended |
+
+So the first step, **tank fish only, base meshes, variants baked**, comes to about **2-3 days of agent work plus 6-8 h of
+uploads** on the account that owns the place. Wild and ridden fish could follow with the same meshes (AnimController
+needs the same Bone path). Every changed creature after that needs its skinned upload again (×3 with the variants).
+
+**Uploading the skinned GLB is untested here.** The local files are Roblox's own mesh format, written by script. The
+upload path is Studio's 3D importer (or Open Cloud) taking the skinned GLB. It should give the same skinned MeshParts
+with Bones, but that wasn't tried: an import uploads for good, and this task was local only. The first real upload
+should be one kind, checked against its local twin by the solo A/B.
+
+### The ownership snag
+
+From `tools/creatures/install.py`: *"The assets are private to the account that uploaded them (the user's, 165352993).
+Another account's Studio gets 'Requester does not have permission for Asset' for every one until the owner shares them
+with it"*, and *"A published game needs real assets (owned by the publishing account, or a Roblox group both accounts
+are in)"*. And from `docs/Handoff.md`: *"Recommended: one Roblox group both accounts are in, the 82 models uploaded to it
+once, the game published under it."* Hugo's PC can't upload at all today (no Open Cloud key, the plugin's
+`CreateAssetAsync` "not available yet"), so the skinned uploads, 83 to 332 of them, would go through the Windows PC's
+account. **Decide the owner before the first upload** (the account that publishes, or a group both are in), because
+uploads can't be moved to another owner afterwards, and 249+ is a lot to redo.
