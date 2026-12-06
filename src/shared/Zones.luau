@@ -11,6 +11,7 @@
 local HttpService = game:GetService("HttpService")
 
 local Config = require(script.Parent.Config)
+local Dives = require(script.Parent.Dives)
 
 export type Zone = {
 	Index: number,
@@ -20,6 +21,8 @@ export type Zone = {
 	Frame: CFrame,
 	Length: number,
 	Width: number,
+	-- which dive it is in (Shared/Dives): 1 the main dive, 2 the second (lands 11-15, Config.SecondDive)
+	Dive: number,
 }
 
 local Zones = {}
@@ -40,15 +43,18 @@ local FALLBACK: { { any } } = {
 	{ "THE UNDERWORLD", 3152.3, -1904.6, 20835.2, 3015.4, -2193.0, 22858.2, 765.7 },
 }
 
--- The depth of a zone's floor at its start (s = -1) or its end (s = 1)
+-- The depth of a zone's floor at its start (s = -1) or its end (s = 1) (the second dive's gauge goes on from the portal)
 local function floorMetres(zone: Zone, s: number): number
-	return Config.metresAt((zone.Frame * CFrame.new(0, 0, s * zone.Length / 2)).Position.Y)
+	return Config.metresAt((zone.Frame * CFrame.new(0, 0, s * zone.Length / 2)).Position.Y) + Dives.metresAdd(zone.Dive)
 end
 
 local function link(list: { Zone }): { Zone }
 	for i, zone in list do
 		zone.Index = i
 		local nextZone = list[i + 1]
+		if nextZone and nextZone.Dive ~= zone.Dive then
+			nextZone = nil -- (the last land of a dive ends where it ends)
+		end
 		zone.Metres = floorMetres(zone, -1)
 		zone.NextMetres = if nextZone then floorMetres(nextZone, -1) else floorMetres(zone, 1)
 	end
@@ -70,6 +76,7 @@ function Zones.fallback(): { Zone }
 			Frame = CFrame.lookAt(mid, mid - (b - a).Unit),
 			Length = (b - a).Magnitude,
 			Width = row[8],
+			Dive = 1,
 		})
 	end
 	return link(list)
@@ -93,6 +100,109 @@ local function findDive(): Instance?
 	return nil
 end
 
+-- The second dive's markers folder (Workspace.PortalAreas.SecondDive.Dive, tools/studio/areas/second), if it is loaded
+function Zones.secondFolder(): Instance?
+	local areas = workspace:FindFirstChild("PortalAreas")
+	local second = areas and areas:FindFirstChild("SecondDive")
+	return second and second:FindFirstChild("Dive")
+end
+
+-- One zone's floor marker as a zone (unlinked)
+local function fromFloor(child: Instance, floor: BasePart, dive: number): Zone
+	local name = child:GetAttribute("ZoneName")
+	return {
+		Index = 0,
+		Name = if type(name) == "string" then name else (string.gsub(child.Name, "^%d+_", "")),
+		Metres = 0,
+		NextMetres = 0,
+		Frame = floor.CFrame * CFrame.new(0, floor.Size.Y / 2, 0),
+		Length = floor.Size.Z,
+		Width = floor.Size.X,
+		Dive = dive,
+	}
+end
+
+-- Two lands end to end as one: from the first's start to the second's end, as wide as the wider
+local function joined(a: Zone, b: Zone): Zone
+	local from = (a.Frame * CFrame.new(0, 0, -a.Length / 2)).Position
+	local to = (b.Frame * CFrame.new(0, 0, b.Length / 2)).Position
+	local mid = (from + to) / 2
+	return {
+		Index = 0,
+		Name = b.Name,
+		Metres = 0,
+		NextMetres = 0,
+		Frame = CFrame.lookAt(mid, mid - (to - from).Unit),
+		Length = (to - from).Magnitude,
+		Width = math.max(a.Width, b.Width),
+		Dive = b.Dive,
+	}
+end
+
+-- Server only: the second dive's lands from its markers (Config.SecondDive.Merge joins a marker to the land after it),
+-- linked as lands FirstLand on, or nil when it is off or not loaded. Each has Dive 2; Index is set by `Zones.join`.
+function Zones.discoverSecond(): { Zone }?
+	if Config.SecondDive.On ~= 1 then
+		return nil
+	end
+	local dive = Zones.secondFolder()
+	if not dive then
+		warn("[Zones] Config.SecondDive is on but Workspace.PortalAreas.SecondDive isn't loaded: one dive only")
+		return nil
+	end
+	local children = dive:GetChildren()
+	table.sort(children, function(a, b)
+		return a.Name < b.Name
+	end)
+	local list: { Zone } = {}
+	local held: Zone? = nil
+	for _, child in children do
+		local floor = child:FindFirstChild("Floor")
+		if floor and floor:IsA("BasePart") then
+			local zone = fromFloor(child, floor, 2)
+			if held then
+				zone = joined(held, zone)
+				held = nil
+			end
+			if Config.SecondDive.Merge[string.upper(zone.Name)] then
+				held = zone
+			else
+				table.insert(list, zone)
+			end
+		end
+	end
+	if held then
+		table.insert(list, held)
+	end
+	if #list == 0 then
+		warn("[Zones] " .. dive:GetFullName() .. " has no zone floors: one dive only")
+		return nil
+	end
+	return list
+end
+
+-- The main dive's lands, then the second dive's (if any), linked as one list: the second's lands are numbered on from
+-- the main dive's (Config.SecondDive.FirstLand is checked against it)
+function Zones.join(main: { Zone }, second: { Zone }?): { Zone }
+	if not second then
+		return main
+	end
+	if #main + 1 ~= Config.SecondDive.FirstLand then
+		warn(
+			string.format(
+				"[Zones] the main dive has %d lands, but Config.SecondDive.FirstLand is %d",
+				#main,
+				Config.SecondDive.FirstLand
+			)
+		)
+	end
+	local list = table.clone(main)
+	for _, zone in second do
+		table.insert(list, zone)
+	end
+	return link(list)
+end
+
 -- Server only: the zones from the map, else the fallback
 function Zones.discover(): { Zone }
 	local dive = findDive()
@@ -108,17 +218,7 @@ function Zones.discover(): { Zone }
 	for _, child in children do
 		local floor = child:FindFirstChild("Floor")
 		if floor and floor:IsA("BasePart") then
-			local name = child:GetAttribute("ZoneName")
-			local zoneName = if type(name) == "string" then name else (string.gsub(child.Name, "^%d+_", ""))
-			table.insert(list, {
-				Index = 0,
-				Name = zoneName,
-				Metres = 0,
-				NextMetres = 0,
-				Frame = floor.CFrame * CFrame.new(0, floor.Size.Y / 2, 0),
-				Length = floor.Size.Z,
-				Width = floor.Size.X,
-			})
+			table.insert(list, fromFloor(child, floor, 1))
 		end
 	end
 	if #list == 0 then
@@ -134,9 +234,10 @@ function Zones.discover(): { Zone }
 	return link(list)
 end
 
--- Server only: the lane's exact centreline as JSON, if the map's dive folder carries one (v3's "Path", or "LanePath")
-function Zones.pathJson(): string?
-	local dive = findDive()
+-- Server only: the lane's exact centreline as JSON, if the map's dive folder carries one (v3's "Path", or "LanePath");
+-- `folder`: another dive's markers folder (Zones.secondFolder) instead of the main map's
+function Zones.pathJson(folder: Instance?): string?
+	local dive = folder or findDive()
 	if not dive then
 		return nil
 	end
@@ -150,9 +251,9 @@ function Zones.pathJson(): string?
 end
 
 -- Server only: the big solid things standing in the lane (the map's "BigAssets" attribute on the dive folder: JSON rows
--- of world x, z and radius), for the herd to steer round. Empty with none.
-function Zones.bigAssets(): { { number } }
-	local dive = findDive()
+-- of world x, z and radius), for the herd to steer round. Empty with none. `folder`: as for pathJson
+function Zones.bigAssets(folder: Instance?): { { number } }
+	local dive = folder or findDive()
 	local json = dive and dive:GetAttribute("BigAssets")
 	if type(json) ~= "string" then
 		return {}
@@ -185,6 +286,8 @@ function Zones.encode(list: { Zone }): string
 			L = zone.Length,
 			W = zone.Width,
 			C = { zone.Frame:GetComponents() },
+			-- (only for the second dive's lands: off, the JSON is as it always was)
+			D = if zone.Dive ~= 1 then zone.Dive else nil,
 		})
 	end
 	return HttpService:JSONEncode(out)
@@ -207,6 +310,7 @@ function Zones.decode(json: string): { Zone }
 			Frame = CFrame.new(table.unpack(row.C)),
 			Length = row.L,
 			Width = row.W,
+			Dive = if type(row.D) == "number" then row.D else 1,
 		})
 	end
 	return link(list)
@@ -218,8 +322,19 @@ function Zones.point(zone: Zone, x: number, h: number, s: number): Vector3
 end
 
 -- The zone a point is in (nil before the first one, at the dock), how far along it (0 to 1), and the gauge's metres:
--- how far below the surface the point is, one a stud (0 at the dock)
-function Zones.locate(list: { Zone }, position: Vector3): (Zone?, number, number)
+-- how far below the surface the point is, one a stud (0 at the dock; the second dive's go on from the portal's).
+-- Only the lands of the dive the point is in (Shared/Dives) are looked at.
+function Zones.locate(all: { Zone }, position: Vector3): (Zone?, number, number)
+	local dive = Dives.of(position)
+	local list = all
+	if dive ~= 1 or (all[#all] and all[#all].Dive ~= 1) then
+		list = {}
+		for _, zone in all do
+			if zone.Dive == dive then
+				table.insert(list, zone)
+			end
+		end
+	end
 	local best: Zone? = nil
 	local bestU = 0
 	local bestHeight = math.huge
@@ -235,7 +350,7 @@ function Zones.locate(list: { Zone }, position: Vector3): (Zone?, number, number
 		local last = list[#list]
 		local p = last.Frame:PointToObjectSpace(position)
 		if p.Z > last.Length / 2 then
-			return last, 1, Config.metresAt(position.Y)
+			return last, 1, Config.metresAt(position.Y) + Dives.metresAdd(dive)
 		end
 		-- between two lands (on a waving lane their boxes don't meet end to end): the nearer one. Before the first
 		-- land (the dock, the lagoon) there is still none.
@@ -256,7 +371,7 @@ function Zones.locate(list: { Zone }, position: Vector3): (Zone?, number, number
 	if not best then
 		return nil, 0, 0
 	end
-	return best, bestU, Config.metresAt(position.Y)
+	return best, bestU, Config.metresAt(position.Y) + Dives.metresAdd(dive)
 end
 
 return Zones

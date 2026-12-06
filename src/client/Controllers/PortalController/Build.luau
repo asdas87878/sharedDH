@@ -481,7 +481,7 @@ function Build.build(
 				local keep = if orange then t >= L.OrangeFrom - 1e-6 else t <= L.PurpleTo + 1e-6
 				local len, wide = if orange then 36 - 10 * t else 30 - 8 * t, if orange then 22 - 6 * t else 13 - 3 * t
 				if keep then
-					local colour, material
+					local colour: Color3, material: Enum.Material? = C.orange[1], nil
 					if orange then
 						local u = math.clamp((i - 1) / 4 * 0.6 + t * 0.6, 0, 1)
 						if i >= 3 and t > 0.55 then
@@ -534,24 +534,6 @@ function Build.build(
 	core.Name = "Core"
 	core.Parent = root
 	disc(core, LIP_F + 4, CORE_R, 12, 4, C.core)
-	-- (a part's colour is fogged like the water at this range, so the core read lavender: its face is a black picture
-	-- that takes no light, round)
-	local face = blk(core, at(PX, PY, LIP_F + 1), Vector3.new(CORE_R * 2, CORE_R * 2, 1), C.core)
-	face.Name, face.Transparency = "CoreFace", 1
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Back -- (the side toward the rider: at() turns the way on into -Z)
-	gui.LightInfluence = 0
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 2
-	gui.Parent = face
-	local black = Instance.new("Frame")
-	black.Size = UDim2.new(1, 0, 1, 0)
-	black.BackgroundColor3 = Color3.new(0, 0, 0)
-	black.BorderSizePixel = 0
-	black.Parent = gui
-	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(0.5, 0)
-	round.Parent = black
 	local back = Instance.new("Model")
 	back.Name = "Back"
 	back.Parent = root

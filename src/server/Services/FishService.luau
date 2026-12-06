@@ -47,6 +47,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dives = require(ReplicatedStorage.Shared.Dives)
 local Endless = require(ReplicatedStorage.Shared.Endless)
 local Lane = require(ReplicatedStorage.Shared.Lane)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -154,6 +155,150 @@ local loopAt: number? = nil
 local lapLength = 0
 local STREAM_LAPS = 2 -- the stream is built through this many laps, and the rest are like them (Stream.loop)
 
+-- The second dive (Config.SecondDive, Shared/Dives; NULLROOM m1): the partner's map behind the portal has its own lane
+-- and stream, and they are kept at s past OFFSET, so the herd's every s still means one place: a fish, a slice or a
+-- player there has s >= OFFSET. Its lands follow the main dive's in `zones` (from mainLands + 1), its slices follow
+-- the main dive's (and the endless laps') in `slices`. Everything below asks the stream and the lane through St, which
+-- picks the dive by s (or by where a place is). Off (or not loaded): stream2 is nil and St is the main stream.
+local lane2: Lane.Lane? = nil
+local stream2: Stream.Stream? = nil
+local OFFSET = Config.SecondDive.Offset
+local mainLands = 0 -- how many of `zones` are the main dive's (Init)
+
+local function inSecond(s: number): boolean
+	return stream2 ~= nil and s >= OFFSET * 0.5
+end
+
+-- s from the start of its own dive (for what goes by how far into the dive: the gate's gathering)
+local function diveS(s: number): number
+	return if inSecond(s) then s - OFFSET else s
+end
+
+local St = {}
+
+function St.width(s: number): number
+	local two = stream2
+	if two and inSecond(s) then
+		return Stream.width(two, s - OFFSET)
+	end
+	return Stream.width(stream, s)
+end
+
+function St.share(s: number, across: number): number
+	local two = stream2
+	if two and inSecond(s) then
+		return Stream.share(two, s - OFFSET, across)
+	end
+	return Stream.share(stream, s, across)
+end
+
+function St.along(s: number): Vector3
+	local two = stream2
+	if two and inSecond(s) then
+		return Stream.along(two, s - OFFSET)
+	end
+	return Stream.along(stream, s)
+end
+
+-- (lane s: the second dive's lane s is kept at OFFSET on too)
+function St.laneS(s: number): number
+	local two = stream2
+	if two and inSecond(s) then
+		return OFFSET + Stream.laneS(two, s - OFFSET)
+	end
+	return Stream.laneS(stream, s)
+end
+
+function St.fromLane(laneS: number): number
+	local two = stream2
+	if two and inSecond(laneS) then
+		return OFFSET + Stream.fromLane(two, laneS - OFFSET)
+	end
+	return Stream.fromLane(stream, laneS)
+end
+
+function St.across(s: number, u: number, give: number, dodge: number, body: number): number
+	local two = stream2
+	if two and inSecond(s) then
+		return Stream.across(two, s - OFFSET, u, give, dodge, body)
+	end
+	return Stream.across(stream, s, u, give, dodge, body)
+end
+
+function St.floor(s: number, across: number): number
+	local two = stream2
+	if two and inSecond(s) then
+		return Stream.floor(two, s - OFFSET, across)
+	end
+	return Stream.floor(stream, s, across)
+end
+
+function St.point(s: number, across: number, lift: number): (Vector3, number)
+	local two = stream2
+	if two and inSecond(s) then
+		return Stream.point(two, s - OFFSET, across, lift)
+	end
+	return Stream.point(stream, s, across, lift)
+end
+
+-- (by where the place is: Shared/Dives)
+function St.project(position: Vector3, near: number?): (number, number)
+	local two = stream2
+	if two and Dives.of(position) == 2 then
+		local s, across = Stream.project(two, position, if near and near >= OFFSET * 0.5 then near - OFFSET else nil)
+		return OFFSET + s, across
+	end
+	return Stream.project(stream, position, if near and near < OFFSET * 0.5 then near else nil)
+end
+
+function St.inside(s: number, x: number, z: number): Stream.Obstacle?
+	local two = stream2
+	if two and inSecond(s) then
+		return Stream.inside(two, s - OFFSET, x, z)
+	end
+	return Stream.inside(stream, s, x, z)
+end
+
+-- The stream's start and end round s: the second dive's stretch, or the main stream
+function St.first(s: number): number
+	return if inSecond(s) then OFFSET else 0
+end
+function St.last(s: number): number
+	local two = stream2
+	if two and inSecond(s) then
+		return OFFSET + two.Length
+	end
+	return stream.Length
+end
+function St.clamp(s: number): number
+	return math.clamp(s, St.first(s), St.last(s))
+end
+
+-- The land at a lane s (the second dive's numbered on from the main dive's), and the room under a roof there
+function St.zoneAt(laneS: number): number
+	local two = lane2
+	if two and inSecond(laneS) then
+		return mainLands + Lane.zoneAt(two, laneS - OFFSET)
+	end
+	return Lane.zoneAt(lane, laneS)
+end
+function St.clearanceAt(laneS: number): number?
+	local two = lane2
+	if two and inSecond(laneS) then
+		return Lane.clearanceAt(two, laneS - OFFSET)
+	end
+	return Lane.clearanceAt(lane, laneS)
+end
+
+-- Where the land after `z` starts down the stream, or its dive's end: the main dive's last land runs on to the endless
+-- laps (loopAt) or the stream's end, the second dive's last to its own end
+local function zoneTo(z: number): number
+	if z == mainLands then
+		return loopAt or stream.Length
+	end
+	return zoneFrom[z + 1] or St.last(zoneFrom[z] or 0)
+end
+
 ----------------------------------------------------------------------------------------------------------------------
 -- Lands, rolls and slices: a fish's variant and size, which kinds swim where, and the herd's slices
 
@@ -170,7 +315,7 @@ end
 -- every new fish that one, for looking at them.
 -- `s`: where the fish is down the stream (in the endless Underworld's laps the odds are a hair better: Config.Endless)
 local function betterAt(s: number): number
-	return if loopAt then Endless.odds(s - loopAt) else 1
+	return if loopAt and not inSecond(s) then Endless.odds(s - loopAt) else 1
 end
 local function rollVariant(s: number): string
 	local variant = Config.rollVariant(rng:NextNumber(), betterAt(s))
@@ -317,9 +462,12 @@ local function newSlices(): { Slice }
 	local sp = Config.Spawn
 	local total = 0
 	for z = 1, #zones do
-		local s0 = Stream.fromLane(stream, lane.ZoneStart[z])
-		local s1 = Stream.fromLane(stream, lane.ZoneEnd[z])
-		if z == #zones and loopAt then
+		-- (the second dive's lands: their stretch of its own lane, Config.SecondDive)
+		local zl = if z > mainLands and lane2 then lane2 else lane
+		local add = if z > mainLands then OFFSET else 0
+		local s0 = St.fromLane(add + zl.ZoneStart[z - (if add > 0 then mainLands else 0)])
+		local s1 = St.fromLane(add + zl.ZoneEnd[z - (if add > 0 then mainLands else 0)])
+		if z == mainLands and loopAt then
 			s1 = loopAt -- (the endless Underworld: its laps' own slices go on from there, below)
 		end
 		local length = s1 - s0
@@ -330,7 +478,7 @@ local function newSlices(): { Slice }
 			local sum = 0
 			for k = 1, n do
 				local middle = s0 + length * (k - 0.5) / n
-				local band = Stream.width(stream, middle)
+				local band = St.width(middle)
 				full[k] = math.clamp(band / math.max(sp.FullBand, 1), math.clamp(sp.ThinLeast, 0.05, 1), 1)
 				sum += full[k]
 			end
@@ -372,13 +520,13 @@ local function newSlices(): { Slice }
 		total -= 1
 	end
 	-- the endless Underworld's laps (Shared/Endless): each as the last land, the same number to the 1,000 studs
-	local last = #zones
+	local last = mainLands
 	if loopAt and lapLength > 1 and hasRoster(last) then
 		local n = math.max(1, math.floor(lapLength / sp.Slice + 0.5))
 		local full: { number } = table.create(n, 1)
 		local sum = 0
 		for k = 1, n do
-			local band = Stream.width(stream, loopAt + lapLength * (k - 0.5) / n)
+			local band = St.width(loopAt + lapLength * (k - 0.5) / n)
 			full[k] = math.clamp(band / math.max(sp.FullBand, 1), math.clamp(sp.ThinLeast, 0.05, 1), 1)
 			sum += full[k]
 		end
@@ -474,7 +622,7 @@ local function rollLift(body: Vector3, s: number, pace: string): number
 	local lift = rng:NextNumber(low, math.max(low, high - riseOf(body, pace)))
 		+ riseOf(body, pace) * rng:NextNumber(0.4, 1)
 	-- under an arch, a shelf or a sign, keep clear of the roof (the map's Path c)
-	local roof = Lane.clearanceAt(lane, Stream.laneS(stream, s))
+	local roof = St.clearanceAt(St.laneS(s))
 	if roof then
 		high = math.min(high, roof - sp.RoofGap - body.Y / 2)
 	end
@@ -512,15 +660,15 @@ end
 -- a fish of its kind uses). For a fish that didn't get its place from the stocking: one just let go, or put in by hand.
 local function placeInStream(w: Wild)
 	local position = w.Root.Position
-	local s, across = Stream.project(stream, position)
+	local s, across = St.project(position)
 	local low, high = liftRange(w.Body, w.Pace)
 	w.S = s
 	w.Lead = 0
-	w.U = Stream.share(stream, s, across)
+	w.U = St.share(s, across)
 	w.A = across
 	w.Give = 0
 	w.GiveWant = 0
-	w.Lift = math.clamp(position.Y - Stream.floor(stream, s, across), low, high)
+	w.Lift = math.clamp(position.Y - St.floor(s, across), low, high)
 	-- (a hunter let go low in the herd climbs back to where it cruises)
 	w.Rise = 0
 	w.RiseWant = 0
@@ -604,7 +752,7 @@ end
 
 -- How far over its place in the herd a fish swims because of the gate: up toward the surface where the dive begins
 local function gateRise(s: number): number
-	return Config.Dive.Rise * gateEase(s)
+	return Config.Dive.Rise * gateEase(diveS(s))
 end
 
 -- The ride pace of the land at a place along the stream (Config.LandPace), eased across each border so the herd
@@ -631,7 +779,7 @@ local function landPace(s: number): number
 		end
 	end
 	-- (and slower at the gate, where the sea gathers for the dive-in)
-	return here * Config.Pace.Land * (1 - (1 - Config.Dive.GateShare) * gateEase(s))
+	return here * Config.Pace.Land * (1 - (1 - Config.Dive.GateShare) * gateEase(diveS(s)))
 end
 
 -- How fast a fish swims on average, studs a second: what it does out of sight, where it is only a number. A darter's
@@ -868,7 +1016,7 @@ local function make(
 	model.Parent = parkedFolder
 	wild[model] = w
 	if u and lift then
-		w.A = Stream.across(stream, home, u, 0, w.Dodge, body.X / 2)
+		w.A = St.across(home, u, 0, w.Dodge, body.X / 2)
 		if w.Pace == "Hunt" then
 			-- a hunter starts where it cruises: high over its place in the herd
 			local high = math.max(0, math.min(huntHigh(w), ceilingFor(body) - at.Y))
@@ -920,14 +1068,14 @@ local function placeFor(
 			then ((count * 0.618034 + try * 0.381966 + index * 0.271) % 1) * 2 - 1
 			else rng:NextNumber(-1, 1)
 		local lift = rollLift(size, s, pace)
-		local across = Stream.across(stream, s, u, 0, dodge, body)
-		local point = Stream.point(stream, s, across, lift)
+		local across = St.across(s, u, 0, dodge, body)
+		local point = St.point(s, across, lift)
 		local score = math.min(roomAt(s, across, lift, space), 4)
 		local clear = nearestPlayer(point)
 		if clear < clearOf then
 			score *= 0.2 * clear / clearOf
 		end
-		if dodge == 0 and Stream.inside(stream, s, point.X, point.Z) then
+		if dodge == 0 and St.inside(s, point.X, point.Z) then
 			score *= 0.05
 		end
 		if score > bestScore then
@@ -1011,14 +1159,14 @@ local function spawnFish(index: number, entry: boolean?, ofLand: number?): Wild?
 	)
 	if ofLand and math.abs(u) < Config.Spawn.ComeSide then
 		u = if u < 0 then -Config.Spawn.ComeSide else Config.Spawn.ComeSide
-		at = Stream.point(stream, home, Stream.across(stream, home, u, 0, dodge, body.X / 2), lift)
+		at = St.point(home, St.across(home, u, 0, dodge, body.X / 2), lift)
 	end
 	-- (at the gate it comes in already as high as the fish there swim: Config.Dive.Rise)
 	local up = gateRise(home)
 	if up > 0 then
 		at = Vector3.new(at.X, math.max(at.Y, math.min(at.Y + up, ceilingFor(body))), at.Z)
 	end
-	local along = Stream.along(stream, home)
+	local along = St.along(home)
 	local variant = rollVariant(home)
 	local w = make(fishType, variant, home, at, along, zone, index, u, lift, dodge, tier, pace, own, swift)
 	park(w, not nearAPlayer(at, Config.Spawn.StreamRadius))
@@ -1028,10 +1176,10 @@ end
 -- Where a fish is in the water by its numbers: its place along the stream, its line across it, its lift (and a hunter's
 -- rise). For a fish that has been swimming out of sight (the top-up carries its S on) and is coming back into it.
 local function streamPoint(w: Wild): Vector3
-	local s = math.clamp(w.S, 0, stream.Length)
-	local across = Stream.across(stream, s, w.U, 0, w.Dodge, w.Body.X / 2)
+	local s = St.clamp(w.S)
+	local across = St.across(s, w.U, 0, w.Dodge, w.Body.X / 2)
 	w.A = across
-	local at = Stream.point(stream, s, across, w.Lift)
+	local at = St.point(s, across, w.Lift)
 	local rise = w.Rise + gateRise(s)
 	if rise > 0 then
 		at = Vector3.new(at.X, math.max(at.Y, math.min(at.Y + rise, ceilingFor(w.Body))), at.Z)
@@ -1043,7 +1191,7 @@ end
 -- 2026-11-16 a fish out of sight stood still, and one that had just swum out of sight was given a new place in its
 -- slice: the sea round a rider was always being made of fish placed for a sea at rest.)
 local function wake(w: Wild, at: Vector3)
-	local dir = Stream.along(stream, math.clamp(w.S, 0, stream.Length))
+	local dir = St.along(St.clamp(w.S))
 	w.Dir = dir
 	w.Land = landPace(w.S)
 	w.Gait = paceShare(w, os.clock(), at)
@@ -1081,7 +1229,7 @@ local function readPlayerS()
 	readPlayers()
 	table.clear(playerS)
 	for _, at in playerAt do
-		table.insert(playerS, (Stream.project(stream, at)))
+		table.insert(playerS, (St.project(at)))
 	end
 end
 
@@ -1179,7 +1327,7 @@ local function readLive()
 	table.clear(live)
 	local reach = Config.Spawn.LiveReach
 	for z = 1, #zoneFrom do
-		if not alongClear(zoneFrom[z], zoneFrom[z + 1] or loopAt or stream.Length, reach) then
+		if not alongClear(zoneFrom[z], zoneTo(z), reach) then
 			live[z] = true
 		end
 	end
@@ -1236,7 +1384,7 @@ local function wrapHome(w: Wild, per: { [number]: number }): boolean
 				end
 				per[index] = (per[index] or 0) + 1
 				w.S, w.Home, w.U, w.Lift = home, home, u, lift
-				w.A = Stream.across(stream, home, u, 0, w.Dodge, w.Body.X / 2)
+				w.A = St.across(home, u, 0, w.Dodge, w.Body.X / 2)
 				w.Slice = index
 				w.Zone = w.Type.Home
 				wrappedCount += 1
@@ -1281,7 +1429,7 @@ local function loopSecret(w: Wild, per: { [number]: number }): boolean
 	end
 	per[index] = (per[index] or 0) + 1
 	w.S, w.Home, w.U, w.Lift = home, home, u, lift
-	w.A = Stream.across(stream, home, u, 0, w.Dodge, w.Body.X / 2)
+	w.A = St.across(home, u, 0, w.Dodge, w.Body.X / 2)
 	w.Slice = index
 	w.Zone = w.Type.Home
 	return true
@@ -1295,7 +1443,7 @@ local function secretStep(w: Wild, per: { [number]: number }): boolean
 	if w.SecretLeave then
 		return hidden
 	end
-	local past = not w.Slice or w.Zone ~= w.Type.Home or (loopAt ~= nil and w.S >= loopAt)
+	local past = not w.Slice or w.Zone ~= w.Type.Home or (loopAt ~= nil and w.S >= loopAt and not inSecond(w.S))
 	if past and hidden then
 		loopSecret(w, per)
 	end
@@ -1357,7 +1505,7 @@ local function topUp(limit: number, anywhere: boolean?)
 	for _, w in wild do
 		if not w.Rider and not w.Reserved and not w.CoastToken then
 			if w.Parked then
-				local lapped = if loopAt and w.S >= loopAt then sliceAt(w.S) else nil
+				local lapped = if loopAt and w.S >= loopAt and not inSecond(w.S) then sliceAt(w.S) else nil
 				if if lapped then slices[lapped].Want > 0 else live[w.Zone] then
 					w.S += meanSpeed(w) * elapsed
 				end
@@ -1367,7 +1515,7 @@ local function topUp(limit: number, anywhere: boolean?)
 			if slice ~= w.Slice then
 				w.Slice = slice
 				w.Home = w.S
-				w.Zone = Lane.zoneAt(lane, Stream.laneS(stream, math.clamp(w.S, 0, stream.Length)))
+				w.Zone = St.zoneAt(St.laneS(St.clamp(w.S)))
 			end
 		end
 	end
@@ -1492,7 +1640,7 @@ local function comeUp(now: number)
 			continue
 		end
 		local was = track[player]
-		local s = (Stream.project(stream, root.Position, if was then was.S else nil))
+		local s = (St.project(root.Position, if was then was.S else nil))
 		if not was then
 			track[player] = { S = s, V = 0, At = now, NextAt = 0 }
 			continue
@@ -1515,7 +1663,7 @@ local function comeUp(now: number)
 			continue
 		end
 		local from = math.max(s - 40, zoneFrom[z])
-		local to = math.min(math.max(s, zoneFrom[z]) + sp.ComeAhead, zoneFrom[z + 1] or stream.Length)
+		local to = math.min(math.max(s, zoneFrom[z]) + sp.ComeAhead, zoneTo(z))
 		local want = 0
 		for _, slice in slices do
 			local over = math.min(slice.End, to) - math.max(slice.Start, from)
@@ -1683,9 +1831,9 @@ function FishService.release(w: Wild, handBack: number?)
 		w.Model:Destroy()
 		return
 	end
-	w.Home = (Stream.project(stream, w.Root.Position))
+	w.Home = (St.project(w.Root.Position))
 	w.Slice = sliceAt(w.Home)
-	w.Zone = Lane.zoneAt(lane, Stream.laneS(stream, w.Home))
+	w.Zone = St.zoneAt(St.laneS(w.Home))
 	if handBack and handBack > 0 then
 		local token = {}
 		w.CoastToken = token
@@ -1844,10 +1992,10 @@ local function steer(w: Wild, dt: number)
 	-- its place along the stream: carried forward by its speed, and every SYNC seconds read off where it really is
 	if now - w.SyncAt >= SYNC then
 		w.SyncAt = now
-		w.S = (Stream.project(stream, position, w.S))
+		w.S = (St.project(position, w.S))
 		w.Land = landPace(w.S)
 	else
-		w.S = math.min(w.S + speed * dt, stream.Length)
+		w.S = math.min(w.S + speed * dt, St.last(w.S))
 	end
 	if w.Pace == "Dart" then
 		-- how far ahead of its place in the herd it is: a burst adds to it, the drift back takes it away
@@ -1860,14 +2008,14 @@ local function steer(w: Wild, dt: number)
 	-- down its own line of the stream: toward the point of that line Herd.Ahead further on. The line is smooth, so the
 	-- fish swims straight where the lane is straight; nothing here looks at what is round it. Past the lane's end it
 	-- carries on level until the top-up takes it away.
-	local aheadS = math.min(w.S + h.Ahead, stream.Length)
-	local across = Stream.across(stream, aheadS, w.U, w.Give, w.Dodge, w.Body.X / 2)
+	local aheadS = math.min(w.S + h.Ahead, St.last(w.S))
+	local across = St.across(aheadS, w.U, w.Give, w.Dodge, w.Body.X / 2)
 	w.A = across
 	local want: Vector3
-	if aheadS >= stream.Length - 1 then
-		want = Stream.along(stream, aheadS)
+	if aheadS >= St.last(w.S) - 1 then
+		want = St.along(aheadS)
 	else
-		local target = Stream.point(stream, aheadS, across, w.Lift)
+		local target = St.point(aheadS, across, w.Lift)
 		-- (a hunter over the herd: up by its rise, never out of the water. And every fish near the gate, by the
 		-- gate's own rise there: it sinks to its place in the herd as it swims on)
 		local rise = w.Rise + gateRise(aheadS)
@@ -1876,7 +2024,7 @@ local function steer(w: Wild, dt: number)
 			target = Vector3.new(target.X, up, target.Z)
 		end
 		local to = target - position
-		want = if to.Magnitude < 5 then Stream.along(stream, aheadS) else to.Unit
+		want = if to.Magnitude < 5 then St.along(aheadS) else to.Unit
 		want = Vector3.new(want.X, math.clamp(want.Y, -0.45, 0.45), want.Z).Unit
 	end
 	w.Dir = w.Dir:Lerp(want, 1 - math.exp(-h.Turn * dt)).Unit
@@ -1892,7 +2040,7 @@ local function steer(w: Wild, dt: number)
 			Config.Props.WildBreaks ~= 0
 			and w.Body.Z >= h.BreakLength
 			and Config.breaks(w.Type)
-			and Stream.inside(stream, w.S, position.X, position.Z)
+			and St.inside(w.S, position.X, position.Z)
 			-- (only where a player can see it: a prop broken farther off builds itself back unseen, and every break and
 			-- rebuild goes to every client; Props.WildNear)
 			and (Config.Props.WildNear <= 0 or nearAPlayer(position, Config.Props.WildNear))
@@ -2060,7 +2208,7 @@ local function visit(player: Player, now: number)
 	visitAt[player] = now + p.VisitRetry
 	-- only to a player who is in the water and far enough down the lane to have room behind them
 	local here = root.Position
-	local s, across = Stream.project(stream, here)
+	local s, across = St.project(here)
 	if here.Y > Config.Oxygen.SurfaceY or s < p.VisitBehind + 40 or s > stream.Length - 200 then
 		return
 	end
@@ -2072,7 +2220,7 @@ local function visit(player: Player, now: number)
 	end
 	-- which hunter: by the land's own share of each one's rarity (Config.ZoneMix), so the commoner hunter is the
 	-- usual visitor and a Legendary one the odd time
-	local land = Lane.zoneAt(lane, Stream.laneS(stream, s))
+	local land = St.zoneAt(St.laneS(s))
 	local kinds = huntersOf(land)
 	local mix = Config.ZoneMix[land] or {}
 	local total = 0
@@ -2096,12 +2244,12 @@ local function visit(player: Player, now: number)
 	local tier = rollSize(grandNear, fishType, from)
 	local body = fishType.Size * Config.sizeScale(tier, fishType)
 	-- on a line that passes a little to one side of the player
-	local u = Stream.share(stream, s, across + rng:NextNumber(-1, 1) * p.VisitAside)
+	local u = St.share(s, across + rng:NextNumber(-1, 1) * p.VisitAside)
 	local lift = rollLift(body, from, "Hunt")
-	local at = Stream.point(stream, from, Stream.across(stream, from, u, 0, 0, body.X / 2), lift)
-	local zone = Lane.zoneAt(lane, Stream.laneS(stream, from))
+	local at = St.point(from, St.across(from, u, 0, 0, body.X / 2), lift)
+	local zone = St.zoneAt(St.laneS(from))
 	local w =
-		make(fishType, rollVariant(from), from, at, Stream.along(stream, from), zone, sliceAt(from), u, lift, 0, tier)
+		make(fishType, rollVariant(from), from, at, St.along(from), zone, sliceAt(from), u, lift, 0, tier)
 	w.Model:SetAttribute("Visitor", true)
 	if RunService:IsStudio() then
 		workspace:SetAttribute("TestVisit", nil)
@@ -2124,7 +2272,7 @@ function FishService.spawnTest(id: string, variant: string, at: Vector3, dir: Ve
 	if not fishType or not RunService:IsStudio() then
 		return nil
 	end
-	local home = (Stream.project(stream, at))
+	local home = (St.project(at))
 	local testSize = workspace:GetAttribute("TestSize")
 	local w = make(
 		fishType,
@@ -2132,7 +2280,7 @@ function FishService.spawnTest(id: string, variant: string, at: Vector3, dir: Ve
 		home,
 		at,
 		dir,
-		Lane.zoneAt(lane, Stream.laneS(stream, home)),
+		St.zoneAt(St.laneS(home)),
 		sliceAt(home),
 		nil,
 		nil,
@@ -2157,7 +2305,7 @@ end
 -- Where a place is along the herd's stream, studs; where each land begins along it; and how long it is
 -- (`near`: where it is looked for, a place known to be within a few steps of it)
 function FishService.streamS(position: Vector3, near: number?): number
-	return (Stream.project(stream, position, near))
+	return (St.project(position, near))
 end
 
 function FishService.landStart(index: number): number?
@@ -2173,8 +2321,8 @@ end
 function FishService.streamPoint(s: number, lift: number, under: number): Vector3
 	s = math.clamp(s, 0, stream.Length)
 	-- (bent round the big things as the herd is, with room for a body 8 studs wide either side)
-	local across = Stream.across(stream, s, 0, 0, 1, 8)
-	local at, floorY = Stream.point(stream, s, across, 0)
+	local across = St.across(s, 0, 0, 1, 8)
+	local at, floorY = St.point(s, across, 0)
 	return Vector3.new(at.X, math.min(floorY + lift, Config.Oxygen.SurfaceY - under), at.Z)
 end
 
@@ -2184,7 +2332,7 @@ function FishService.streamRoom(s: number): (number, number)
 	local left, right = math.huge, math.huge
 	for _, near in { -40, 0, 40 } do
 		local at = math.clamp(s + near, 0, stream.Length)
-		local across = Stream.across(stream, at, 0, 0, 1, 8)
+		local across = St.across(at, 0, 0, 1, 8)
 		local i = math.clamp(math.floor(at / (stream.Length / (stream.Count - 1))) + 1, 1, stream.Count)
 		left = math.min(left, across - stream.Left[i])
 		right = math.min(right, stream.Right[i] - across)
@@ -2207,14 +2355,14 @@ function FishService.spawnFor(
 	if not fishType then
 		return nil
 	end
-	local home = (Stream.project(stream, at))
+	local home = (St.project(at))
 	local w = make(
 		fishType,
 		if variant == "Silver" or variant == "Gold" or variant == "Rainbow" then variant else "",
 		home,
 		at,
 		dir,
-		Lane.zoneAt(lane, Stream.laneS(stream, home)),
+		St.zoneAt(St.laneS(home)),
 		sliceAt(home),
 		nil,
 		nil,
@@ -2242,20 +2390,20 @@ end
 function FishService.stockNear(s: number, from: number, to: number, count: number)
 	for i = 1, count do
 		local at = math.clamp(s + from + (to - from) * (i - 0.5) / count + rng:NextNumber(-15, 15), 0, stream.Length)
-		local zone = Lane.zoneAt(lane, Stream.laneS(stream, at))
+		local zone = St.zoneAt(St.laneS(at))
 		local grandNear, kinds = census(at)
 		local fishType = pick(zone, kinds)
 		if fishType then
 			local tier = rollSize(grandNear, fishType, at)
-			local half = Stream.width(stream, at) / 2
+			local half = St.width(at) / 2
 			local across = rng:NextNumber(-0.55, 0.55) * half
-			local point = Stream.point(stream, at, across, rng:NextNumber(12, 24))
+			local point = St.point(at, across, rng:NextNumber(12, 24))
 			local w = make(
 				fishType,
 				rollVariant(at),
 				at,
 				point,
-				Stream.along(stream, at),
+				St.along(at),
 				zone,
 				sliceAt(at),
 				nil,
@@ -2273,10 +2421,10 @@ end
 -- where nobody sees). LessonService: a first fish the player can hold
 function FishService.put(fishType: Config.FishType, s: number, share: number, lift: number): Wild
 	local at = math.clamp(s, 0, stream.Length)
-	local point = Stream.point(stream, at, share * Stream.width(stream, at) / 2, lift)
+	local point = St.point(at, share * St.width(at) / 2, lift)
 	point = Vector3.new(point.X, math.min(point.Y, Config.Oxygen.SurfaceY - fishType.Size.Y / 2 - 4), point.Z)
-	local zone = Lane.zoneAt(lane, Stream.laneS(stream, at))
-	local w = make(fishType, "", at, point, Stream.along(stream, at), zone, sliceAt(at))
+	local zone = St.zoneAt(St.laneS(at))
+	local w = make(fishType, "", at, point, St.along(at), zone, sliceAt(at))
 	park(w, false)
 	return w
 end
@@ -2292,7 +2440,7 @@ function FishService.putSecret(fishType: Config.FishType): Wild?
 	local dodge = rollDodge(fishType.Size)
 	local home, at, u, lift = placeFor(index, fishType.Size, 0, dodge, pace, nil)
 	local w =
-		make(fishType, "", home, at, Stream.along(stream, home), fishType.Home, index, u, lift, dodge, "Normal", pace)
+		make(fishType, "", home, at, St.along(home), fishType.Home, index, u, lift, dodge, "Normal", pace)
 	w.Secret = true
 	w.Model:SetAttribute("Secret", true)
 	park(w, true)

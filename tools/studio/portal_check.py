@@ -117,6 +117,13 @@ RS:GetAttributeChangedSignal("PTCmd"):Connect(function()
 	pcall(function() RunService:UnbindFromRenderStep("ZZPortalPark") end)
 	Config.Portal.On = 1
 	local back, fish, side = tonumber(parts[2]) or 900, parts[3] or "HellfinShark", tonumber(parts[4]) or 0
+	-- (film: the way through stretched this many times on our machine, so Studio's slow shots catch it)
+	local stretch = tonumber(parts[5]) or 1
+	local P = Config.Portal
+	local kept = { Lead = P.Lead, Pull = P.Pull, Least = P.Least, FadeOut = P.FadeOut }
+	for k, v in kept do
+		P[k] = v * stretch
+	end
 	local centre, F = seat(back, fish, side)
 	-- wait to be on the fish
 	local t0 = os.clock()
@@ -210,6 +217,9 @@ RS:GetAttributeChangedSignal("PTCmd"):Connect(function()
 		errors = errors,
 	}
 	report(game:GetService("HttpService"):JSONEncode(out) .. "\n#FRAMES\n" .. table.concat(frames, "\n"))
+	for k, v in kept do
+		P[k] = v
+	end
 	Config.Portal.On = 0
 end)
 '''
@@ -261,6 +271,40 @@ if __name__ == "__main__":
         print(command("home", 10))
     elif verb == "park":
         print(command("park|" + "|".join(sys.argv[2:4]), 15))
+    elif verb == "film":
+        # the way through stretched STRETCH (4) times, Studio's window shot as fast as it goes (about 1 to 2 a second)
+        # into $TMPDIR/portal_film/, then a gif of the frames from just before the orange to just after it clears
+        from PIL import Image
+        import os
+        stretch = sys.argv[2] if len(sys.argv) > 2 else "4"
+        out = Path(os.environ.get("TMPDIR") or OUT) / "portal_film"
+        out.mkdir(parents=True, exist_ok=True)
+        for f in out.glob("*.png"):
+            f.unlink()
+        job('local RS = game:GetService("ReplicatedStorage") RS:SetAttribute("PTClient", "") RS:SetAttribute("PTCmd", "") task.wait(0.1) RS:SetAttribute("PTCmd", ' + json.dumps("run|1600|HellfinShark|0|" + stretch) + ') return "sent"', "server")
+        t0 = time.time()
+        k = 0
+        while time.time() - t0 < 32:
+            raw = out / f"{k:03d}.png"
+            run(["shot", str(raw)])
+            last = -1
+            for _ in range(40):
+                size = raw.stat().st_size if raw.exists() else 0
+                if size > 1000 and size == last:
+                    break
+                last = size
+                time.sleep(0.1)
+            k += 1
+        print("frames", k)
+        text = ""
+        for _ in range(30):  # (the report comes after the ride: read it, never clear it)
+            text = job('return game:GetService("ReplicatedStorage"):GetAttribute("PTClient") or ""', "server").strip()
+            if "#FRAMES" in text:
+                break
+            time.sleep(1.5)
+        head, _, frames = text.partition("#FRAMES")
+        (OUT / "film.log").write_text(head)
+        print(head[:1500])
     elif verb == "run":
         text = command("run|" + "|".join(sys.argv[2:5]), 60)
         head, _, frames = text.partition("#FRAMES")
