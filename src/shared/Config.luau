@@ -3229,8 +3229,21 @@ Config.Fail = {
 		Elasmosaurus = "Roll", Swordfish = "Roll", LeopardShark = "Roll", WhaleShark = "Roll",
 		-- rays
 		MantaRay = "Flip", ElectricRay = "Flip", GraveRay = "Flip", CinderRay = "Flip", Totality = "Flip",
-		-- the new fish (docs/design/new-fish-struggles.md)
-		HeartbeatRay = "Flip",
+		-- the second dive's 36 (docs/design/new-fish-struggles.md; Hugo OKed the table 2026-12-06). The four restyles
+		-- (WireShark, WireSerpent, GlitchMegalodon, GlitchMosasaur) have what their base fish gets
+		-- (tools/redzone/new_fish_rows.luau checks every row against the note). "Throw" is the plain throw, on purpose:
+		-- without the row a giant would Roll and a Predator Chomp
+		HeartbeatRay = "Flip", EclipseManta = "Flip", BufferingRay = "Flip",
+		GutLamprey = "Chomp", GulletChimaera = "Chomp", ShearjawEdestus = "Chomp", SolarThresher = "Chomp",
+		MoltenDunkleosteus = "Chomp", WireShark = "Chomp", GlitchMegalodon = "Chomp", GlitchMosasaur = "Chomp",
+		GreatSwallower = "Gulp", ErrorAngler = "Gulp",
+		NebulaOrthocone = "Wrap", MainspringNautilus = "Wrap",
+		ConstellationPlesiosaur = "Roll", MissingWhale = "Roll", FurnaceLeedsichthys = "Roll", SunMola = "Roll",
+		RuneWhale = "Roll", Ruinback = "Roll", Deepwhale = "Roll",
+		BrassHorseshoeCrab = "Shell", IngotCowfish = "Shell",
+		CometOarfish = "Coil", LoadingEel = "Coil", Maelstrom = "Coil", Veilwyrm = "Coil", WireSerpent = "Coil",
+		Hallucigenia = "Pin", MeteorCrab = "Pin",
+		StarMinnow = "Throw", PixelFish = "Throw", WindupMinnow = "Throw", GoldFlakeFish = "Throw", Tidemare = "Throw",
 		-- shells
 		Archelon = "Shell", GraveTurtle = "Shell", Ringbearer = "Shell",
 		-- serpents
@@ -4104,7 +4117,10 @@ Config.SecondDive = {
 -- (Studio only: Workspace's "SecondDiveOn" 1 switches it on for a test, nothing changed here; never in a live game)
 -- (pcall'd: the offline Lune checks load this file with a RunService and a workspace that have neither)
 local studioOn = pcall(function()
-	assert(game:GetService("RunService"):IsStudio() and workspace:GetAttribute("SecondDiveOn") == 1)
+	assert(
+		game:GetService("RunService"):IsStudio() and workspace:GetAttribute("SecondDiveOn") == 1,
+		"not switched on in Studio"
+	)
 end)
 if studioOn then
 	Config.SecondDive.On = 1

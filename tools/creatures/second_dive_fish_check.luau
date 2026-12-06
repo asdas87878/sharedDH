@@ -67,12 +67,12 @@ local function load(on: number)
 	}
 	local module = world.find("ReplicatedStorage.Shared.Config")
 	local source = module.Source
-	local before = "Config.SecondDive = {\n\tOn = 0,"
-	local at = string.find(source, before, 1, true)
-	assert(at, "Config.SecondDive's On line moved: update this check")
+	-- (it sets the switch itself, so it runs the same on a place built with it 0 or 1)
+	local at, stop = string.find(source, "Config.SecondDive = {\n\tOn = %d+,")
+	assert(at and stop, "Config.SecondDive's On line moved: update this check")
 	module.Source = string.sub(source, 1, at - 1)
 		.. `Config.SecondDive = \{\n\tOn = {on},`
-		.. string.sub(source, at + #before)
+		.. string.sub(source, stop + 1)
 	return world,
 		world.require(module),
 		world.require(world.find("StarterPlayer.StarterPlayerScripts.Client.UI.FishIcons"))

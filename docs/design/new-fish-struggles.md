@@ -80,7 +80,21 @@ style, as today's Megalodon and whales do. Its fail stays the one in the table.
   - No client errors during the ride. The DeathLooks controller (all off) loads clean.
   - On a red fish the red pulse barely shows: Heartbeat Ray is red already, so only its dark edges turn red
     (`heartbeat-ray-struggle-calm-vs-angry.png`: calm on the left, angry on the right).
-- **The other 35** are in the game now (task m2: Ids, OxygenBase, FishStats). Their red zone works:
+- **All 36 have their rows (2026-12-07, NULLROOM t2, Rei; Hugo OKed the table through the Boss):** each is in its
+  style's `MEMBERS` list in `Shared/RideStyles` and has its `Config.Fail.ByCreature` row, exactly as the table above.
+  - **The Maelstrom now Coils** (flung off, a held move, 1.9 s), not the plain throw f3 saw. Its uncoil while swimming
+    (`Config.Uncoil`) is a separate stub, untouched.
+  - **Five throw on purpose:** StarMinnow, PixelFish, WindupMinnow, GoldFlakeFish, Tidemare have `"Throw"` rows, the
+    plain throw (no held move). Without the row the giants among them would Roll.
+  - **The four restyles** get exactly what their base fish gets today (Chomp, Coil, Chomp, Chomp; Cruiser, Snake,
+    Cruiser, Cruiser): the check compares them to the base fish, not only to the table.
+  - **Checks:** `lune run tools/redzone/check.luau <place>` 642 of 642; `tools/redzone/new_fish_rows.luau <place>`
+    (new: each fish's style and fail against this table, the restyles against their base, the Maelstrom's fail held)
+    154 of 154. Struggles in the game: 27 Fade (giants, as below), the other 9 their style's (Maelstrom Coil, Tidemare
+    and RuneWhale Buck, MeteorCrab Dig, MainspringNautilus Pulse, StarMinnow Zigzag, WireShark Drag, WindupMinnow
+    Wobble, BufferingRay Flutter).
+  - **Not added:** `Fail.MouthAt` rows for the new eaters (only read with `Fail.MouthFromModel` 1, which is 0).
+- **Before t2:** the other 35 were in the game (task m2: Ids, OxygenBase, FishStats). Their red zone works:
   `tools/redzone/check.luau` on main (2026-12-06) passes every red-zone check for all 36, and fails only "is in a ride
   style by name" for the 35. Those 35 style lines and `Fail.ByCreature` rows (the table above) wait for Hugo's OK on
   the prototype. Until then each does what `AngryStyles.of` and `Config.failOf` give a fish with no rows (main,

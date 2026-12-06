@@ -134,7 +134,9 @@ local IndexService = world.require(world.find("ServerScriptService.Server.Servic
 print("Config: the roster and the rewards")
 
 local lands = Config.indexLands()
-ok("ten lands", lands == 10, lands)
+-- (ten, and fifteen with the second dive switched on: Config.SecondDive.On, its lands 11-15)
+local wantLands = if Config.SecondDive.On == 1 then 15 else 10
+ok(`{wantLands} lands`, lands == wantLands, lands)
 local total, inSets = 0, 0
 local shown = {}
 for land = 1, lands do
@@ -168,7 +170,8 @@ end
 -- the draft's own table (docs/design/progression.md, "The short of it", 1): each land's commonest fish needs
 local DRAFT = { 82, 588, 4250, 35e3, 225e3, 1.7e6, 12e6, 89e6, 645e6, 4.65e9 }
 local goals = {}
-for land = 1, lands do
+-- (the draft is the main dive's ten; with Config.SecondDive.On 1 lands 11-15 follow: progression-2's, not checked here)
+for land = 1, math.min(lands, #DRAFT) do
 	local goal = Config.indexGoal(land)
 	table.insert(goals, Config.shortNumber(goal))
 	ok(

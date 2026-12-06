@@ -693,7 +693,15 @@ def checks():
     ready = [e for e in got if e[1] == "ready"]
     expect("boot: the client is up", bool(ready), told(ready))
     rides = cmd("rides")
-    good = [n for n in sorted(rides) if rides[n]["level"] == 1 and "ridefish/Trainer1/" in str(rides[n]["mesh"]) and rides[n]["meshes"] >= 5
+    # the level 1 seahorse's body: its local mesh, or the one uploaded for it (tools/studio/uploaded_meshes.json,
+    # Trainer1; the place has had the uploaded one since v94, so the check failed on a right pen)
+    with open(os.path.join(ROOT, "tools", "studio", "uploaded_meshes.json"), encoding="utf-8") as f:
+        trainer1 = {f"rbxassetid://{v}" for v in json.load(f).get("Trainer1", {}).get("meshes", {}).values()}
+
+    def seahorse_mesh(mesh):
+        return "ridefish/Trainer1/" in str(mesh) or str(mesh) in trainer1
+
+    good = [n for n in sorted(rides) if rides[n]["level"] == 1 and seahorse_mesh(rides[n]["mesh"]) and rides[n]["meshes"] >= 5
             and not rides[n]["old"] and rides[n]["preview"] == 0]
     expect("boot: all 8 pens show the level 1 seahorse from its meshes, no old machine, no Edit preview", len(good) == 8 and len(rides) == 8,
            "" if len(good) == 8 else json.dumps({n: rides[n] for n in rides if n not in good}))
