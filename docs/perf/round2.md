@@ -405,3 +405,20 @@ once, the game published under it."* Hugo's PC can't upload at all today (no Ope
 `CreateAssetAsync` "not available yet"), so the skinned uploads, 83 to 332 of them, would go through the Windows PC's
 account. **Decide the owner before the first upload** (the account that publishes, or a group both are in), because
 uploads can't be moved to another owner afterwards, and 249+ is a lot to redo.
+
+### Not done yet: the stills and the frozen A/B
+
+Studio's window stopped redrawing before any picture could be taken (every capture the same old frame, for hours),
+and only a Studio restart has fixed that before. So there are **no pictures yet** in `~/Pictures/Ride a Fish/perf/round2/`,
+and "nothing visible changes" is so far only the triangle-by-triangle proof above, not a picture. After a restart, all
+of it is one sitting (about 60 min):
+
+    python3 tools/perf/round2/skin_meshes.py            # only if Studio updated itself (the content folder is per version)
+    python3 tools/perf/bench.py install && python3 tools/perf/round2/skin_bench.py install
+    python3 tools/perf/bench.py play && python3 tools/perf/bench.py cmd '{"kind":"build"}'
+    python3 tools/perf/round2/skin_bench.py stills      # lobby / tanks / side, frozen, every joint and bone at one key:
+                                                         # rigid, skinned, rigid again (the noise floor), diffs beside them
+    python3 tools/perf/round2/skin_bench.py solo        # Megalodon, EmberSerpent (Rainbow), Kraken (Gold), BlueWhale:
+                                                         # close side and front stills at three keys, both ways, diffs
+    python3 tools/perf/round2/skin_bench.py stops       # the numbers again with the window drawing (fps, GPU)
+    python3 tools/perf/bench.py stop && python3 tools/perf/round2/skin_bench.py remove && python3 tools/perf/bench.py remove
