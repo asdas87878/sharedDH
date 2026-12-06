@@ -4102,7 +4102,11 @@ Config.SecondDive = {
 	Roster = 10,
 }
 -- (Studio only: Workspace's "SecondDiveOn" 1 switches it on for a test, nothing changed here; never in a live game)
-if game:GetService("RunService"):IsStudio() and workspace:GetAttribute("SecondDiveOn") == 1 then
+-- (pcall'd: the offline Lune checks load this file with a RunService and a workspace that have neither)
+local studioOn = pcall(function()
+	assert(game:GetService("RunService"):IsStudio() and workspace:GetAttribute("SecondDiveOn") == 1)
+end)
+if studioOn then
 	Config.SecondDive.On = 1
 end
 if Config.SecondDive.On == 1 then
