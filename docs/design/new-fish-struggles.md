@@ -83,4 +83,24 @@ style, as today's Megalodon and whales do. Its fail stays the one in the table.
 - **The other 35** are in the game now (task m2: Ids, OxygenBase, FishStats). Their red zone works:
   `tools/redzone/check.luau` on main (2026-12-06) passes every red-zone check for all 36, and fails only "is in a ride
   style by name" for the 35. Those 35 style lines and `Fail.ByCreature` rows (the table above) wait for Hugo's OK on
-  the prototype. Until then they swim as Cruisers (a shark's Drag struggle) with `failOf`'s fallback fail.
+  the prototype. Until then they struggle as Cruisers (a shark's Drag), or as giants (Fade) if 68 studs or longer,
+  with `failOf`'s fallback fail.
+
+## For Hugo: 27 of the 36 are giants in the game
+By today's rule (`Config.Angry.GiantLength` 68 studs, set for lands 1-10) **27 of the 36 struggle as giants, "Fade"**,
+whatever the table gives them. Only 9 would show their style's struggle. Lengths come from main's Config, 2026-12-06:
+- **Their own style (9):** Maelstrom 46.6, Tidemare 49.2, MeteorCrab 51.6, RuneWhale 53.4, MainspringNautilus 59.2,
+  StarMinnow 63.5, WireShark 63.9, WindupMinnow 64.0, BufferingRay 66.0.
+- **Fade (27):** BrassHorseshoeCrab 69, Hallucigenia 69, SunMola 70.5, EclipseManta 72.5, GoldFlakeFish 73.5,
+  HeartbeatRay 73.5, IngotCowfish 80.5, GlitchMegalodon 83.9, GlitchMosasaur 86, PixelFish 86, ErrorAngler 88.5,
+  WireSerpent 89.1, ShearjawEdestus 90, GulletChimaera 91, GutLamprey 91.3, Ruinback 96.9, Veilwyrm 102.4,
+  ConstellationPlesiosaur 104, LoadingEel 104.5, NebulaOrthocone 105.3, GreatSwallower 107, MoltenDunkleosteus 107,
+  FurnaceLeedsichthys 108.8, SolarThresher 111, MissingWhale 111.3, Deepwhale 112.1, CometOarfish 113.2.
+
+Small Rare fish (GoldFlakeFish, PixelFish, GutLamprey) count as giants too, because the second dive's fish are bigger
+all round. The fail is never affected: each keeps the one in the table. The choices:
+- **(a) Keep the rule.** 27 Fade, as today's whales and Megalodon do. Nothing to do.
+- **(b) The style wins for the new fish.** The 36 skip the giant check, so each shows its table struggle. This is one
+  check in `AngryStyles.of`.
+- **(c) A higher giant line for lands 11-15** (for example 100 studs). The 11 over 100 (the whales, the oarfish, the
+  big sharks ...) Fade, and the rest show their style. This is one number in Config.
