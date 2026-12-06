@@ -1,8 +1,8 @@
 # Death looks: three to pick from (2026-12-06, NULLROOM f2)
 
-**Set aside (Hugo, 2026-12-06, through the Boss):** what he meant was each new fish's own struggle and fail
-([new-fish-struggles](new-fish-struggles.md)). These rider looks stay in the code, all switched off, in case they are
-wanted later.
+**Set aside (Hugo, 2026-12-06, through the Boss):** "original": the rider's death stays as it is. What he meant was
+each new fish's struggle and fail ([new-fish-struggles](new-fish-struggles.md)). These looks stay in the code, all
+switched off and never filmed, in case they are wanted later.
 
 Three trial looks for losing a run. Each has its own switch in `Config.DeathLooks` (`Drown`, `Miss`, `Eaten`), and every
 switch is **0 in the file**, so the game is exactly as it was until Hugo picks. Set a switch to 1 to turn its look on.

@@ -1,74 +1,69 @@
-# The new fish: their own struggle and their own fail (DRAFT, 2026-12-06, NULLROOM f2)
+# The new fish: their struggle and their fail (2026-12-06, NULLROOM f2)
 
-Hugo (2026-12-06, through the Boss): every new fish (the partner's 36 Trial fish, [new-fish-log](new-fish-log.md))
-gets its own red-zone animation and its own dying / losing-a-run animation, the same way today's fish do. Start with
-**one fish as a prototype** and show it before doing all 36. **Nothing below is built yet.** It is the plan to check
-against the prototype. (The three rider looks in [death-looks](death-looks.md) are set aside, all switches 0.)
+Hugo (2026-12-06, through the Boss): each of the partner's 36 new fish ([new-fish-log](new-fish-log.md)) gets
+**one of today's struggles and one of today's fail animations**, whichever fits it best, assigned **the way today's
+fish get theirs**. There are no new motions. The four restyles keep their base fish's. The rider's own death stays
+as it is (the trial looks in [death-looks](death-looks.md) stay off). **Prototype: Heartbeat Ray**, shown to Hugo
+before the other 35.
 
-## How today's fish get theirs
-- **The red zone (the struggle):** `Shared/RideStyles` puts each fish in one of nine body styles. `Shared/AngryStyles`
-  gives each style a slow-down shape (Drag, Wave, Zigzag, Stutter, Surge, Pulse, Fade) and a stand-in sine on its
-  nose, turn and roll. The server writes it on the fish as `AngryStyle`, which is the name the partner's real
-  animations key off. Any fish 68 studs or longer (`Angry.GiantLength`) gets the giant "Fade", whatever its body.
-  The red pulse (`AngryController`) is the same Highlight on every fish.
-- **The fail (at 0 Oxygen):** `Config.failOf` picks an outcome: by creature (`Fail.ByCreature`), by archetype, giant ->
-  Roll, or by style. There are nine outcome motions in `FailController` (Throw, Chomp, Gulp, Wrap, Roll, Flip, Shell,
-  Coil, Pin), each with its words, colour, placeholder sound and a `Hook` name for the partner's animations. An eater
-  needs `MouthAt` / `EatMin` rows.
+## How a fish gets them (today's way, nothing new)
+- **Its struggle in the red zone:** its place in a body-style list in `Shared/RideStyles` (`MEMBERS`). The style's
+  angry row in `Shared/AngryStyles` is its struggle. Any fish 68 studs or longer in the game (`Angry.GiantLength`)
+  struggles as a giant, "Fade" (slow and heavy), whatever its style. It is the same for today's big fish.
+- **Its fail at 0 Oxygen:** a `Config.Fail.ByCreature` row naming one of the nine outcomes. A Common or Uncommon fish
+  only ever throws you off (`Fail.LowTiers`). An eater (Chomp or Gulp) also wants a `Fail.MouthAt` row once its model
+  is in.
+- **The red zone itself** (going red, the pulse, red fish in a row) needs only its `OxygenBase` row.
+  `lune run tools/redzone/check.luau <place>` fails any of the 36 that lacks a row, a style or an outcome.
 
-## What "its own" adds (to confirm on the prototype)
-1. **Its own struggle row:** a row in `AngryStyles` for that creature, its own `Name` (= its `AngryStyle` hook) and
-   numbers. It is looked up **before** the giant rule, since most of these fish are giants and would otherwise all get
-   the same Fade. Each row keeps a cycle average between 0.70 and 0.78 of the fish's speed (as today) and stays in
-   step with the Oxygen ticks (`thrashEvery`, `snapGap`).
-2. **Its own fail:** one of today's nine motions, with the fish's own words, colour, sound and `Hook`
-   (`Fail<Id>`), so the partner can drop in a real animation per fish later. A brand-new motion per fish (a new
-   outcome the server times, with its own beats and shots in `FailController`) is much bigger. It is built only if
-   Hugo asks for it after the prototype.
+## The 36
+Struggle: Zigzag (Darter), Drag (Cruiser), Coil (Snake), Buck (Galloper), Flutter (Glider), Balk (Paddler), Pulse
+(Jetter), Wobble (Bobber), Dig (Crawler). Fail: Throw (thrown off), Chomp (eaten), Gulp (swallowed), Wrap (dragged
+down), Roll (rolled off), Flip (flipped off), Shell (shaken off), Coil (flung off), Pin (pinned). The "like" column is
+today's fish it copies.
 
-## The 36 (first guesses; the area is the partner's, the body from the log)
-| Fish | Area | Its struggle (shape: idea) | Its fail (motion: words) |
-|---|---|---|---|
-| HeartbeatRay **(prototype)** | Inside the Beast | Stutter: two quick brakes a beat, lub-dub, the wings clench | Flip: "FLATLINED!" |
-| GutLamprey | Inside the Beast | Wave: writhes, coiling | Chomp (sucker mouth): "LATCHED ON!" |
-| Hallucigenia | Inside the Beast | Stutter: legs scrabble, judder | Pin: "SPIKED!" |
-| GulletChimaera | Inside the Beast | Zigzag: whips its long tail side to side | Coil: "HOOKED OFF!" |
-| GreatSwallower | Inside the Beast | Fade: gorged and heavy | Gulp: "SWALLOWED WHOLE!" |
-| StarMinnow | Starfall Trench | Zigzag: twinkles, darting | Throw: "STARSTRUCK!" |
-| MeteorCrab | Starfall Trench | Stutter: a grinding scuttle | Pin: "CRATERED!" |
-| NebulaOrthocone | Starfall Trench | Pulse: a jet and a coast | Wrap: "PULLED INTO THE NEBULA!" |
-| CometOarfish | Starfall Trench | Wave: a long ribbon swell | Coil: "TAIL-WHIPPED!" |
-| EclipseManta | Starfall Trench | Wave: a slow wing shiver, darkening | Flip: "ECLIPSED!" |
-| ConstellationPlesiosaur | Starfall Trench | Surge: lunges and stalls on its neck | Chomp: "STARGAZED!" |
-| PixelFish | Glitch Sea | Stutter: freezes, frame-skips | Throw: "LAGGED OUT!" |
-| BufferingRay | Glitch Sea | Stutter: stops dead, then catches up | Flip: "BUFFERING..." |
-| MissingWhale | Glitch Sea | Fade: slows to a crawl, loading | Roll: "MISSING TEXTURE!" |
-| LoadingEel | Glitch Sea | Surge: loads in bursts | Coil: "LOAD FAILED!" |
-| ErrorAngler | Glitch Sea | Pulse: the warning sign flashes | Gulp: "FATAL ERROR!" |
-| GlitchMegalodon (restyle) | Glitch Sea | Stutter: glitch-jitter, or the Megalodon's | Chomp: "CORRUPTED!" |
-| GlitchMosasaur (restyle) | Glitch Sea | Stutter: glitch-jitter, or the Mosasaurus's | Chomp: "CORRUPTED!" |
-| WindupMinnow | Clockwork Deep | Fade: winds down, tick by tick | Throw: "WOUND DOWN!" |
-| BrassHorseshoeCrab | Clockwork Deep | Stutter: a ratchet | Shell: "CLANKED OFF!" |
-| ShearjawEdestus | Clockwork Deep | Drag: the shear jaw grinds | Chomp: "SHEARED!" |
-| FurnaceLeedsichthys | Clockwork Deep | Fade: the boiler stalls | Roll: "BLOWN OFF!" |
-| MainspringNautilus | Clockwork Deep | Pulse: the spring lets go | Wrap: "SPRUNG!" |
-| GoldFlakeFish | The Golden Core | Zigzag: flakes flying | Throw: "FLAKED OFF!" |
-| IngotCowfish | The Golden Core | Wave: wobbles like a top, heavy | Shell: "BOXED OUT!" |
-| SolarThresher | The Golden Core | Zigzag: the blade tail lashes | Coil: "THRESHED!" |
-| SunMola | The Golden Core | Fade: a slow, heavy roll | Roll: "SUNBURNT!" |
-| MoltenDunkleosteus | The Golden Core | Drag: the armour grinds | Chomp: "MELTED!" |
-| WireShark (restyle) | (later zones) | Drag: the HellfinShark's, or its own | Chomp: "DISCONNECTED!" |
-| WireSerpent (restyle) | (later zones) | Wave: the EmberSerpent's, or its own | Coil: "WIRED SHUT!" |
-| Maelstrom | (user's idea) | Wave: spins up as it uncoils | Coil: "SWEPT AWAY!" |
-| RuneWhale | (user's idea) | Fade: the runes dim | Roll: "RUNE-BOUND!" |
-| Tidemare | (user's idea) | Surge: rears and gallops | Throw: "BUCKED OFF!" |
-| Ruinback | (user's idea) | Fade: a drowned city's weight | Roll: "BURIED!" |
-| Veilwyrm | (user's idea) | Wave: glass rings ripple | Coil: "SHATTERED!" |
-| Deepwhale | (user's idea) | Fade: the deep pulls it down | Roll: "SWALLOWED BY THE DEEP!" |
+| Fish | Area | Style -> struggle | Fail | Like | Why |
+|---|---|---|---|---|---|
+| **HeartbeatRay** (prototype) | Inside the Beast | Glider -> Flutter | Flip | MantaRay | a ray: wing shiver, flips you off |
+| GutLamprey | Inside the Beast | Snake -> Coil | Chomp | MorayEel | an eel body, latches on with its sucker |
+| Hallucigenia | Inside the Beast | Crawler -> Dig | Pin | SeaScorpion | legs and spines, a crawler |
+| GulletChimaera | Inside the Beast | Cruiser -> Drag | Chomp | GoblinShark | a ghost shark |
+| GreatSwallower | Inside the Beast | Bobber -> Wobble | Gulp | Anglerfish | a swollen stomach, swallows whole |
+| StarMinnow | Starfall Trench | Darter -> Zigzag | Throw | Garibaldi | a small minnow |
+| MeteorCrab | Starfall Trench | Crawler -> Dig | Pin | GiantIsopod | a crab |
+| NebulaOrthocone | Starfall Trench | Jetter -> Pulse | Wrap | GiantSquid | a squid in a shell, arms |
+| CometOarfish | Starfall Trench | Snake -> Coil | Coil | PearlSerpent | a ribbon fish |
+| EclipseManta | Starfall Trench | Glider -> Flutter | Flip | MantaRay | a manta |
+| ConstellationPlesiosaur | Starfall Trench | Paddler -> Balk | Roll | Elasmosaurus | long neck, four paddles |
+| PixelFish | Glitch Sea | Darter -> Zigzag | Throw | YellowTang | a small fish |
+| BufferingRay | Glitch Sea | Glider -> Flutter | Flip | ElectricRay | a ray |
+| MissingWhale | Glitch Sea | Galloper -> Buck | Roll | BlueWhale | a whale |
+| LoadingEel | Glitch Sea | Snake -> Coil | Coil | WraithEel | an eel |
+| ErrorAngler | Glitch Sea | Bobber -> Wobble | Gulp | SkullAngler | an angler with a lure |
+| WindupMinnow | Clockwork Deep | Bobber -> Wobble | Throw | Pufferfish | a wind-up toy, wobbles |
+| BrassHorseshoeCrab | Clockwork Deep | Crawler -> Dig | Shell | Archelon (fail) | a crawler under a shell |
+| ShearjawEdestus | Clockwork Deep | Cruiser -> Drag | Chomp | Helicoprion | a shark with a shear jaw |
+| FurnaceLeedsichthys | Clockwork Deep | Cruiser -> Drag | Roll | WhaleShark | a huge filter feeder |
+| MainspringNautilus | Clockwork Deep | Jetter -> Pulse | Wrap | Octopus | a nautilus with arms |
+| GoldFlakeFish | The Golden Core | Darter -> Zigzag | Throw | Clownfish | a small fish |
+| IngotCowfish | The Golden Core | Bobber -> Wobble | Shell | Pufferfish, Ringbearer | a boxy, armoured body |
+| SolarThresher | The Golden Core | Cruiser -> Drag | Chomp | Otodus | a shark |
+| SunMola | The Golden Core | Bobber -> Wobble | Roll | AbyssalWatcher | a round giant that rolls |
+| MoltenDunkleosteus | The Golden Core | Cruiser -> Drag | Chomp | Dunkleosteus | its base fish |
+| Maelstrom | (the user's idea) | Snake -> Coil | Coil | StormSerpent | a serpent |
+| RuneWhale | (the user's idea) | Galloper -> Buck | Roll | VoidWhale | a whale |
+| Tidemare | (the user's idea) | Galloper -> Buck | Throw | SeaLion | a sea horse of myth that rears |
+| Ruinback | (the user's idea) | Galloper -> Buck | Roll | GalleonWhale | a whale's body carrying a city |
+| Veilwyrm | (the user's idea) | Snake -> Coil | Coil | LanternLeviathan | a wyrm |
+| Deepwhale | (the user's idea) | Galloper -> Buck | Roll | PhantomWhale | a whale |
+| WireShark (restyle) | (later zones) | Cruiser -> Drag | Chomp | **HellfinShark** | keeps its base fish's |
+| WireSerpent (restyle) | (later zones) | Snake -> Coil | Coil | **EmberSerpent** | keeps its base fish's |
+| GlitchMegalodon (restyle) | (later zones) | Cruiser -> Drag | Chomp | **Megalodon** | keeps its base fish's |
+| GlitchMosasaur (restyle) | (later zones) | Cruiser -> Drag | Chomp | **Mosasaurus** | keeps its base fish's |
 
-## Open, for Hugo
-- Should the four restyles keep the struggle and fail of the fish they restyle, or get their own?
-- Is a flavour on today's motions enough for "its own fail" (words, colour, sound, hook)? Or does each fish need a
-  brand-new motion?
-- Blocked: none of the 36 is in the game yet (no `FISH`, `FishStats` or `OxygenBase` row, and no export into
-  FishModels), so even the prototype can't be ridden. The Boss has been asked who puts the prototype fish in.
+Most of these fish are big. Any that ends up 68 studs or longer in the game struggles as a giant ("Fade") whatever its
+style, as today's Megalodon and whales do. Its fail stays the one in the table.
+
+## Built
+- Nothing for the 36 yet: none of them is in the game. The rows go in when each fish has its game Id (task m2 puts
+  Heartbeat Ray in first). Each fish is one line in a `RideStyles` list and one `Fail.ByCreature` row.
