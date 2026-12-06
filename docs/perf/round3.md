@@ -226,11 +226,16 @@ the runner and were run again; the pairing of a round's today and version window
   not a frame-rate one.
 - A2 and A3 can be stacked (each tank shows the smaller of the two), and A1 with either.
 
-### Stills
+### Stills: pending a Studio restart
 
-Same cameras as `bench.py shots`' `lobby` (3000, 170, 90) -> (3000, 0, -120) and `tanks` (3000, 75, -95) -> (3000, 8,
--192), the ring and hero hidden. The A versions are shot with the tank clock held and the particles paused (the same
-moment as today), the B versions live with today live beside them. See the sheet below.
+Not taken yet. Studio's window stopped redrawing during this round, so every capture returns the same old frame (a test
+shot at 17:51 matched one from an hour before; Noa, Nyx and Pip hit it too). Only a Studio restart has fixed it before,
+and restarting is Hugo's call. The options sheet `~/Pictures/Ride a Fish/perf/round3-options.png` carries the numbers
+and says the stills are pending. When Studio redraws, the stills are one scripted pass: the bench's `hold` with each
+version's `cfg:` at `bench.py shots`' `lobby` (3000, 170, 90) -> (3000, 0, -120) and `tanks` (3000, 75, -95) ->
+(3000, 8, -192) cameras, ring and hero hidden. The A versions are taken frozen (tank clock held, particles paused, the
+same moment as today). The B versions are taken live, with a live "today" beside them, because a paused emitter would
+keep its old sparkles.
 
 ### Not done or not known
 
