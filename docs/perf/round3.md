@@ -154,6 +154,27 @@ one pass. Streaming was run twice, at the start and at the end. Results are in `
 A full map reload (`load_greybox.py`) rebuilds the dock as a Folder and the lane loose: run `apply` again after one.
 `full_check` doesn't see `StreamingEnabled` or the Persistent models: read them with `MODE='"status"'`.
 
+### Publishing it (task pub): NOT done, waiting for Hugo
+
+Status 2026-12-06 (Suzu): **nothing published, Studio not touched.** Live is still **v114** (main `1de7d84d`, streaming
+off). Publishing to the live game needs Hugo's own yes; the mission's auto-approve doesn't cover a public publish. It
+also waits for his s2 picks (or his word that there are none).
+
+When he says go, in this order (the same way v94 and v114 went out, see Handoff):
+1. **Before:** the busy-lobby phone check, streaming on vs off (see "Memory and CPU"). Integrate only the s2 switches
+   Hugo picked, with his numbers, on main.
+2. **Pre-checks** on the cloud place open in Studio (`task:EditPlace+placeId:94178868733665`), never the local rbxl
+   or a Rojo rebuild:
+   - `stream_map.luau MODE='"apply"'`, then sync `src/` from a clean worktree of the main commit to publish.
+   - `full_check.py place`: every script the same bytes as that commit, no extra script (v114 had 257; s1 adds
+     `StreamService`).
+   - `tools/perf/readback.luau`: 4,680 hosted meshes, StreamingEnabled, StreamService and a Model dock all true; then `stream_map.luau MODE='"status"'`.
+   - A fresh client at the dock: the lane visible down to the haze (the `bench.py streamshots` lobby still).
+3. **Publish** with File > Publish (not Publish As). Write down the version, the UTC time from Studio's log, and
+   **rollback = v114** in Handoff.
+4. **Live smoke:** join a server started after the publish, check the dock, HUD and lane view, and that the client log
+   has 0 `Script '` errors. Do it again with a phone-size client.
+
 ## Limits
 
 - Everything was measured in a Studio playtest: one process, one player, a desktop. There was no live server and no
