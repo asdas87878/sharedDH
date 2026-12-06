@@ -568,25 +568,47 @@ end
 -- Where the ring hangs: the fish's Root, or with its lap folded into its root joint (TankRootStill) an attachment on
 -- that joint's part, set each frame to where the Root would be (Lib.TankLap.placeOf), so it rides with the fish as
 -- drawn
+-- (it lives inside the fish's model, so it goes when the model does: the server builds a tank again on a plot upgrade,
+-- a fish put in or taken out, a ride out. A destroyed instance's Parent is locked, so a gone one is never used again:
+-- Destroying drops it, and one that can't be moved to the fish now looked at is replaced)
 local markAt: Attachment? = nil
+local function dropMark()
+	local at = markAt
+	markAt = nil
+	if at then
+		at:Destroy()
+	end
+end
 local function markAnchor(model: Model?): Instance?
 	local f = if model then folds[model] else nil
-	if not model or not f or not f.on or not f.motor.Part1 then
-		if markAt then
-			markAt.Parent = nil
-		end
+	local part: BasePart? = if f and f.on then f.motor.Part1 else nil
+	if not model or not f or not part then
+		dropMark()
 		return if model then model.PrimaryPart else nil
 	end
-	local at: Attachment = markAt or Instance.new("Attachment")
-	at.Name = "TankRideMarkAt"
-	markAt = at
+	local at = markAt
+	if at and at.Parent ~= part and not pcall(function()
+		(at :: Attachment).Parent = part
+	end) then
+		at = nil
+	end
+	if not at then
+		local fresh = Instance.new("Attachment")
+		fresh.Name = "TankRideMarkAt"
+		fresh.Destroying:Connect(function()
+			if markAt == fresh then
+				markAt = nil
+			end
+		end)
+		fresh.Parent = part
+		markAt = fresh
+		at = fresh
+	end
 	local motor = f.motor
 	-- (the joint's part is Root * C0 * offset * key * C1⁻¹, so the Root's would-be place in that part is C1 * key⁻¹ * C0⁻¹)
-	at.CFrame = motor.C1 * f.key:Inverse() * motor.C0:Inverse()
-	if at.Parent ~= motor.Part1 then
-		at.Parent = motor.Part1
-	end
-	return at
+	local placed = at :: Attachment
+	placed.CFrame = motor.C1 * f.key:Inverse() * motor.C0:Inverse()
+	return placed
 end
 
 local function markOn(model: Model?, fraction: number)

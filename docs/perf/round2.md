@@ -6,7 +6,7 @@ are, and builds the one invisible lever round 1 left: **roots still, lap folded 
 (`Config.Perf.TankRootStill`).
 
 **Result:** with the tanks in view on the heavy bench, CPU is about 5 ms a frame lighter (-10 %). The engine's physics
-step goes 10 → 6 ms, and fps 50 → 59. A frozen pixel A/B, with every Root 4 studs from its fish on average, shows nothing visible. The tank ride check passes 53/53.
+step goes 10 → 6 ms, and fps 50 → 59. A frozen pixel A/B, with every Root 4 studs from its fish on average, shows nothing visible. The tank ride check passes 63/63.
 `TankRootStill` is 1 in the file. A tank fish is still ~28 parts (16 jointed, 11 welded glow twins), and the only
 lever left on that is a skinned mesh (art work, section 1).
 
@@ -93,8 +93,8 @@ game, so the bench is the worst case. Parts a fish by rarity, over the whole ros
 | Mythic | 10 | 25.1 (14-51) |
 | Secret | 10 | 29.6 (15-55) |
 
-(Census scripts: `census_kinds.luau` and `census_welds.luau`, run once through studio-runner in Edit, and the live
-count in the scratch bench driver; numbers in this section.)
+(To run it again: `tools/perf/round2/census_kinds.luau` and `census_welds.luau`, each a studio-runner job in Edit, and
+the live count with `tools/perf/round2/bench_round2.py census` in a playtest with the bench built. Its head says how.)
 
 ## 2. Roots still, the lap folded into the root joint (`Config.Perf.TankRootStill`)
 
@@ -137,7 +137,7 @@ takes it):
   reads the tank model's Root on the way. With `Direct` 0 the tag goes first (fold off), and then `TankMounted`.
 - The server never moves tank fish and reads only the lap's attributes, so nothing on the server changes.
 
-## 3. The tank ride check (`tools/studio/b4_tank_ride_check.py run`): 53/53
+## 3. The tank ride check (`tools/studio/b4_tank_ride_check.py run`): 63/63
 
 Updated for what ships, `TankRide.Direct` 1 (a full hold takes the fish out of the tank and it is ridden on land). It
 runs every in-tank check twice, with `TankRootStill` 0 and 1 (set on the client, verb `perf|n`), and aims at the
@@ -150,6 +150,11 @@ fish **as drawn** (its first segment, back through the root joint), never at its
 - **Swim:** every fish's joints turn.
 - **Looks:** the sky picks nothing. Each fish looked at is picked (or a fish nearer the camera, in front of it: the aim
   takes the first box its ray meets), and the ring sits on it (the ring's adornee within 0.5 studs of `placeOf`).
+- **The tank built again while the ring shows** (server verb `reshow`, `AquariumService.reshow`, as a plot upgrade,
+  a fish put in or taken out, or a ride out does): no error from the controller, and a look picks a new fish with the
+  ring on it.
+- **The looked-at fish's model destroyed on this machine alone** (client verb `dropfish`, as a model streamed out
+  is): no error, and the next fish looked at has the ring on it.
 - **Hold E for 0.25 s and let go:** not on, tank and hands unchanged.
 - **Another tank's fish:** never picked; asked for outright, refused `NotYours`.
 - **90 studs away:** nothing picked.
@@ -158,7 +163,7 @@ fish **as drawn** (its first segment, back through the root joint), never at its
 - **After the take-out** (the tank built again): places with 1 again. Then **switched back to 0** at run time: places
   with 0 (every fold taken off, Roots moving).
 
-Result, a fresh playtest, the cloud place with this round's scripts pushed: **53/53 PASS**
+Result, a fresh playtest, the cloud place with this round's scripts pushed: **53/53 PASS** before the review; 63/63 with the two steps below
 (`work/b4/check.log`). The placing gaps with 1: lap 0.00 studs for every fish; drawn against `placeOf` 0.00 to 0.10
 studs for fish up to 30 studs long, 0.5 for the 94-stud Dunkleosteus and 2.0 for the 200-stud Mosasaurus (its first
 segment's own swing). The ring's gap is 0.00 to 0.05 studs.
@@ -173,6 +178,20 @@ Two of the check's old bars were out of date (they fail the same way with 0 and 
 - **"Every Root moving"** (new this round) wanted 0.3 studs a second. The 200-stud Mosasaurus laps slower than that on purpose
   (`TankLap.of`: a fish longer than its lap is wide comes round slower), at 0.12. The bar is now 0.05.
 
+**The ring across a rebuild (review, round 1).** With a fold on, the ring hangs on an attachment inside the fish's
+model, and one attachment was reused from fish to fish. A destroyed instance's Parent is locked, so once that model was
+destroyed, every later frame failed to move the attachment and the ring never came back. Now `dropMark` destroys the
+attachment whenever the ring isn't on a fold, `Destroying` forgets it, and one that can't be moved is replaced by a
+fresh one. Measured with the two new steps:
+
+| Controller | Tank built again by the server | Fish destroyed on this machine (RootStill 1) |
+|---|---|---|
+| before the fix (`3ca1982f`) | passes: the client's copy of the attachment is not locked, it moves to the new fish | **fails: the ring is gone** (`mark=false`) |
+| fixed | passes | passes, ring on the next fish (gap 0.00) |
+
+So in today's engine a server rebuild doesn't break it, but a model removed on the client does, and streaming
+(round 3) does exactly that. Run: **63/63 PASS** with the fix.
+
 And one flake: two fish crossing, the nearer one picked over the one looked at. That is the aim's rule, now allowed when
 the picked fish is the nearer (`nearer=true`). Also, the check's `target` reply could carry an `[Analytics]` console
 line, which broke its JSON. It now takes the list alone.
@@ -180,8 +199,9 @@ line, which broke its JSON. It now takes the list alone.
 ## 4. The bench: RootStill 0 against 1
 
 Same session, the heavy lobby (`tools/perf/bench.py`'s build: 136 tank fish, the ring and the hero), Studio on Hugo's
-PC. `TankRootStill` was switched at run time on the client (the bench's `cfg:` switches). The driver reuses
-`bench.py`'s `cmd`, `save` and `shot`, and its JSON is in `tools/perf/results/round2/`.
+PC. `TankRootStill` was switched at run time on the client (the bench's `cfg:` switches). The driver,
+`tools/perf/round2/bench_round2.py` (its head says how to run each part), reuses `bench.py`'s `cmd`, `save` and `shot`.
+Its JSON is in `tools/perf/results/round2/`.
 
 **The stops** (`stops-still{0,1}-{1,2}.json`). Two passes of all five stops with each setting, in alternating order
 (1 then 0, then 0 then 1), 20 s windows. Means of the two passes:
@@ -240,7 +260,7 @@ on its lap, so the fold had nothing to carry and that test showed nothing either
 ### What this decides
 
 - **`Config.Perf.TankRootStill` is 1 in the file.** -10 % CPU and 50 → 59 fps wherever tanks are in view on the heavy
-  bench, nothing visible, every reader checked (53/53). 0 is round 1 exactly, if it is ever needed.
+  bench, nothing visible, every reader checked (63/63). 0 is round 1 exactly, if it is ever needed.
 - Round 1 measured "roots still" as worth about 5 ms (`benchmark-after.md`, the split: roots ~5 ms, joints ~6-7). It
   came in at 4-6 ms, so the Roots were most of it. The fish's parts still all move round the lap through the joint, so
   the joints' share (~6-7 ms) is still there. Less of it needs fewer parts a fish: the skinned mesh of section 1, an

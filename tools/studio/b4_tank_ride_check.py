@@ -149,6 +149,11 @@ RS:GetAttributeChangedSignal("B4Cmd"):Connect(function()
 			copy.Parent = folder
 			folder.Parent = other
 			return "decoy in " .. other.Name
+		elseif verb == "reshow" then
+			-- the tank built again (as a plot upgrade, a fish put in or taken out, a ride out does): every shown fish
+			-- destroyed and made anew
+			AquariumService.reshow(player)
+			return "reshown"
 		elseif verb == "direct" then
 			return "Direct=" .. tostring(Config.TankRide.Direct)
 		elseif verb == "dial" then
@@ -235,6 +240,21 @@ local Net = require(RS:WaitForChild("Shared"):WaitForChild("Net"))
 local Config = require(RS.Shared:WaitForChild("Config"))
 local TankLap = require(Client:WaitForChild("Lib"):WaitForChild("TankLap"))
 local report = RS:WaitForChild("ZZB4Report", 60)
+-- errors the tank ride controller logs on this client (verb "errs"; "errs|reset" counts from now)
+local errs, lastErr = 0, ""
+game:GetService("LogService").MessageOut:Connect(function(message, kind)
+	if
+		kind == Enum.MessageType.MessageError
+		and (
+			string.find(message, "TankRideController", 1, true)
+			or string.find(message, "TankRideMark", 1, true)
+			or string.find(message, "is locked", 1, true)
+		)
+	then
+		errs += 1
+		lastErr = message
+	end
+end)
 -- Where a tank fish is DRAWN, read off its visible body only: its first segment (the one joint off the Root) put back
 -- through that joint at rest. Never its Root: with Config.Perf.TankRootStill the Root stays still and the joint carries
 -- the fish (so a look at the Root would aim at nothing). Off by the swim's own small turn of that joint at most
@@ -296,7 +316,7 @@ local target, push, held, lookYaw, lookPitch = nil, nil, false, nil, nil
 -- the controller, which looks first in a frame, dropped the hold)
 local function lookNow()
 	local camera = workspace.CurrentCamera
-	if typeof(target) == "Instance" and target.PrimaryPart then
+	if typeof(target) == "Instance" and target.Parent and target.PrimaryPart then
 		local v = camera:WorldToViewportPoint(drawnRoot(target).Position)
 		return Vector2.new(v.X, v.Y)
 	elseif typeof(target) == "Vector2" then
@@ -444,6 +464,21 @@ workspace:GetAttributeChangedSignal("B4Do"):Connect(function()
 				count, now, math.abs(now - (before[m] or 0)), rates[m] or -1))
 		end
 		said = table.concat(out, " ; ")
+	elseif verb == "dropfish" then
+		-- the looked-at fish's model destroyed on this machine alone (as a model streamed out is): with
+		-- TankRootStill the ring's attachment goes with it
+		if typeof(target) == "Instance" then
+			local name = target:GetAttribute("FishType")
+			target:Destroy()
+			said = "destroyed here: " .. tostring(name)
+		else
+			said = "no fish looked at"
+		end
+	elseif verb == "errs" then
+		said = string.format("errs=%d last=%s", errs, lastErr)
+		if a == "reset" then
+			errs, lastErr = 0, ""
+		end
 	elseif verb == "perf" then
 		-- Config.Perf.TankRootStill on this client (the server never reads it)
 		Config.Perf.TankRootStill = tonumber(a) or 0
@@ -1002,6 +1037,36 @@ def check():
             say(f"swim ({label}):", swim)
             expect(f"{label}: every fish's joints turn", swim.count("moved=0.000") == 0 and "joints=" in swim, swim)
             looks(label, len(rows))
+            # the tank built again while the ring shows on a fish (the ring hangs inside the fish's model with 1): no
+            # error from the controller after, and the ring on the new fish when it is looked at
+            do("errs|reset")
+            r = do("look|2")
+            say(f"look 2 before the rebuild ({label}):", r)
+            say("reshow:", cmd("reshow", 1.0))
+            time.sleep(1.5)
+            e = do("errs")
+            say(f"errors after the rebuild ({label}):", e)
+            expect(f"{label}: tank built again while the ring shows: no TankRideController error", "errs=0 " in e, e)
+            r = do("look|2")
+            gap = float(r.split("markGap=")[1].split()[0]) if "markGap=" in r else -1
+            expect(f"{label}: after the rebuild, a look picks the new fish and the ring is on it",
+                   ("same=true" in r or "nearer=true" in r) and "mark=true" in r and 0 <= gap <= 0.5, r)
+            e = do("errs")
+            expect(f"{label}: and still no TankRideController error", "errs=0 " in e, e)
+            # the looked-at fish's model destroyed on this machine alone (a model streamed out): the ring's attachment
+            # is destroyed with it, then another fish is looked at
+            r = do("look|2")
+            say(f"drop ({label}):", do("dropfish"))
+            time.sleep(0.5)
+            r = do("look|1")
+            gap = float(r.split("markGap=")[1].split()[0]) if "markGap=" in r else -1
+            e = do("errs")
+            say(f"after the drop ({label}):", r, e)
+            expect(f"{label}: the looked-at fish destroyed here: no TankRideController error", "errs=0 " in e, e)
+            expect(f"{label}: ... and the ring on the next fish looked at",
+                   ("same=true" in r or "nearer=true" in r) and "mark=true" in r and 0 <= gap <= 0.5, r)
+            say("reshow (the tank whole again):", cmd("reshow", 1.0))
+            time.sleep(1.5)
             s0 = state()
             r = do("look|2")
             r = do("hold|0.25", 2.2)
