@@ -157,7 +157,9 @@ server.
   come out at the same place two laps back (lap 0's copy of the neck, 4,880 studs back, 708 higher), in the Underworld,
   so the ride and the herd go on. g2 sets `To` to land 11's start (a CFrame: where, and the way on); the turn to its way
   is done.
-- **For g2:** the dam is not solid (`CanCollide` false) and the lane still goes on past it (`Config.Endless.Laps` 44).
+- **For m1 (was g2: wiring `To` to the partner's `PortalLanding`):** in a place that streams, ask the server to stream
+  round `To` (`player:RequestStreamAroundAsync`, server side) as the pull begins; `landed()` only looks for ground there
+  and waits at most `HoldMost`, so without it a far landing is cut into before it has arrived. And: the dam is not solid (`CanCollide` false) and the lane still goes on past it (`Config.Endless.Laps` 44).
   The server needs its own unseen wall across the canyon at the face, and the lane's end, when the portal goes on.
 
 **Measured in a playtest** (2026-12-06, `portal_check.py run 1600`, riding a HellfinShark at 175-186 studs a second,
