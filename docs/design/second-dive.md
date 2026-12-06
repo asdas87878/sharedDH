@@ -42,4 +42,7 @@ it was (the Zones attribute is byte for byte the same: a zone's `Dive` is only w
 2. No server wall at the portal's face, and no check that a player at x -12,000 came through the portal (best depth
    +2,654 m from a client teleport).
 3. The second dive's props are not breakable (PropService reads ClaudeBlockout only); Course skips them as it does the main map's.
-4. Studio: see the Handoff entry for what was played and measured.
+4. Studio (2026-12-06, cloud place, Hugo's PC at 60 fps): `second_dive_check.py tour 12` rode lands 11-15, Riding
+   all through, HUD land and metres right (2,670 to 4,150 m), 2 to 7 wild fish within 300 studs, worst frame 44.5 ms
+   in the Golden Core; `portal_check.py run 1600` cut into the second dive with the same fish, 4 fish near 3 s after.
+   Not measured on a phone.

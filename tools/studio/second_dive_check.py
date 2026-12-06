@@ -130,6 +130,10 @@ RS:GetAttributeChangedSignal("SDCmd"):Connect(function()
 		local at = centre + Vector3.new(0, Config.Herd.RideHeight + 12, 0)
 		ask:FireServer("ride", at, flat, fish)
 		local t0 = os.clock()
+		-- (riding already, the reset first takes us off: wait for that, then for the new seat)
+		while State.Mode == "Riding" and os.clock() - t0 < 3 do
+			task.wait(0.05)
+		end
 		while State.Mode ~= "Riding" and os.clock() - t0 < 10 do
 			task.wait(0.1)
 		end

@@ -3,6 +3,38 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-06 · The partner's second dive wired into the game, off (NULLROOM m1, Kip)
+
+The partner's map (`Workspace.PortalAreas.SecondDive`, x -12,000) is the game's lands 11-15 in his order, one long
+dive behind Portal B. **Off on main** (`Config.SecondDive.On` 0); nothing published. Note: [second dive](design/second-dive.md).
+- **Lands:** 11 Inside the Beast (Beast's Mouth merged in), 12 Starfall Trench, 13 Glitch Sea, 14 Clockwork Deep,
+  15 The Golden Core. Depth goes on from the portal (+2,654 m: 2,700 m at the Beast's Mouth floor).
+- **Code:** `Shared/Dives` (which dive a place is in, by x); `Zones` (a `Dive` on each land, `discoverSecond`, `join`,
+  `locate` per dive; the Zones attribute is byte-identical off); `FishService` (a second lane and herd stream kept at
+  s past 1,000,000, its slices stocked only near a player, stand-in Underworld kinds where a land has none,
+  `stockFor`); `PortalService` (new: streams the landing and stocks the herd there when the pull begins); Course
+  (a second lane from `LanePath2`); Kit, LandStrip and Banners (names and colours for 11-15, "LAND n OF 15").
+- **Progression (draft):** `Config.LandFactor` 2/4/8/16/32 on a kind's need by its own land; `ZoneMix` and `LandPace`
+  rows 11-15; the Index shows 11-15 only while on.
+- **Portal:** with the dive on, `Config.Portal.To` = (-12000, -24, 50) facing +z: in the water past the room's
+  strip, not the PortalLanding marker (that is on the dry room floor).
+- **Water:** `SECOND=1 python tools/map/water_luau.py` bakes the dive's water in; without SECOND the bake is
+  byte-identical.
+- **Studio (cloud place, 2026-12-06):** checked with the dive off first: `full_check.py all` boots, dives, fails home,
+  no errors (one pen-model step failed, not this work). Then the map loaded (68 files; 39,437 parts; its `99_check`
+  wants a Dock and errors, the parts are all in). `second_dive_check.py tour 12` (HellfinShark, 60 fps on this PC):
+  lands 11 to 15, Riding all through, HUD land and metres right (2,670 m to 4,150 m), 2 to 7 wild fish within 300
+  studs, worst frame 44.5 ms in the Golden Core (2 frames over 33 ms), no errors. `portal_check.py run 1600`: pull
+  2.0 s, hold 0.02 s, cut into the second dive, same fish Riding, 4 fish within 300 studs 3 s after. (The first
+  portal run of that Play sat still at its seat and failed: the seat at lap 2 wasn't streamed yet; the rerun was clean.)
+- **The place:** the map is **still in** for Aki's (m2) and Shiro's (f3) checks, with the combined water. The last of
+  them deletes `Workspace.PortalAreas` and runs `tools/studio/greybox/98_water.luau` again, so no publish ships it.
+  Nothing saved by hand (it is a Team Create place).
+- **Open:** the land strip shows the main ten tiles (stays at tile 10 in the second dive); no server wall at the
+  portal face and no came-through-the-portal check (best depth +2,654 m from a client teleport); subs, more seahorse
+  levels and auras for lands 11-15 not built; Studio frame rate measured on this PC only, not a phone.
+- **Check:** `python tools/studio/second_dive_check.py install`, Play, `tour 12`; `remove` after.
+
 ## 2026-12-06 · The partner's 36 new fish in the game, behind the second dive's switch (NULLROOM m2, Aki)
 
 All 36 of the partner's trial fish are in the game files: models uploaded and installed in the Studio place, Config
