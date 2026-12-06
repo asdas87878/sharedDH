@@ -3926,6 +3926,7 @@ Config.Portal = {
 	On = 0, -- 1: the portal stands at the end of lap Lap's first neck and riding into it takes you through; 0: nothing
 	Lap = 2, -- it stands in this lap's copy of the Underworld's first neck (Config.Endless)
 	Near = 1400, -- drawn only while the camera is nearer than this, studs (the Underworld's fog is whole at 1,200)
+	Leave = 150, -- and taken out only once the camera is this much further than Near (a camera hovering at Near would re-add ~870 parts a frame)
 	BuildAt = 2600, -- and built, a few parts a frame, once the camera first comes this near
 	BuildBatch = 40, -- parts made a frame while building
 	-- where you come out: nil is a stand-in until land 11 (Starfall Trench) is built: the same place two laps back (lap
@@ -3972,10 +3973,12 @@ Config.SecondDive = {
 	-- point"), land 11 starts 32 deeper (new-lands.md, "Depths"), and the Beast's Mouth's floor is 46 studs down: so
 	-- metres there = 2,700 + (46 - 46). Metres in the second dive = studs below the surface + this
 	MetresAdd = 2654,
-	-- where the portal puts you (Config.Portal.To when On is 1): the room's PortalLanding marker (greybox.py, the
-	-- area's HUB_BACK -200: its middle, 1 over the floor), facing down the lane (+z), and this much further along it
-	Landing = Vector3.new(-12000, 4, -100),
-	Ahead = 0, -- studs past the marker toward the gate (the room is 200 deep; 140 is in the water past the gate)
+	-- where the portal puts you (Config.Portal.To when On is 1): the ridden fish's root, so in the water at riding
+	-- height, facing down the lane (+z). The room's PortalLanding marker (-12000, 1, -100) is on its dry floor, the
+	-- player's spot on foot; a fish comes out past the room's strip instead: the lane starts at z 0 with its floor 46
+	-- down (art/map/areas/second/path.json, local x 0), so 50 into the water and 22 over the floor
+	Landing = Vector3.new(-12000, -24, 50),
+	Ahead = 0, -- studs further down the lane (+z) than Landing
 	-- a land with none of its own kinds yet (Config.Fish Home = that land) swims this land's: the Underworld's, as b1
 	-- planned (progression-2, "Lands 11-15"). Aki's (m2) new kinds take over a land as soon as it has some.
 	Roster = 10,

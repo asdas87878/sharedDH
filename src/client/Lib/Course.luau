@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dives = require(ReplicatedStorage.Shared.Dives)
 local Endless = require(ReplicatedStorage.Shared.Endless)
 local Lane = require(ReplicatedStorage.Shared.Lane)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -37,6 +38,10 @@ local SLIVER = 3 -- this much of a boundary box's end showing at its corner is a
 local lane: Lane.Lane? = nil
 local laneZones: { Zones.Zone }? = nil
 local lastS: number? = nil
+-- the second dive's own lane (Config.SecondDive; the server's "LanePath2"), built from its lands alone
+local lane2: Lane.Lane? = nil
+local lane2Zones: { Zones.Zone }? = nil
+local lastDive = 1
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -52,17 +57,52 @@ local alongHere = Vector3.zAxis -- the lane's own way there,
 local slope = 0 -- and how fast its edge moves out (in, negative) going down it: studs across for each stud along
 local floorHere: number? = nil -- and what the ray down found
 
-local function getLane(): Lane.Lane?
+local function getLane2(): Lane.Lane?
+	if lane2 and lane2Zones == State.Zones then
+		return lane2
+	end
+	local json = Net.Folder:GetAttribute("LanePath2")
+	local second: { Zones.Zone } = {}
+	for _, zone in State.Zones do
+		if zone.Dive == 2 then
+			table.insert(second, zone)
+		end
+	end
+	if #second == 0 or type(json) ~= "string" or json == "" then
+		return nil
+	end
+	lane2 = Lane.build(second, json)
+	lane2Zones = State.Zones
+	return lane2
+end
+
+local function getLane(at: Vector3?): Lane.Lane?
+	local dive = if at then Dives.of(at) else lastDive
+	if dive ~= lastDive then
+		-- the other dive's lane: the last s is not on it
+		lastDive = dive
+		lastS = nil
+	end
+	if dive == 2 then
+		return getLane2()
+	end
 	if lane and laneZones == State.Zones then
 		return lane
 	end
-	if #State.Zones == 0 then
+	-- the main dive's lands only (with the second dive on, its lands follow in State.Zones: getLane2)
+	local main: { Zones.Zone } = {}
+	for _, zone in State.Zones do
+		if zone.Dive ~= 2 then
+			table.insert(main, zone)
+		end
+	end
+	if #main == 0 then
 		return nil
 	end
 	local json = Net.Folder:GetAttribute("LanePath")
 	local laps = Net.Folder:GetAttribute("EndlessLaps")
 	Endless.begin(if type(laps) == "number" then laps else 0)
-	lane = Endless.lane(Lane.build(State.Zones, if type(json) == "string" and json ~= "" then json else nil))
+	lane = Endless.lane(Lane.build(main, if type(json) == "string" and json ~= "" then json else nil))
 	laneZones = State.Zones
 	lastS = nil
 	return lane
@@ -97,7 +137,7 @@ end
 local function locate(at: Vector3)
 	laneFloor = nil
 	outside = -math.huge
-	local l = getLane()
+	local l = getLane(at)
 	if not l then
 		return
 	end

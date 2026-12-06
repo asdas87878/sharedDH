@@ -618,13 +618,13 @@ function Banners.greatDive(metres: number, isBest: boolean, list: { { Id: string
 	end)
 end
 
--- A land deeper than any yet this dive: its name for a moment (index: 1 to 10)
+-- A land deeper than any yet this dive: its name for a moment (index: 1 to 10; 11 to 15 in the second dive)
 function Banners.land(index: number, name: string, colour: Color3)
 	landRun += 1
 	local run = landRun
 	landName.Text = string.upper(name)
 	landGradient.Color = ColorSequence.new(Kit.lighter(colour, 0.75), Kit.lighter(colour, 0.3))
-	landWord.Text = "LAND " .. index .. " OF 10"
+	landWord.Text = "LAND " .. index .. " OF " .. (if index > 10 then Config.SecondDive.FirstLand + 4 else 10)
 	for _, line in landLines do
 		line.BackgroundColor3 = Kit.lighter(colour, 0.3)
 	end

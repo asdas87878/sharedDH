@@ -2,14 +2,14 @@
 // Linux PC (no Studio connector needed). UPLOADS ARE PERMANENT: only on Hugo's or the user's word (given 2026-12-06
 // for the 36 trial fish, NULLROOM m2: "just import the models").
 //
-// usage: node tools/creatures/upload_cloud.mjs Id [Id ...]      uploads art/creatures/<Id>/game/<Id>.glb
+// usage: node tools/creatures/upload_cloud.mjs Id [Id ...]      uploads the one .glb in art/creatures/<Id>/game/
 //        node tools/creatures/upload_cloud.mjs --dry Id ...       says what it would upload
 // The key and creator come from roll-and-surf's .env.local (ROBLOX_OPEN_CLOUD_KEY, asset read + write; its loader
 // never prints the key). Each finished upload is written at once to tools/creatures/assets.json and logged in
 // tools/creatures/add_2026-12-06_log.json; an Id already in that log is skipped, so a stopped run carries on.
 // Then: python tools/creatures/collect.py, and python tools/creatures/install.py runner <Id ...>.
 // Note: the assets belong to Hugo's account. The live game's owner must be able to load them before a publish.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
@@ -42,9 +42,11 @@ for (const id of ids) {
 		console.log(`${id}: already uploaded, ${log[id].asset}`)
 		continue
 	}
-	const file = join(ROOT, 'art', 'creatures', id, 'game', id + '.glb')
+	const dir = join(ROOT, 'art', 'creatures', id, 'game')
+	const glbs = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.glb')) : []
+	const file = join(dir, glbs.length === 1 ? glbs[0] : id + '.glb')
 	if (!existsSync(file)) {
-		console.log(`${id}: FAILED no ${file}`)
+		console.log(`${id}: FAILED no single .glb in ${dir}`)
 		failed++
 		continue
 	}

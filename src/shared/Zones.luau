@@ -51,7 +51,7 @@ end
 local function link(list: { Zone }): { Zone }
 	for i, zone in list do
 		zone.Index = i
-		local nextZone = list[i + 1]
+		local nextZone: Zone? = list[i + 1]
 		if nextZone and nextZone.Dive ~= zone.Dive then
 			nextZone = nil -- (the last land of a dive ends where it ends)
 		end

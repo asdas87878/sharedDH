@@ -23,10 +23,38 @@ def c3(c):
     return f"Color3.fromRGB({c[0]}, {c[1]}, {c[2]})"
 
 
-zones = ",\n\t".join("{ %g, %s, %d, %s, %g, %g, %s, %g, %s }" % (s0, c3(z["water"]), z["see"], c3(z["tint"]), z["vivid"], z["shafts"], c3(z["specks"]),
+rows = ["{ %g, %g, %g }" % (r[1] + 3000, r[3], r[0]) for r in info["Path"]]
+# SECOND=1: the second dive's water too (docs/design/second-dive.md; Config.SecondDive), the partner's map at x -12,000
+# (tools/map/areas.py AREAS["second"]). Its line follows the main one's in LINE with its s past SECOND_S, and its lands
+# follow in ZONES from there, so the script is unchanged: the camera's nearest point of the line is on the dive it is
+# in (the two lines are 5,000 studs apart; a portal's jump is "far from where it was last" and looks along all of it).
+# Each area's water is its haze (REGIONS "Water"), its specks its glow, the rest one deep land's way (the rules above).
+SECOND_S = 1000000
+if os.environ.get("SECOND") == "1":
+    import areas
+    area = areas.AREAS["second"]
+    ox, _oy, oz = area["Origin"]
+    info2 = json.load(open(os.path.join(ROOT, "art", "map", "areas", "second", "path.json")))
+
+    def toward(c, to, t):
+        return tuple(round(a + (b - a) * t) for a, b in zip(c, to))
+
+    for k, (land, z) in enumerate(zip(info2["Lands"], area["Zones"])):
+        w = z["water"]
+        look = {"water": w, "see": 1500, "thick": 0.7, "tint": toward(w, (255, 255, 255), 0.85), "vivid": 0.05,
+                "shafts": 0.45, "specks": z["glow"], "ceiling": toward(w, (255, 255, 255), 1 / 3)}
+        if k == 0:
+            # the first land's look once more, well before its start: the script mixes a land's first LOOK.Border
+            # studs with the land before it, which would be the main dive's last
+            starts.append(SECOND_S - 1000)
+            ZONES = ZONES + [look]
+        starts.append(SECOND_S + land["S0"])
+        ZONES = ZONES + [look]
+    rows += ["{ %g, %g, %d }" % (r[1] + ox, r[3] + oz, round(SECOND_S + r[0])) for r in info2["Path"]]
+zones = ",\n\t".join("{ %.10g, %s, %d, %s, %g, %g, %s, %g, %s }" % (s0, c3(z["water"]), z["see"], c3(z["tint"]), z["vivid"], z["shafts"], c3(z["specks"]),
                                                                     z["thick"], c3(z["ceiling"]))
                        for s0, z in zip(starts, ZONES))
-line = ",\n\t".join(", ".join("{ %g, %g, %g }" % (r[1] + 3000, r[3], r[0]) for r in info["Path"][k:k + 6]) for k in range(0, len(info["Path"]), 6))
+line = ",\n\t".join(", ".join(rows[k:k + 6]) for k in range(0, len(rows), 6))
 assert "--ZONES--" in source and "--LINE--" in source
 source = source.replace("--ZONES--", zones).replace("--LINE--", line)
 assert "]==]" not in source

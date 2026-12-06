@@ -338,8 +338,32 @@ Kit.Lands = {
 	Color3.fromRGB(120, 72, 64),
 	Color3.fromRGB(150, 150, 168),
 	Color3.fromRGB(110, 44, 60),
+	-- the second dive's (Config.SecondDive, lands 11-15; tools/map/areas.py REGIONS): the Beast's flesh floor,
+	-- Starfall's indigo, the Glitch Sea's neon cyan (its violet floor is too near Starfall's), Clockwork's rust, the
+	-- Golden Core's gold walls (its floor is dark bronze)
+	Color3.fromRGB(226, 120, 128),
+	Color3.fromRGB(76, 74, 156),
+	Color3.fromRGB(60, 200, 220),
+	Color3.fromRGB(150, 96, 60),
+	Color3.fromRGB(196, 140, 40),
 }
-Kit.LandShort = { "Shallows", "Reef", "Kelp", "Wrecks", "Blue", "Twilight", "Midnight", "Vents", "Bones", "Under" }
+Kit.LandShort = {
+	"Shallows",
+	"Reef",
+	"Kelp",
+	"Wrecks",
+	"Blue",
+	"Twilight",
+	"Midnight",
+	"Vents",
+	"Bones",
+	"Under",
+	"Beast",
+	"Starfall",
+	"Glitch",
+	"Clock",
+	"Core",
+}
 
 -- The land strip with a picture of each land (Hugo, 2026-11-17: "use first style, but remove the inner border, make the
 -- numbers more stylised to each map part"; task l1, docs/design/ui.md "The land strip, style A"). 0 is today's strip
@@ -350,7 +374,7 @@ Kit.LandShort = { "Shallows", "Reef", "Kelp", "Wrecks", "Blue", "Twilight", "Mid
 Kit.LandStripStyle = 1
 -- On style 1 every number and word is built as a rarity word (Kit.word) in its land's colour (task l1 replaced the
 -- three number looks N1 to N3 of task l1's first round). The lands that glow in the map glow in their number too.
-Kit.LandGlows = { [7] = true, [8] = true, [10] = true }
+Kit.LandGlows = { [7] = true, [8] = true, [10] = true, [12] = true, [13] = true, [15] = true }
 -- What colours the pictures in: "Dive" (how far this dive has got) or "Best" (the furthest ever, so the lands you have
 -- reached stay in colour at a dive's start). Workspace "LandReveal". "Best" since task l1 (2026-11-18): a land's lock
 -- breaks once, at your best, and the colour stays with it; the bar under the strip shows this dive.

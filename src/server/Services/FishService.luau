@@ -302,7 +302,16 @@ end
 ----------------------------------------------------------------------------------------------------------------------
 -- Lands, rolls and slices: a fish's variant and size, which kinds swim where, and the herd's slices
 
+-- The main dive's lands (the sub, the lessons and the admin's jumps go by these); FishService.allZones adds the
+-- second dive's after them (Config.SecondDive)
 function FishService.zones(): { Zones.Zone }
+	if mainLands > 0 and mainLands < #zones then
+		return table.move(zones, 1, mainLands, 1, {})
+	end
+	return zones
+end
+
+function FishService.allZones(): { Zones.Zone }
 	return zones
 end
 
@@ -372,10 +381,42 @@ function FishService.get(instance: Instance?): Wild?
 	return nil
 end
 
+-- A second-dive land with none of its own kinds yet swims Config.SecondDive.Roster's (the Underworld's, b1's plan) as
+-- stand-ins: copies of those kinds that live in this land (Home), so the herd's rules (strays, the visit, the top-up)
+-- treat them as its own. The same Id, so the model, the need (Config.requiredOf: the kind's own land factor, by Id),
+-- the save and the Index are the kind's.
+local standIns: { [string]: Config.FishType } = {}
+local function standInsFor(zoneIndex: number): { Config.FishType }?
+	if zoneIndex <= mainLands or zoneIndex < Config.SecondDive.FirstLand then
+		return nil
+	end
+	for _, fish in Config.Fish do
+		if fish.Home == zoneIndex and fish.Reach >= 0 then
+			return nil -- (it has kinds of its own)
+		end
+	end
+	local list = {}
+	for _, fish in Config.Fish do
+		if fish.Home == Config.SecondDive.Roster and fish.Reach >= 0 then
+			local key = fish.Id .. "@" .. zoneIndex
+			local copy = standIns[key]
+			if not copy then
+				local made: Config.FishType = table.clone(fish)
+				made.Home = zoneIndex
+				made.Reach = 0
+				standIns[key] = made
+				copy = made
+			end
+			table.insert(list, copy)
+		end
+	end
+	return list
+end
+
 -- The fish types that can turn up in a zone, with their weights, by tier
 local function pool(zoneIndex: number): { [string]: { { fish: Config.FishType, weight: number } } }
 	local byTier = {}
-	for _, fish in Config.Fish do
+	for _, fish in standInsFor(zoneIndex) or Config.Fish do
 		local away = zoneIndex - fish.Home
 		if away >= 0 and away <= fish.Reach then
 			local weight = Config.ReachWeight[away + 1] or 0
@@ -461,12 +502,9 @@ local function newSlices(): { Slice }
 	local list: { Slice } = {}
 	local sp = Config.Spawn
 	local total = 0
-	for z = 1, #zones do
-		-- (the second dive's lands: their stretch of its own lane, Config.SecondDive)
-		local zl = if z > mainLands and lane2 then lane2 else lane
-		local add = if z > mainLands then OFFSET else 0
-		local s0 = St.fromLane(add + zl.ZoneStart[z - (if add > 0 then mainLands else 0)])
-		local s1 = St.fromLane(add + zl.ZoneEnd[z - (if add > 0 then mainLands else 0)])
+	for z = 1, mainLands do
+		local s0 = St.fromLane(lane.ZoneStart[z])
+		local s1 = St.fromLane(lane.ZoneEnd[z])
 		if z == mainLands and loopAt then
 			s1 = loopAt -- (the endless Underworld: its laps' own slices go on from there, below)
 		end
@@ -545,6 +583,48 @@ local function newSlices(): { Slice }
 					Want = 0,
 					Stock = math.max(1, share),
 				})
+			end
+		end
+	end
+	-- the second dive's lands (Config.SecondDive), after everything of the main dive's (s from OFFSET on): stocked as
+	-- the laps are, only while someone is near a slice (readLive), so the herd costs nothing there while nobody dives it
+	local two = lane2
+	if two then
+		for z = mainLands + 1, #zones do
+			local s0 = St.fromLane(OFFSET + two.ZoneStart[z - mainLands])
+			local s1 = St.fromLane(OFFSET + two.ZoneEnd[z - mainLands])
+			local length = s1 - s0
+			if length > 1 and hasRoster(z) then
+				local n = math.max(1, math.floor(length / sp.Slice + 0.5))
+				local full: { number } = table.create(n, 1)
+				local sum = 0
+				for k = 1, n do
+					local band = St.width(s0 + length * (k - 0.5) / n)
+					full[k] = math.clamp(band / math.max(sp.FullBand, 1), math.clamp(sp.ThinLeast, 0.05, 1), 1)
+					sum += full[k]
+				end
+				local want =
+					math.max(n, math.clamp(math.floor(length / 1000 * sp.PerThousand * sum / n), sp.Min, sp.Max))
+				local dealt = 0
+				for k = 1, n do
+					local before = dealt
+					dealt += full[k] / sum
+					local share = math.floor(want * dealt + 1e-6) - math.floor(want * before + 1e-6)
+					if k == 1 then
+						zoneSlice[z] = #list + 1
+					end
+					-- (its gate, as the dive board's: Spawn.BoardSlice)
+					local stockOf = if z == mainLands + 1 and k == 1
+						then math.max(share, sp.BoardSlice)
+						else math.max(1, share)
+					table.insert(list, {
+						Start = s0 + length * (k - 1) / n,
+						End = s0 + length * k / n,
+						Zone = z,
+						Want = 0,
+						Stock = stockOf,
+					})
+				end
 			end
 		end
 	end
@@ -2074,16 +2154,22 @@ end
 -- How far inside the lane's edge a place is, studs across (negative: beyond it). For telling the lane's own walls
 -- from what stands in it (RideService.checkCrash: the edge is a wall ride, Config.Wall)
 function FishService.inside(position: Vector3): number
-	local s = Lane.project(lane, position)
-	local centre, along, width = Lane.at(lane, s)
+	-- (the second dive's own lane there: Config.SecondDive)
+	local l = if lane2 and Dives.of(position) == 2 then lane2 else lane
+	local s = Lane.project(l, position)
+	local centre, along, width = Lane.at(l, s)
 	local right = along:Cross(Vector3.yAxis)
 	return width / 2 - math.abs((position - centre):Dot(right))
 end
 
 -- A point in the middle of the lane at the herd's height (kept under the surface), and the way down the lane there
 function FishService.lanePoint(s: number): (Vector3, Vector3)
-	local _, along = Lane.at(lane, s)
-	local at = Lane.point(lane, s, 0, Config.Herd.RideHeight)
+	local l = lane
+	if lane2 and inSecond(s) then
+		l, s = lane2, s - OFFSET
+	end
+	local _, along = Lane.at(l, s)
+	local at = Lane.point(l, s, 0, Config.Herd.RideHeight)
 	return Vector3.new(at.X, math.min(at.Y, Config.Oxygen.SurfaceY - 8), at.Z), along
 end
 
@@ -2209,7 +2295,7 @@ local function visit(player: Player, now: number)
 	-- only to a player who is in the water and far enough down the lane to have room behind them
 	local here = root.Position
 	local s, across = St.project(here)
-	if here.Y > Config.Oxygen.SurfaceY or s < p.VisitBehind + 40 or s > stream.Length - 200 then
+	if here.Y > Config.Oxygen.SurfaceY or s < St.first(s) + p.VisitBehind + 40 or s > St.last(s) - 200 then
 		return
 	end
 	-- and has no hunter in sight already
@@ -2248,8 +2334,7 @@ local function visit(player: Player, now: number)
 	local lift = rollLift(body, from, "Hunt")
 	local at = St.point(from, St.across(from, u, 0, 0, body.X / 2), lift)
 	local zone = St.zoneAt(St.laneS(from))
-	local w =
-		make(fishType, rollVariant(from), from, at, St.along(from), zone, sliceAt(from), u, lift, 0, tier)
+	local w = make(fishType, rollVariant(from), from, at, St.along(from), zone, sliceAt(from), u, lift, 0, tier)
 	w.Model:SetAttribute("Visitor", true)
 	if RunService:IsStudio() then
 		workspace:SetAttribute("TestVisit", nil)
@@ -2319,7 +2404,7 @@ end
 -- A point on the herd's own line through the open water (its middle, round the big things), `lift` over the floor, kept under the surface
 -- by `under` studs
 function FishService.streamPoint(s: number, lift: number, under: number): Vector3
-	s = math.clamp(s, 0, stream.Length)
+	s = St.clamp(s)
 	-- (bent round the big things as the herd is, with room for a body 8 studs wide either side)
 	local across = St.across(s, 0, 0, 1, 8)
 	local at, floorY = St.point(s, across, 0)
@@ -2331,11 +2416,16 @@ end
 function FishService.streamRoom(s: number): (number, number)
 	local left, right = math.huge, math.huge
 	for _, near in { -40, 0, 40 } do
-		local at = math.clamp(s + near, 0, stream.Length)
+		local at = St.clamp(s + near)
 		local across = St.across(at, 0, 0, 1, 8)
-		local i = math.clamp(math.floor(at / (stream.Length / (stream.Count - 1))) + 1, 1, stream.Count)
-		left = math.min(left, across - stream.Left[i])
-		right = math.min(right, stream.Right[i] - across)
+		-- (the second dive's own stream there: Config.SecondDive)
+		local st, own = stream, at
+		if stream2 and inSecond(at) then
+			st, own = stream2, at - OFFSET
+		end
+		local i = math.clamp(math.floor(own / (st.Length / (st.Count - 1))) + 1, 1, st.Count)
+		left = math.min(left, across - st.Left[i])
+		right = math.min(right, st.Right[i] - across)
 	end
 	return left, right
 end
@@ -2389,7 +2479,7 @@ end
 -- stretch has too many.
 function FishService.stockNear(s: number, from: number, to: number, count: number)
 	for i = 1, count do
-		local at = math.clamp(s + from + (to - from) * (i - 0.5) / count + rng:NextNumber(-15, 15), 0, stream.Length)
+		local at = St.clamp(s + from + (to - from) * (i - 0.5) / count + rng:NextNumber(-15, 15))
 		local zone = St.zoneAt(St.laneS(at))
 		local grandNear, kinds = census(at)
 		local fishType = pick(zone, kinds)
@@ -2398,19 +2488,7 @@ function FishService.stockNear(s: number, from: number, to: number, count: numbe
 			local half = St.width(at) / 2
 			local across = rng:NextNumber(-0.55, 0.55) * half
 			local point = St.point(at, across, rng:NextNumber(12, 24))
-			local w = make(
-				fishType,
-				rollVariant(at),
-				at,
-				point,
-				St.along(at),
-				zone,
-				sliceAt(at),
-				nil,
-				nil,
-				nil,
-				tier
-			)
+			local w = make(fishType, rollVariant(at), at, point, St.along(at), zone, sliceAt(at), nil, nil, nil, tier)
 			park(w, false)
 		end
 	end
@@ -2420,7 +2498,7 @@ end
 -- across its band (-1 to 1), `lift` over the floor. From then on it is any fish of the herd (the top-up may thin it out
 -- where nobody sees). LessonService: a first fish the player can hold
 function FishService.put(fishType: Config.FishType, s: number, share: number, lift: number): Wild
-	local at = math.clamp(s, 0, stream.Length)
+	local at = St.clamp(s)
 	local point = St.point(at, share * St.width(at) / 2, lift)
 	point = Vector3.new(point.X, math.min(point.Y, Config.Oxygen.SurfaceY - fishType.Size.Y / 2 - 4), point.Z)
 	local zone = St.zoneAt(St.laneS(at))
@@ -2439,8 +2517,7 @@ function FishService.putSecret(fishType: Config.FishType): Wild?
 	local pace = Config.paceOf(fishType)
 	local dodge = rollDodge(fishType.Size)
 	local home, at, u, lift = placeFor(index, fishType.Size, 0, dodge, pace, nil)
-	local w =
-		make(fishType, "", home, at, St.along(home), fishType.Home, index, u, lift, dodge, "Normal", pace)
+	local w = make(fishType, "", home, at, St.along(home), fishType.Home, index, u, lift, dodge, "Normal", pace)
 	w.Secret = true
 	w.Model:SetAttribute("Secret", true)
 	park(w, true)
@@ -2555,9 +2632,32 @@ function FishService.Init()
 			)
 		)
 	end
+	mainLands = #zones
+	-- the second dive (Config.SecondDive; off or not loaded: nil, and nothing below changes)
+	local second = Zones.discoverSecond()
+	local path2: string? = nil
+	if second then
+		local folder = Zones.secondFolder() :: Instance
+		path2 = LaneSurvey.run(Zones.pathJson(folder))
+		local l2 = Lane.build(second, path2)
+		for _, point in l2.Points do
+			lowest = math.min(lowest, point.Y)
+		end
+		local s2 = Stream.build(l2, Zones.bigAssets(folder))
+		print("[FishService] the second dive's stream: " .. s2.Report)
+		lane2, stream2 = l2, s2
+		zones = Zones.join(zones, second)
+		if lowest < workspace.FallenPartsDestroyHeight + 200 then
+			warn("[FishService] the second dive goes below Workspace.FallenPartsDestroyHeight + 200")
+		end
+	end
 	Net.Folder:SetAttribute("Zones", Zones.encode(zones))
 	-- the clients build the same lane, to keep what they move themselves inside it (src/client/Lib/Course.luau)
 	Net.Folder:SetAttribute("LanePath", pathJson or "")
+	if path2 then
+		-- (and the second dive's: Course picks the lane by where it is)
+		Net.Folder:SetAttribute("LanePath2", path2)
+	end
 	-- the herd's own water, worked out from the lane and the built map (Lib/Stream says why and how)
 	local big = Zones.bigAssets()
 	for i = 1, #big do
@@ -2593,7 +2693,9 @@ function FishService.Init()
 		end
 	end
 	for z = 1, #zones do
-		zoneFrom[z] = Stream.fromLane(stream, lane.ZoneStart[z])
+		zoneFrom[z] = if z > mainLands and lane2
+			then St.fromLane(OFFSET + lane2.ZoneStart[z - mainLands])
+			else Stream.fromLane(stream, lane.ZoneStart[z])
 	end
 	for i = 1, #zones do
 		pools[i] = pool(i)

@@ -251,6 +251,15 @@ local function cut(): boolean
 end
 
 -- The ground where we come out is here (a place that streams sends it as it can; the stand-in's is always here)
+-- The place we come out at is far from the portal, and the server streams the map round where the character is: so
+-- as the pull begins the server is asked to send that place too (Services/PortalService), or the hold waits it out
+-- (HoldMost) and the cut lands in nothing
+local function askStream()
+	if cfg().To then
+		Net.Action:FireServer("PortalStream")
+	end
+end
+
 local function landed(): boolean
 	local to = cfg().To
 	if not to or not workspace.StreamingEnabled then
@@ -303,7 +312,7 @@ local function step()
 			Build.pose(b, os.clock() - clock0, function(parts, goals)
 				workspace:BulkMoveTo(parts, goals, Enum.BulkMoveMode.FireCFrameChanged)
 			end)
-		elseif b.Model.Parent then
+		elseif b.Model.Parent and far >= c.Near + (c.Leave or 150) then
 			b.Model.Parent = nil
 		end
 	end
@@ -332,6 +341,7 @@ local function step()
 			forced = false
 			length = math.clamp(if toward > 5 then d / toward else c.Pull, c.Least, c.Pull)
 			stats.Pulls += 1
+			askStream()
 		end
 	elseif phase == "Pull" then
 		local _, root = rider()
@@ -412,6 +422,7 @@ function PortalController.pullNow()
 		forced = true
 		length = cfg().Pull
 		PortalController.Stats.Pulls += 1
+		askStream()
 	end
 end
 

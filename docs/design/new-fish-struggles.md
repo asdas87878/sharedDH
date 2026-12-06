@@ -65,5 +65,10 @@ Most of these fish are big. Any that ends up 68 studs or longer in the game stru
 style, as today's Megalodon and whales do. Its fail stays the one in the table.
 
 ## Built
-- Nothing for the 36 yet: none of them is in the game. The rows go in when each fish has its game Id (task m2 puts
-  Heartbeat Ray in first). Each fish is one line in a `RideStyles` list and one `Fail.ByCreature` row.
+- **Heartbeat Ray** (`9d3139d5`): in the `Glider` list with today's rays, and `Fail.ByCreature HeartbeatRay = "Flip"`.
+  `tools/redzone/check.luau` passes for it. In the game it is **73.5 studs long** (56.5 wide), so by today's rule it
+  struggles as a giant, **"Fade"** (slows hard and stays slow, red pulse), not the rays' Flutter. The MantaRay (45.6
+  long) flutters. If Hugo wants the flutter on it, that is a different rule (a giant exception, or a smaller ray), not a
+  row. Its fail is Flip, as planned.
+- The other 35: not in the game yet. Each goes in as one line in a `RideStyles` list and one `Fail.ByCreature` row,
+  once it has its game Id (task m2 is installing them).

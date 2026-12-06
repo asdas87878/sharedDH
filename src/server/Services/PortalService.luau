@@ -1,0 +1,44 @@
+--!strict
+-- The portal's one server part (Portal B, Controllers/PortalController; the second dive, Config.SecondDive). The cut
+-- itself is the rider's own client's, and the place it goes is Config.Portal.To, which the server knows too: so when
+-- the pull begins the client says "PortalStream" and the server sends that place's map to the player
+-- (RequestStreamAroundAsync is the server's), so it is there when the hold ends. The place is the server's own, never
+-- one the client names; once per Config.Portal.Again a player. Off (Config.Portal.On 0, or no To): nothing.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local PortalService = {}
+
+function PortalService.Start()
+	local last: { [Player]: number } = {}
+	Net.Action.OnServerEvent:Connect(function(player: Player, action: any)
+		if action ~= "PortalStream" then
+			return
+		end
+		local to = Config.Portal.To
+		if Config.Portal.On ~= 1 or not to then
+			return
+		end
+		local now = os.clock()
+		if now - (last[player] or -math.huge) < Config.Portal.Again then
+			return
+		end
+		last[player] = now
+		task.spawn(function()
+			local ok, err = pcall(function()
+				player:RequestStreamAroundAsync(to.Position, 5)
+			end)
+			if not ok then
+				warn("[PortalService] stream round the landing:", err)
+			end
+		end)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		last[player] = nil
+	end)
+end
+
+return PortalService

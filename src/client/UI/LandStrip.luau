@@ -471,7 +471,8 @@ local function blob(parent: Instance, props: { [string]: any }, radius: number?,
 end
 
 local function palOfLand(i: number): Kit.Pal
-	return Kit.palOf(Kit.Lands[math.clamp(i, 1, COUNT)])
+	-- (the second dive's lands, 11 on, have their colours after the strip's ten: Kit.Lands)
+	return Kit.palOf(Kit.Lands[math.clamp(i, 1, #Kit.Lands)])
 end
 
 -- The white padlock, ink edged, in a 12 px box
@@ -890,7 +891,9 @@ local function introBanner(layer: Instance, a: IntroArgs): CanvasGroup
 	}, p)
 	local _ = face
 	Kit.word(group, {
-		Text = a.top or ((if a.new then "NEW!  " else "") .. "LAND " .. a.land .. " OF 10"),
+		Text = a.top or ((if a.new then "NEW!  " else "") .. "LAND " .. a.land .. " OF " .. (if a.land > COUNT
+			then Config.SecondDive.FirstLand + 4
+			else COUNT)),
 		TextSize = 12,
 		Pal = if a.new then Kit.GoldPal else Kit.WhitePal,
 		Position = UDim2.new(0.5, 0, 0, 20),
@@ -930,7 +933,7 @@ local function introFly(layer: Instance, a: IntroArgs, from: Vector2, atlas: str
 		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(96, 96),
 		BorderSizePixel = 0,
-		BackgroundColor3 = Kit.Lands[a.land],
+		BackgroundColor3 = Kit.Lands[math.clamp(a.land, 1, #Kit.Lands)],
 		Image = atlas,
 		ImageRectOffset = Vector2.new((a.land - 1) * LAND_CELL, 0),
 		ImageRectSize = Vector2.new(LAND_CELL, LAND_CELL),
@@ -1412,7 +1415,7 @@ buildA = function(parent: Instance, options: Options): any
 		end
 		if look == 2 then
 			return introBanner(layer, args)
-		elseif look == 3 then
+		elseif look == 3 and tiles[args.land] then
 			local tile = tiles[args.land].root
 			-- the tile's centre in the layer's own units (the HUD is scaled)
 			local layerGui = layer :: GuiObject
