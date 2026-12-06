@@ -6,8 +6,9 @@ switched off and never filmed, in case they are wanted later.
 
 Three trial looks for losing a run. Each has its own switch in `Config.DeathLooks` (`Drown`, `Miss`, `Eaten`), and every
 switch is **0 in the file**, so the game is exactly as it was until Hugo picks. Set a switch to 1 to turn its look on.
-Pictures: `~/Pictures/Ride a Fish/death-anims/` (`sheet.png`: today's look on the left, then three frames of the new
-one; a GIF for each look).
+Pictures: none. They were set aside before filming. `tools/studio/death_look_shots.py` would film them if they are
+ever wanted. (`~/Pictures/Ride a Fish/death-anims/` holds the new fish's struggle and fail clips instead:
+[new-fish-struggles](new-fish-struggles.md).)
 
 | Switch | When | The look (1) | Today (0) |
 |---|---|---|---|
