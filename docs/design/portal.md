@@ -107,7 +107,9 @@ more and more, until you pop out at the next area where the camera shakes for a 
 narrower (outer radius 206 down to 106) and quicker (0.11 to 0.62 radians a second, all the one way) than the one before.
 In every layer orange arms and blue-purple arms lie between each other. Each arm is a strand of blocks laid end to end
 along a log spiral (18 degrees off the round), so it reads as a strand winding in, not as rungs.
-- **Orange thicker and inward:** orange blocks are 22 studs wide to purple's 13; the purple arms stop part way in on the
+- **Orange thicker and inward:** the orange arms glow from the second layer in (deep oranges, 255,110,20 to 255,140,30:
+  plain orange, shaded, read brick and mauve through the fog in the first Studio still), yellow at the inner tips of the
+  deeper layers; the purple arms do not glow, so the two stay apart. Orange blocks are 22 studs wide to purple's 13; the purple arms stop part way in on the
   deeper layers (100%, 100%, 75%, 50%, 30% of the way) and the orange ones start part way in on the first two (30%, 10%).
 - **Purple outside and on the rim:** a ring of 40 glowing violet and blue blocks just inside the hole's edge, turning
   slowly; the first layer's outer purple ends glow too. Both are brighter and bluer than the Underworld's fog
@@ -126,7 +128,8 @@ along a log spiral (18 degrees off the round), so it reads as a strand winding i
 **What it costs** (the build's own count, against caps in `Config.Portal`): 867 seen parts (cap 950), 301 of them moving
 (cap 330: the five layers, the rim and the lip), 2 lights (cap 3), 16 particles a second (cap 16). Each turning group's
 blocks are welded to one unseen anchored hub (`Build.weld`), so a frame sets seven CFrames, not 301: **0.42 ms a frame**
-for the controller's whole step on Hugo's PC in a playtest (2026-12-06; moving every block was 3.3 ms), the glow's
+for the controller's whole step on Hugo's PC in a playtest with Studio's window not drawing, **1.24 ms (most 31)** with
+it drawing on screen while the screen was being recorded (2026-12-06; moving every block was 3.3 ms, not drawing), the glow's
 colours change 20 times a second. Once, as the camera first comes within 1,400 studs, the 867 parts go into the world in
 one frame (10 to 11 ms on Hugo's PC: a dropped frame or two on a phone). Built on the player's machine only, 40 parts a frame, once the camera first comes
 within 2,600 studs; in the world only while the camera is within 1,400 (the fog is whole at 1,200). Nothing on the
@@ -149,7 +152,8 @@ server.
 - **Reduced Motion** (the player's Roblox setting): no shakes, the orange the same. `Config.Shake.Amount` 0 turns them off
   too, and on a phone every shake is 0.7 of itself (`Shake.Touch`).
 - **Phones:** the orange covers the notch and the bars (`ScreenInsets` None, `IgnoreGuiInset`).
-- **Where you come out: a stand-in.** `Config.Portal.To` is nil until land 11 (Starfall Trench) is built (task g2): you
+- **Where you come out: a stand-in.** (2026-12-06, later: Hugo picked the partner's second-dive map, which has a
+  `PortalLanding` for this portal; NULLROOM m1 wires `To` to it. g2 is dropped.) `Config.Portal.To` is nil until land 11 (Starfall Trench) is built (task g2): you
   come out at the same place two laps back (lap 0's copy of the neck, 4,880 studs back, 708 higher), in the Underworld,
   so the ride and the herd go on. g2 sets `To` to land 11's start (a CFrame: where, and the way on); the turn to its way
   is done.
@@ -161,8 +165,15 @@ in the middle and 160 off it): the pull began 1.93 s before the face (Lead 2), r
 orange at the cut; one cut, no cancels, no errors; after it the same fish, still Riding, 8 to 9 wild fish within 300
 studs. The frame after the cut is long with the stand-in (0.34 s on Hugo's PC: the map's laps all move at once, two
 laps' jump); the orange stays whole until a frame is calm (50 ms or less, at most 0.6 s), then the last shake and the
-0.8 s fade (1.18 s from the cut to clear). Stills and a filmed ride wait for a Studio restart (its window stopped
-redrawing).
+0.8 s fade (1.18 s from the cut to clear; 1.76 s while drawing and recording). Wild fish within 300 studs 3 s after:
+8 to 9 in three rides, 0 in one.
+
+**Pictures** (2026-12-06, `~/Pictures/Ride a Fish/portal/final/`): `before-B.png`/`.gif` (p1), `after-B.png`/`.gif` (this
+build, `python tools/map/portal_shots.py capture B`), `ride-through-storyboard.gif`/`.png`: frames of a real ride
+through it (`python tools/studio/portal_check.py film 4`: the way through stretched four times on the test machine,
+because Studio's window shots come about every 2.5 s; a screen recording could not see Studio's window). Not a
+real-time clip: the shake does not show in it. **The core still reads lavender** at the approach: the fog colours any
+part there, and a black SurfaceGui on its face (tried) was fogged the same; left as it is.
 
 **Checks:** `lune run tools/map/portal_sums_check.luau` (where it stands, the face and canyon tests, the counts and the
 shares), `tools/map/portal_dump.luau` + `tools/map/portal_preview.py` (a rough picture of the build without Studio),
