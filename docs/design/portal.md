@@ -123,9 +123,12 @@ along a log spiral (18 degrees off the round), so it reads as a strand winding i
   back, so no slanted look into the hole finds the water behind the dam.
 - The arch, the skull, the reef dam and the coral clumps are as before.
 
-**What it costs** (the build's own count, against caps in `Config.Portal`): 872 seen parts (cap 950), 301 of them moving
-(cap 330: the five layers, the rim and the lip, each layer one group turned by one `BulkMoveTo` for all), 2 lights (cap
-3), 16 particles a second (cap 16). Built on the player's machine only, 40 parts a frame, once the camera first comes
+**What it costs** (the build's own count, against caps in `Config.Portal`): 867 seen parts (cap 950), 301 of them moving
+(cap 330: the five layers, the rim and the lip), 2 lights (cap 3), 16 particles a second (cap 16). Each turning group's
+blocks are welded to one unseen anchored hub (`Build.weld`), so a frame sets seven CFrames, not 301: **0.42 ms a frame**
+for the controller's whole step on Hugo's PC in a playtest (2026-12-06; moving every block was 3.3 ms), the glow's
+colours change 20 times a second. Once, as the camera first comes within 1,400 studs, the 867 parts go into the world in
+one frame (10 to 11 ms on Hugo's PC: a dropped frame or two on a phone). Built on the player's machine only, 40 parts a frame, once the camera first comes
 within 2,600 studs; in the world only while the camera is within 1,400 (the fog is whole at 1,200). Nothing on the
 server.
 
@@ -139,7 +142,8 @@ server.
    past that it lets go). In a place that streams it also waits (same cap) for the ground where you come out.
 3. **The cut.** The fish you ride (your machine holds it, and you are welded to it), or you floating, are carried there
    with your heading and speed; the camera's springs come too (`RideController.carry`), so there is no swoop.
-4. **Out.** One last shake (`PortalPop`: the nose thrown down and back) as the orange fades over 0.8 s.
+4. **Out.** The orange stays whole until the frames are calm again (the place you come out at being drawn), then one
+   last shake (`PortalPop`: the nose thrown down and back) as the orange fades over 0.8 s.
 - Riding at speed, the ride goes on: same fish, same mode, Oxygen untouched (the server never hears of it; its speed check
   warns once). The herd is where you come out (stand-in below).
 - **Reduced Motion** (the player's Roblox setting): no shakes, the orange the same. `Config.Shake.Amount` 0 turns them off
@@ -151,6 +155,14 @@ server.
   is done.
 - **For g2:** the dam is not solid (`CanCollide` false) and the lane still goes on past it (`Config.Endless.Laps` 44).
   The server needs its own unseen wall across the canyon at the face, and the lane's end, when the portal goes on.
+
+**Measured in a playtest** (2026-12-06, `portal_check.py run 1600`, riding a HellfinShark at 175-186 studs a second,
+in the middle and 160 off it): the pull began 1.93 s before the face (Lead 2), ran 1.7 to 1.95 s, held 0.02 s, full
+orange at the cut; one cut, no cancels, no errors; after it the same fish, still Riding, 8 to 9 wild fish within 300
+studs. The frame after the cut is long with the stand-in (0.34 s on Hugo's PC: the map's laps all move at once, two
+laps' jump); the orange stays whole until a frame is calm (50 ms or less, at most 0.6 s), then the last shake and the
+0.8 s fade (1.18 s from the cut to clear). Stills and a filmed ride wait for a Studio restart (its window stopped
+redrawing).
 
 **Checks:** `lune run tools/map/portal_sums_check.luau` (where it stands, the face and canyon tests, the counts and the
 shares), `tools/map/portal_dump.luau` + `tools/map/portal_preview.py` (a rough picture of the build without Studio),

@@ -50,6 +50,15 @@ local d0 = 1 -- how far before the face we were as it began, studs
 local shown = 0 -- how much orange is on the screen now (0 to 1)
 local fadeFrom = 0 -- the orange as the fade out began
 local forced = false -- the pull was started by a check (pullNow): by the clock only
+-- coming out: the frames just after the cut can be long (the place we come out at drawn, the map's laps moved); the
+-- orange stays whole through them, and the fade and the shake begin on the first calm frame
+local settling = false
+local settleSince = 0
+local outT = 0 -- the fade's own time, seconds: each frame counts at most CALM
+local lastStep = os.clock()
+local cutFrame = false -- this frame carried us (left out of the step's cost)
+local CALM = 0.05 -- a frame this short or shorter is calm (a phone at 30 a second is)
+local SETTLE_MOST = 0.6 -- held whole at most this long after the cut, seconds
 local readyAt = 0 -- not again before this os.clock()
 
 local gui: ScreenGui? = nil
@@ -167,6 +176,7 @@ local function startBuilding()
 			{ Parts = c.MostParts, Moving = c.MostMoving, Lights = c.MostLights, Particles = c.MostParticles },
 			c.BuildBatch
 		)
+		Build.weld(b)
 		built = b
 		building = nil
 	end)
@@ -236,6 +246,7 @@ local function cut(): boolean
 	local stats = PortalController.Stats
 	stats.Cuts += 1
 	stats.Carried = by
+	cutFrame = true
 	return true
 end
 
@@ -256,11 +267,10 @@ local function fadeOut(afterCut: boolean)
 	phase = "Out"
 	began = os.clock()
 	fadeFrom = shown
+	outT = 0
+	settling = afterCut
+	settleSince = os.clock()
 	Shake.rumble("Portal", "PortalPull", 0)
-	if afterCut then
-		local c = cfg()
-		Shake.play("PortalPop", c.PopShake * motion())
-	end
 end
 
 local function step()
@@ -299,6 +309,8 @@ local function step()
 	end
 
 	local now = os.clock()
+	local dt = now - lastStep
+	lastStep = now
 	local stats = PortalController.Stats
 	if phase == "Idle" then
 		if not b or now < readyAt or not inWater() or State.dying() or State.SubAloft then
@@ -371,7 +383,17 @@ local function step()
 			fadeOut(ok)
 		end
 	elseif phase == "Out" then
-		local u = math.clamp((now - began) / math.max(c.FadeOut, 0.01), 0, 1)
+		if settling then
+			paint(fadeFrom)
+			if dt <= CALM or now - settleSince >= SETTLE_MOST then
+				-- (the last shake, as the fade begins: seen, not lost in a long frame)
+				settling = false
+				Shake.play("PortalPop", c.PopShake * motion())
+			end
+			return
+		end
+		outT += math.min(dt, CALM)
+		local u = math.clamp(outT / math.max(c.FadeOut, 0.01), 0, 1)
 		-- (eased: the orange lifts quickly at first, then lingers a moment as it clears)
 		paint(fadeFrom * (1 - u) ^ 1.7)
 		if u >= 1 then
@@ -404,8 +426,9 @@ end
 function PortalController.Start()
 	RunService.PreRender:Connect(function()
 		local t0 = os.clock()
+		cutFrame = false
 		step()
-		if built and built.Model.Parent then
+		if built and built.Model.Parent and not cutFrame then
 			local ms = (os.clock() - t0) * 1000
 			local stats = PortalController.Stats
 			stats.StepMean += (ms - stats.StepMean) * 0.05

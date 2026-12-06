@@ -165,7 +165,7 @@ local LIP_F = 184 -- the gold-white lip round the core, and the core just behind
 local CORE_R = 64
 
 export type Mover = { Part: BasePart, Rel: CFrame }
-export type Group = { Pivot: CFrame, Rate: number, Parts: { Mover } }
+export type Group = { Pivot: CFrame, Rate: number, Parts: { Mover }, Hub: BasePart? }
 export type Pulse = { Part: BasePart, A: Color3, B: Color3 }
 export type Count = {
 	Parts: number,
@@ -598,19 +598,57 @@ end
 -- Every moving part where it is at time t (seconds), in one move; the glowing ones breathing between their colours
 local parts: { BasePart } = {}
 local goals: { CFrame } = {}
+-- For the game: each turning group's blocks welded to one unseen anchored hub, so a frame turns the hub (seven CFrames)
+-- and not every block (about 300 moves; measured in Studio 2026-12-06: 0.22 ms of work a frame welded, 1.36 moved one by
+-- one). The Studio tools leave it unwelded and move the blocks themselves (`pose` does either).
+function Build.weld(built: Built)
+	for _, g in built.Groups do
+		if g.Hub or #g.Parts == 0 then
+			continue
+		end
+		local hub = Instance.new("Part")
+		hub.Name = "Hub"
+		hub.Anchored, hub.CanCollide, hub.CanQuery, hub.CanTouch, hub.CastShadow = true, false, false, false, false
+		hub.Transparency = 1
+		hub.Size = Vector3.one
+		hub.CFrame = g.Pivot
+		hub.Parent = g.Parts[1].Part.Parent
+		for _, mv in g.Parts do
+			mv.Part.CFrame = g.Pivot * mv.Rel
+			mv.Part.Anchored = false
+			mv.Part.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = hub, mv.Part
+			w.Parent = hub
+		end
+		g.Hub = hub
+	end
+end
+
+local lastPulse = -math.huge
 function Build.pose(built: Built, t: number, move: (({ BasePart }, { CFrame }) -> ())?)
 	table.clear(parts)
 	table.clear(goals)
 	for _, g in built.Groups do
 		local turn = g.Pivot * CFrame.Angles(0, 0, -g.Rate * t)
-		for _, mv in g.Parts do
-			table.insert(parts, mv.Part)
-			table.insert(goals, turn * mv.Rel)
+		local hub = g.Hub
+		if hub then
+			hub.CFrame = turn
+		else
+			for _, mv in g.Parts do
+				table.insert(parts, mv.Part)
+				table.insert(goals, turn * mv.Rel)
+			end
 		end
 	end
-	if move then
+	if move and #parts > 0 then
 		move(parts, goals)
 	end
+	-- (the glow breathes at 0.6 a second: 20 steps a second are plenty, and a third of the colour changes)
+	if math.abs(t - lastPulse) < 0.05 then
+		return
+	end
+	lastPulse = t
 	local s = 0.5 + 0.5 * math.sin(t * 2 * math.pi * 0.6)
 	for _, p in built.Pulses do
 		p.Part.Color = p.A:Lerp(p.B, s)
