@@ -34,7 +34,7 @@ def tone(pal, slot, k):
 # as colour.md asks), bone and tooth in ivory, the one accent a bile yellow that glows.
 BEAST_FLOOR = (226, 120, 128)  # the floor and the wall tops: light flesh pink
 BEAST_FACE = (168, 58, 82)  # the walls' sides: deep flesh red
-BEAST_WATER = (214, 104, 118)  # what the cliffs fade into far off: a pink-red haze
+BEAST_WATER = (150, 52, 78)  # what the cliffs fade into far off: a deep red haze, well under the floor (the card)
 BEAST_GLOW = (255, 214, 72)  # bile: the pools, the ledges' glow
 BONE = (240, 226, 204)
 BONE_SHADE = (214, 196, 170)
@@ -166,17 +166,20 @@ def rib_arch(k, r, span, land=0):
     """a rib of the beast arching over the lane: thick ivory blocks along a curve from one side's floor to the
     other's, a darker joint every few, and a short stub of the next rib beside it at the top"""
     rise = min(RISE, span * 0.55)
-    thick = 11.0
-    n = 15
+    thick = 16.0
+    pts = [(-span / 2 * math.cos(math.pi * i / 64), rise * math.sin(math.pi * i / 64)) for i in range(65)]
+    length = sum(math.dist(pts[i], pts[i + 1]) for i in range(64))
+    n = max(9, math.ceil(length / (thick * 1.6)))  # pieces long enough to touch: one unbroken rib, not a dotted line
+    piece = length / n * 1.12
     for j in range(n):
         a = math.pi * (j + 0.5) / n
         x, y = -span / 2 * math.cos(a), rise * math.sin(a)
         tang = math.degrees(math.atan2(rise * math.cos(a), span / 2 * math.sin(a)))
         c = BONE_SHADE if j % 4 == 0 else BONE
-        k.box(x, y - thick / 2, 0, thick * 1.5, thick, thick * 1.2, c, n="Brick", studs=j % 4 != 0)
-        k.b[-1] = (k.b[-1][0], k.b[-1][1], k.b[-1][2], k.b[-1][3], props.axes(0, 0, -tang), k.b[-1][5], k.b[-1][6])
+        k.box(x, y - thick / 2, 0, piece, thick, thick * 1.2, c, n="Brick", studs=j % 4 != 0)
+        k.b[-1] = (k.b[-1][0], k.b[-1][1], k.b[-1][2], k.b[-1][3], props.axes(0, 0, tang), k.b[-1][5], k.b[-1][6])
     for side in (-1, 1):  # the feet: knuckles of bone where the rib meets the floor
-        k.box(side * span / 2 * 0.98, 0, 0, 20, 10, 18, BONE_SHADE)
+        k.box(side * span / 2 * 0.98, 0, 0, 26, 14, 22, BONE_SHADE)
 
 
 def bile_spring(k, r, land=0):

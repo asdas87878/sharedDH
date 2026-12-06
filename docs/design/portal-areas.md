@@ -40,5 +40,5 @@ clockwork, then golden core."
 ## Open
 1. **One second dive or five areas?** Five separate areas, each with its own portal room (built this way), or one long second
    dive with the five lands in a row (Beast, Starfall, Glitch, Clockwork, Golden Core). Either fits at x −12,000.
-2. Not yet seen in Studio (Studio was closed). Renders: `art/map/areas/beast/renders/`.
+2. Not yet seen in Studio (Studio was closed). Shape and palette checked in a render only (`art/map/areas/beast/renders/`): the fog was moved well under the floor (deep red, as on the card) and the rib arches made solid. The light, fog and glow need a Studio look, and the area has no water zone yet.
 3. Starfall, Glitch, Clockwork and Golden Core still to build.
