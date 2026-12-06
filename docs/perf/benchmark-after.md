@@ -126,6 +126,50 @@ left out. Before, the joints of a fish behind the camera were already left still
 frame; now neither is. The first sequence (seen in `cull-cut.json`) also cut sea → tanks → lane → lobby → east →
 tanks: every cut back was caught up (136, 534, 17, 3) with stale 0.
 
+## Offenders #2-#4 (ridden fish, particle emitters, auras): measured, left as they are
+
+The task's tools for these were culling effects off screen or far away, and capping particle Rate where copies
+stack. Before building either, each was switched off with the tanks, ring and hero all behind the camera (`awaySea`,
+dock looking out to sea), to see what is left to win once they're off screen. 12 s windows, the heavy scene, raw lines
+in `tools/perf/results/after/toggles-awaySea.txt`:
+
+| Switched off | CPU ms on → off | main ms | At the lobby, on screen (after suite) |
+|---|---|---|---|
+| Particle emitters (#3) | 18.9 → 18.2 (-0.7, noise) | 6.1 → 5.8 | 48.0 → 45.6 (-2.4) |
+| Auras (#4) | 18.4 → 17.8 (-0.6, noise) | 6.0 → 5.4 | 47.1 → 46.4 (-0.7) |
+| Ring fish + hero (#2) | 18.2 → 15.6 (**-2.6**) | 5.9 → 4.5 | 47.9 → 45.3 (-2.6) |
+
+- **#3 emitters, off screen:** they cost nothing measurable. The engine already skips particles it doesn't draw, so
+  turning them off out of view (or far away) wins nothing. **On screen** is where the ~2 ms is, and there every
+  particle is seen: a Rate cap where many copies stack (the Gold/Rainbow sparkles in a full tank, `Variants.sparkle`,
+  8-24 a second each) means fewer sparkles on screen. That is a visible drop, so it isn't built. It is a design call
+  for Hugo: for example, a cap of N sparkling fish per tank, or a lower Rate per fish when a tank holds more than M.
+- **#4 auras:** these already have distance culling. `AuraController` takes an aura out of the world past
+  `Auras.DrawRange` and thins it past `FewFrom` (130 studs). Off screen they cost nothing measurable. On screen,
+  cutting more would show.
+- **#2 ridden fish:** their cost stays when they are off screen (-2.6 ms either way), because it isn't drawing. It is
+  the playtest's **server** moving 12 unanchored rigs by physics, plus the replication, in the same Studio process. No
+  client-side switch can remove that without changing how other players' fish move. On a live client only the
+  receiving and drawing are left, and drawing already stops off screen. Not built. A server-side cut (e.g. ridden fish
+  as anchored, script-moved models) would change how riding works and belongs to the riding code, not a perf pass.
+
+## Getting on a tank fish (the mount), checked
+
+`tools/studio/b4_tank_ride_check.py` was run with the new scripts and, for comparison, with the scripts from before
+this work (`df28a93d`) pushed into the same place. Logs are in `tools/perf/results/after/b4/`.
+
+- `run`: **same behaviour with both.** Looking at each of the six fish picks the right one with the ring on. Letting go
+  early doesn't mount. Another player's tank is refused (`NotYours`). Too far shows no mark. The joints of every
+  fish turn ("swim" and "swim ridden" lines).
+- **A full hold mounts:** the fish leaves the tank (shown 6 → 5) and the player is moved out in front of it. In `out`'s
+  second ask: tank 2 → 1, hands 0 → 1, `mounted: true`, riding the ReefShark on land.
+- The check's own riding lines read `riding=false`, and `out` passes 5 of 22, **with the old scripts too.** The check
+  dates from before `Config.TankRide.Direct = 1` (commit `e41dfef6`, "tank fish ridden on land"): a tank fish is now
+  taken out and ridden on land, not ridden inside the tank, so its in-tank expectations no longer hold. The check
+  needs updating for Direct mode. That belongs to whoever owns the tank ride, not to this task.
+- Setting `Direct = 0` for one playtest through the runner did not take: the runner's server context loads its own
+  copy of Config. So the in-tank ride (the ridden fish's joints turned by the new pass) was not played.
+
 ## Where the tank fish's 26 ms goes (the split the before doc asked for)
 
 Each a 12 s switch at the heavy lobby (`tools/perf/results/explore/`):
@@ -180,6 +224,8 @@ All in `/home/hugo/Pictures/Ride a Fish/perf/`.
 | Swim far tank fish every 2nd or 3rd frame (as `AnimController` does for wild fish) | A share of the joint cost | Can be seen in motion, and the rule is no visible drop |
 | `StreamingEnabled` | ~325 MB of client memory (before doc, offender 6) | Map work; the lane would stream in, and that can pop |
 | CanTouch / CanQuery off on 74k static decorative parts | Broadphase and memory, unmeasured | Map parts belong to the map owner; a wrong one breaks props or the herd's map read |
+| Rate cap on stacked sparkles (offender #3) | Up to ~2 ms on screen | Fewer sparkles can be seen; see "Offenders #2-#4" |
+| Ridden fish as script-moved models (offender #2) | ~2.6 ms, mostly the server's | Changes how riding works; riding code, not a perf pass |
 | Fewer or smaller tank fish (`ShowMost`, size in tank) | The biggest lever (the 26 ms) | Changes what the player sees: a design call |
 
 ## Limits (read before quoting)
@@ -195,8 +241,8 @@ All in `/home/hugo/Pictures/Ride a Fish/perf/`.
 - The cull's win is not in the suite's numbers (the bench never stands where tanks are out of view). It is in "The cull
   at work", from single 8 s windows.
 - **Server Heartbeat:** the before doc has no server number, so there is no % change to give. No server code changed.
-- Getting on a tank fish (the mount) was not played in these checks: `full_check` has no step for it. The fish being
-  ridden is left out of the lap pass, and its tag comes off on the mount, so its lap is dropped.
+- Getting on a tank fish: see "Getting on a tank fish (the mount), checked". The land ride (Direct 1, what ships)
+  works the same as before. The in-tank ride (Direct 0) was not played.
 
 ## How to run it again
 

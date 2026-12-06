@@ -821,7 +821,10 @@ local function client()
 			end
 		elseif cmd.kind == "toggles" then
 			out.windows = {}
-			wanted = STOPS[cmd.at]
+			local own = cmd.at
+			wanted = if type(own) == "table" -- (a camera of its own: {eye xyz, target xyz})
+				then CFrame.lookAt(Vector3.new(own[1], own[2], own[3]), Vector3.new(own[4], own[5], own[6]))
+				else STOPS[own]
 			task.wait(cmd.settle or 5)
 			for _, name in cmd.list do
 				local toggle = TOGGLES[name] or cfgToggle(name)
