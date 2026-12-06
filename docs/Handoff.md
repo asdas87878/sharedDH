@@ -12,11 +12,13 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   wired. All 36 model ids are in `tools/creatures/assets.json`.
 - **Each fish in its land (offline, `fb34a50d`):** `second_dive_fish_check.luau` passes 317 of 317. A spawn table
   (FishService's own `pool()` rule, kinds against lands 1-15) shows the following.
-  - **Switch on:** every one of the 36 is stocked in its own land and the next two (Reach 2), never in lands 1-10. Lands
-    11 and 12 also get lands 9 and 10's kinds (18% and 14% of their herd). That is the same Reach rule every land has.
+  - **Switch on:** every one of the 36 is stocked in its own land and the next two (Reach 2), never in lands 1-10. So
+    "only in its own land" is not the game's rule: a fish is stocked in its land and the two after it, in every land.
+    Land 11 also gets kinds from lands 9 and 10 (18% of its herd), and land 12 from lands 10 and 11 (14%).
   - **Switch off:** none of the 36 swims anywhere, and the Index has ten lands.
-  - **In Studio** (Aki's per-land count, m2 entry): no stand-ins, and every land has its own kinds. A few kinds strayed
-    further than their two lands as the herd swam down, about 10 of some 520 fish seen.
+  - **In Studio** (Aki's per-land count, m2 entry): no stand-ins, and every land has its own kinds. About 10 of the
+    roughly 470 fish seen were outside their land and the two after it. Some drifted down from upstream; land 14's two
+    land-15 kinds were most likely stocked at the border.
   - **For Hugo:** do you want Underworld and Graveyard fish swimming in Inside the Beast and Starfall Trench? If not,
     the second dive needs its own Reach rule at the portal (a code change).
 - **The portal leads to land 11:** Kip's `portal_check` (m1 entry): cut to (-12001, -31, 130), still riding the same
@@ -29,14 +31,19 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - **What it doesn't show:** these are the stand-in styles for 35 of the 36 (until Hugo OKs the style rows, f2's
     note).
   - **Log:** `work/f3/redzone_lands.log`.
-- **One ride from land 11 to the dive's end** (`second_dive_check.py through 150`, endless air):
-  - **The ride:** 11, 12, 13, 14 and 15 in turn, 12 to 24 s a land, worst frame 30 ms, no errors.
-  - **Open for m1:**
-    1. The first leg ended in a fail 1.8 s into land 12 on all three runs, at the same spot. Without endless air,
-       riding drains 2% of the max every 0.37 s, which empties the check's meter at about that point. It still
-       happened once with the air switch set, so the cause is not proved.
-    2. At the dive's end (14,820 of 15,092 studs) the ride went Free and the rider was in land 11 again (2,679 m),
-       with one 170 ms frame.
+- **One ride from land 11 to the dive's end** (`second_dive_check.py through 150`): **not a clean result.** A second
+  copy of this session was sending its own check commands into the same playtest at the time, so some seats are
+  probably not the check's own.
+  - **Seen:** one ride crossed the joins 11→12→13→14→15 (12 to 24 s a land, worst frame 30 ms, no errors) and ended
+    Free near the lane's end.
+  - **Leg 1 failed in land 12 on all three runs:** each time 16.9 s after the seat, 1.8 s into land 12. Without endless
+    air, riding drains 2% of the max every 0.37 s, which empties the check's meter at about that point. So this is the
+    check's meter, not the join: the leg that crossed the same join with air on did not fail. One run failed this way
+    with the air switch set, most likely because the switch hadn't taken yet. Not proved.
+  - **After the fails:** the rider was back at land 11's start (2,678 m). The check has no re-seat of its own, so
+    this was most likely the other copy's command. The `s=` in those lines is the check's last lane place, not where
+    the rider was.
+  - **For m1:** run `through` once more on a quiet Studio, with `AdminEndlessAir` set before the seat.
   - **Log:** `work/f3/through_air.log`.
 - **`full_check.py all` on `fb34a50d`, both switches off** (the game as it would ship): boot, seahorse, sub trip, dive,
   fail and black all pass, with no errors on the server or the client. The one miss is the known pen line (it expects a
@@ -56,12 +63,25 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - Edit mode, mouse and camera reset; `full_check.py place`: 179 of 179 scripts the same bytes as main.
   - Left as before: `ServerStorage.HandMapBackup` (in v54, v94 and v114) and Rojo's session lock.
   - Nothing saved by hand (it's a Team Create place).
-- **Ready to publish:** only main as it is: `SecondDive.On` 0 and `Portal.On` 0, which is today's game plus the off
-  switches. Lands 11-15, the portal and the 36 fish are not ready until:
+- **Streaming (s1):** not in the place. `tools/perf/stream_map.luau MODE="status"` (read only): StreamingEnabled
+  false, the Dock a Folder, no chunks, the same as live.
+- **Ready to publish, on Hugo's word only: main as it is** (`fb34a50d`, `SecondDive.On` 0, `Portal.On` 0). That is not
+  only switched-off work. Since v114 (`1de7d84d`) these are **live even with the switches off**:
+  - Hugo's trait rows for lands 1-10 (`20ca54bb`: Breakers, Predators, Tanks);
+  - FishModel's `_Clear` joining (`0059986b`);
+  - Course's main lane built from the main lands only;
+  - m1's Zones and FishService edits, byte-identical when off;
+  - the pcall'd Studio switch in Config (`130050a8`);
+  - the 36 new models in the place's `ReplicatedStorage.FishModels` (123 now): every client downloads them, and the
+    live owner must be able to load Hugo's meshes or they warn.
+
+  `full_check.py all` above is the evidence that this build boots and plays.
+
+  Lands 11-15, the portal and the 36 fish are not ready until:
   - Hugo picks the pacing (`docs/design/progression-2.md`, question 4);
   - Hugo OKs the 35 style rows and Heartbeat Ray's prototype (`docs/design/new-fish-struggles.md`);
   - the live owner can load the 36 meshes (uploaded as Hugo's account);
-  - m1's open items are settled: the dive's end, a server wall at the portal, the "PortalStream" ask, the land strip's
+  - m1's open items are settled: a clean `through` ride to the dive's end, a server wall at the portal, the "PortalStream" ask, the land strip's
     five tiles;
   - lands 11-15 get saddles (`Config.Saddles.Land` has ten);
   - the Index tabs fit on a phone (37-39 px against a 55 px minimum, m2 entry);
