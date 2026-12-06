@@ -284,7 +284,9 @@ end
 
 local function step()
 	local c = cfg()
-	if c.On == 0 or not lapsOk() then
+	-- (in Studio a check switches it on with Workspace's "PortalOn" 1, as Services/PortalService reads it: g2)
+	local on = c.On == 1 or (RunService:IsStudio() and workspace:GetAttribute("PortalOn") == 1)
+	if not on or not lapsOk() then
 		if built or building or phase ~= "Idle" then
 			tearDown()
 		end
