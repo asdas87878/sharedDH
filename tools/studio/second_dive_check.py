@@ -40,6 +40,8 @@ ask.OnServerEvent:Connect(function(player, verb, a, b, c)
 	if verb == "report" then
 		RS:SetAttribute("SDClient", tostring(a))
 	elseif verb == "ride" then
+		-- (endless air: the meter drains a share of the max, so even a huge max runs out in a long ride)
+		player:SetAttribute("AdminEndlessAir", true)
 		RideService.setMax(player, 1e13)
 		RideService.sandboxReset(player, nil, c, "", { At = a, Along = b })
 	elseif verb == "stats" then
