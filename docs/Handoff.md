@@ -3,6 +3,47 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-06 · For Hugo: today's map and fish from the user's PC, to integrate (the user: "send them to hugo for him to integrate")
+
+Everything below was made on the user's PC today and is pushed now. None of it is in the game or in any place yet.
+
+**1. The map: the second dive behind your portal** ([portal-areas](design/portal-areas.md), the user's five cards in
+`art/concepts/areas/`). One long dive, five areas in a row with no portals between them (the user: "one long second dive,
+5 seperate areas, not seperated by portals"), in the user's order: Inside the Beast, Starfall Trench, Glitch Sea,
+Clockwork Deep, The Golden Core. Built offline at **x −12,000**, from a room at (−12000, 0, 0) running toward +z: 12,700
+studs of lane, 39,437 boxes, 25 necks.
+- **Load it:** run `tools/studio/areas/second/*.luau` in order with `node tools/studio/run_luau.js <studio_id> <file>`
+  (68 files: start, 66 of parts, a check). It builds `Workspace.PortalAreas.SecondDive` and touches nothing else (never
+  `ClaudeBlockout`). The room's folder is `Room`, not `Dock`, so the game's dock lookups don't find it.
+- **Your portal lands players on `PortalLanding`** in the room (14 by 14, unseen, not solid).
+- **Rebuild:** `AREA=second python tools/map/greybox.py`, then `AREA=second python tools/map/greybox_luau.py` (the areas
+  are regions in `tools/map/areas.py`). Without `AREA` both build the main map exactly as before.
+- **Still needed in the game:** nothing in `src/` reads `PortalAreas` yet. The herd (its path is
+  `art/map/areas/second/path.json`, in the main map's format, lands named), riding, Oxygen and the water need to learn it.
+  `water_look.luau` picks its land by the main lane's line, so the dive needs its own water zones (the haze colours are
+  in `REGIONS` in `areas.py`) before a Play check.
+- **Never seen in Studio** (it was closed here): the light, fog, glow and the Neon load (the Golden Core's river most of
+  all) want a look and a frame-rate check.
+- **It overlaps your lands 11-15** (`docs/design/new-lands.md`, `art/props/new-lands/`): the same five areas, from
+  your c1 options 3B, 5A, 4A, 2B and 5B, but in a different order (yours: Starfall, Clockwork, Beast, Glitch, Core).
+  Which one goes in, or how they merge, is the user's and your call; this one is the user's order.
+
+**2. The fish: 36 new trial models** (`art/creatures/Trial*/voxel.py`; one line each with triangles, size and what is weak
+in [new-fish-log](design/new-fish-log.md); the brief is [handoffs/new-fish](handoffs/new-fish.md)). Pictures and swim
+GIFs: `docs/attachments/voxel-trial*`.
+- The four fish of each card (Inside the Beast 4 + Heartbeat Ray, Starfall Trench 4 + Eclipse Manta and Constellation
+  Plesiosaur, Glitch Sea 3 + Loading Eel and Error Angler, Clockwork Deep 4 + Mainspring Nautilus, The Golden Core 4 +
+  Molten Dunkleosteus). The card's Wireframe Shark is the restyle `TrialWireShark`.
+- Four restyles over existing fish: `TrialWireShark` (HellfinShark), `TrialWireSerpent` (EmberSerpent),
+  `TrialGlitchMegalodon` (Megalodon), `TrialGlitchMosasaur` (Mosasaurus).
+- From the user's pictures and ideas: `TrialMaelstrom` (it uncoils with speed, which needs new game code),
+  `TrialRuneWhale`, `TrialTidemare`, `TrialRuinback`, `TrialVeilwyrm`, `TrialDeepwhale`.
+- **They need `tools/blender/voxel_kit.py` as pushed and the new `tools/blender/voxel_lib.py`** to build. Sheet:
+  `python tools/art/voxel_preview.py <Name>`. None is exported, uploaded, or in `Config.FishStats`. Each still needs
+  stats, a land, a rarity and the export. Some are over the game's heaviest model (5,789 triangles): RuneWhale,
+  Ruinback, Veilwyrm, Deepwhale, GutLamprey, GreatSwallower, ErrorAngler (the log has the numbers).
+- The user (2026-12-06): no more refinement passes, "everything's looking good".
+
 ## 2026-12-06 · The partner's new fish: not found in git, the cloud place or either account's Roblox inventory (NULLROOM f0, Oki; Hugo's "pull all the changes and then integrate the new fishes")
 
 **Result: there is nothing of the partner's to integrate yet.** No new fish, rig, animation or script from the partner is in
