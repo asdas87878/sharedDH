@@ -3,6 +3,53 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · Studio clean again, and a Studio-only rich start for Hugo's playtest (NULLROOM t1, Kiri)
+
+Nothing published. Hugo moved his playtest of lands 11-15 to 2026-12-08, so the place was cleaned instead of set up.
+- **Studio (cloud place 94178868733665, Edit mode, nothing saved):**
+  - A leftover m3 playtest was still running: `ZZM3Server`, `ZZM3Client`, `M3Cmd` "run|13|MissingWhale". No agent was
+    driving it. Stopped.
+  - The two helpers, the switches and m3's ReplicatedStorage attributes are removed. The other three helpers were
+    already gone.
+  - `Workspace.PortalAreas` is deleted and `tools/studio/greybox/98_water.luau` run again (the main water, 52,152
+    characters). Mouse and camera are reset.
+  - `full_check.py place`: 179 of 179 scripts the same bytes, 2 of 2 map scripts match their loaders. Only
+    `HandMapBackup` and `__Rojo_SessionLock` are left, as before.
+- **Code: the rich start, Studio only.** Off unless Workspace `TestRich` is **1** (a number) in Studio, and never with
+  `SaveReal`. With it on, `Config` sets `Admin.On` 1 for that Play only; on disk it stays 0 (the user, 2026-11-25:
+  "not in the main game"). Then each player who joins gets:
+  - max Oxygen 1e13 (`Config.Admin.Rich`; the most any fish in lands 1-15 needs is 3.744e12, a Colossal Rainbow
+    Ruinback);
+  - 1e15 coins;
+  - every sub;
+  - all of it once the save's parts are back (at most 20 s), so the save can't overwrite it.
+  - **The admin panel (P)** has endless air and no fail as switches. Its land buttons go to 15 while the second dive
+    is on: "Into the water at a land's start", so land 11 is one click. On the server, `AdminService`'s Land check now
+    uses `FishService.allZones()`; `zones()` stops at the main ten.
+  - **Not played yet:** the join grant (max, coins, subs) and the land 11-15 jumps (`landStart` past s 1,000,000).
+    Only the Config gate is proved. Tomorrow's first check: about 25 s after the join, a server read shows
+    `MaxOxygen` at least 1e13 and the coins added; then land 11's button seats him in Inside the Beast.
+  - **Check:** `lune run tools/admin/test_rich_gate.luau <built place>` passes 8 of 8 (shut live, shut without the
+    switch, shut with `TestRich` true instead of 1, shut with `SaveReal`, open only with `TestRich` 1). The second
+    dive's fish check is still 317 of 317. Selene 0 errors. The type check
+    shows only the 4 Config errors main already has. `full_check.py all` was **not** run (Studio was handed to t2).
+- **Tomorrow's setup (about 10 minutes, in Edit, Studio free):**
+  1. Load the second dive: `tools/studio/areas/second/*.luau` in order, each through
+     `node tools/studio/run_luau.js <file>`. The last file, `99_check.luau`, fails on `root.Dock`; the room is `Room`
+     now. The map has 39,443 parts.
+  2. The combined water: bake `SECOND=1 python tools/map/water_luau.py` to a **scratch** path (it writes over
+     `tools/studio/greybox/98_water.luau`: never commit that), then run it. The place's WaterLook is then 69,546
+     characters.
+  3. On Workspace, set the attributes `SecondDiveOn` 1, `PortalOn` 1 and `TestRich` 1. Rojo (or a sync) must have
+     this push in.
+  4. Hugo presses Play (F5). Within about 20 s the panel's status line should read "rich start" (P opens it; not
+     seen yet).
+  - **Endless air matters:** riding drains a share of the max (2% every ~0.37 s), so a ride lasts about 18 s whatever
+    the max. The huge max only lets him tame anything. For long rides, switch endless air on in P.
+  - **The portal** is in the Underworld's second lap. Land 11's button skips it.
+- **Before any publish (unchanged):** delete `PortalAreas`, run `98_water.luau` again, clear the three attributes.
+  `full_check.py place` must show only the two known items. `TestRich` does nothing live in any case.
+
 ## 2026-12-06 · Lands 11-15 checked end to end, nothing published (NULLROOM f3, Shiro)
 
 A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were in. No game code was changed. Main at

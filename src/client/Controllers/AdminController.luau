@@ -163,6 +163,16 @@ local function find(typed: string)
 	say("no fish called " .. typed, Color3.fromRGB(255, 120, 120))
 end
 
+-- the lands to jump to: the main ten, and the second dive's 11-15 while it is on (Config.SecondDive; in Studio its
+-- Workspace switch, as for Hugo's rich playtest: Config.Admin.Rich)
+local function landCount(): number
+	return if Config.SecondDive.On == 1 then math.max(10, #Kit.LandShort) else 10
+end
+
+local function landRows(): number
+	return math.ceil(landCount() / 5)
+end
+
 local function build()
 	local gui = new("ScreenGui", {
 		Name = "Admin",
@@ -174,7 +184,7 @@ local function build()
 		Name = "Panel",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.5, 0),
-		Size = UDim2.fromOffset(WIDE, 452),
+		Size = UDim2.fromOffset(WIDE, 452 + (landRows() - 2) * 26),
 		BackgroundColor3 = DARK,
 		BackgroundTransparency = 0.08,
 		BorderSizePixel = 0,
@@ -235,7 +245,7 @@ local function build()
 	label(face, 10, y, inner, "INTO THE WATER AT A LAND'S START")
 	y += 20
 	local lw = (inner - 4 * 4) / 5
-	for i = 1, 10 do
+	for i = 1, landCount() do
 		local col, row = (i - 1) % 5, (i - 1) // 5
 		button(
 			face,
@@ -250,7 +260,7 @@ local function build()
 		).TextSize =
 			10
 	end
-	y += 58
+	y += 58 + (landRows() - 2) * 26
 
 	-- a fish in your hands
 	label(face, 10, y, inner, "A FISH IN YOUR HANDS (put it in the tank)")

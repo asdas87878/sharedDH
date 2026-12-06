@@ -57,19 +57,60 @@ local function findOwner(player: Player)
 	end
 end
 
-local function join(player: Player)
-	if not RunService:IsStudio() then
-		findOwner(player)
-	end
-	player:SetAttribute("Admin", if allowed(player) then true else nil)
-end
-
 local function done(player: Player, text: string)
 	remote:FireClient(player, "Done", text)
 end
 
 local function refuse(player: Player, text: string)
 	remote:FireClient(player, "Refused", text)
+end
+
+-- Hugo's rich playtest (Config.Admin.Rich; Studio only, Workspace "TestRich" 1, never with SaveReal): once the save
+-- has been given back (or after a while if saving is off), so it doesn't overwrite this, the player starts with Oxygen
+-- for any fish in lands 1-15, the coins and every sub. On the dock, so raising the max is safe.
+local RICH_WAIT = 20 -- seconds at most for the save's parts
+local function rich(player: Player)
+	if not Config.Admin.TestRich or not RunService:IsStudio() or workspace:GetAttribute("SaveReal") == true then
+		return
+	end
+	local from = os.clock()
+	local function ready(): boolean
+		if player.Parent == nil then
+			return true
+		end
+		if RideService.stateOf(player) == nil or not player:GetAttribute("Plot") then
+			return false
+		end
+		for _, part in { "Oxygen", "Trainer", "Tank", "Sub" } do
+			if player:GetAttribute("Saved" .. part) ~= true and os.clock() - from < RICH_WAIT then
+				return false
+			end
+		end
+		return true
+	end
+	while not ready() and os.clock() - from < RICH_WAIT * 2 do
+		task.wait(0.25)
+	end
+	if player.Parent == nil then
+		return
+	end
+	local rules = Config.Admin.Rich
+	RideService.setMax(player, rules.Oxygen)
+	if player:GetAttribute("Plot") then
+		AquariumService.give(player, rules.Coins)
+	end
+	SubService.unlockAll(player)
+	done(player, "rich start: max Oxygen, coins and every sub (P: endless air, lands)")
+end
+
+local function join(player: Player)
+	if not RunService:IsStudio() then
+		findOwner(player)
+	end
+	player:SetAttribute("Admin", if allowed(player) then true else nil)
+	if Config.Admin.TestRich then
+		task.spawn(rich, player)
+	end
 end
 
 local function number(value: any): number?
@@ -136,7 +177,8 @@ local function act(player: Player, kind: any, a: any, b: any, c: any)
 		done(player, "max Oxygen " .. n)
 	elseif kind == "Land" then
 		local index = number(a)
-		if not index or index % 1 ~= 0 or index < 1 or index > #FishService.zones() then
+		-- (every land, the second dive's 11-15 too while it is on: Config.SecondDive)
+		if not index or index % 1 ~= 0 or index < 1 or index > #FishService.allZones() then
 			return refuse(player, "no such land")
 		end
 		if state == "Carried" or state == "Drowning" or state == nil then
@@ -147,7 +189,7 @@ local function act(player: Player, kind: any, a: any, b: any, c: any)
 			return refuse(player, "no start for land " .. index)
 		end
 		RideService.sandboxReset(player, nil, landFish(index), "", place)
-		local zone = FishService.zones()[index]
+		local zone = FishService.allZones()[index]
 		done(player, "to land " .. index .. (if zone then " (" .. zone.Name .. ")" else ""))
 	elseif kind == "Fish" then
 		local fish = if type(a) == "string" then Config.FishById[a] else nil

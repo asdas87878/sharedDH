@@ -3342,7 +3342,26 @@ Config.Admin = {
 	Owner = 1, -- 1: the place's owner (a user, or a group's owner) is allowed; 0: only the list
 	Maxes = { 200, 500, 2000, 4500, 8000 } :: { number }, -- the max Oxygen buttons (past 2000: the extra thin rings)
 	Coins = { 1000, 100000 } :: { number }, -- the coin buttons
+	-- Hugo's rich playtest (NULLROOM t1, 2026-12-07), STUDIO ONLY: Workspace's "TestRich" 1, set in Edit before Play,
+	-- opens this panel (On 1 for that Play) and starts each player rich (AdminService.rich): Oxygen past the most any
+	-- fish in lands 1-15 needs (3.744e12, a Colossal Rainbow Ruinback, at 2026-12-07's numbers), these coins and every
+	-- sub. Endless air stays the panel's switch. Never with SaveReal (the real save). Nothing here is read live.
+	Rich = { Oxygen = 1e13, Coins = 1e15 },
+	TestRich = false, -- set below, never by hand
 }
+-- (Studio only, as Config.SecondDive's switch; pcall'd: the offline Lune checks have no RunService or workspace)
+local testRich = pcall(function()
+	assert(
+		game:GetService("RunService"):IsStudio()
+			and workspace:GetAttribute("TestRich") == 1
+			and workspace:GetAttribute("SaveReal") ~= true,
+		"not a rich playtest"
+	)
+end)
+if testRich then
+	Config.Admin.On = 1
+	Config.Admin.TestRich = true
+end
 
 ----------------------------------------------------------------------------------------------------------------------
 -- The leaderboards: three boards in the hub, who is on them, and where they stand
