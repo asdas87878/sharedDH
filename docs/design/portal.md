@@ -7,8 +7,9 @@ Hugo, 2026-12-06: *"At the end design an animated portal (see reference for insp
 sure it fits along the borders though and is underwater themed."* The reference is a deep-teal whirlpool: strands of
 water spiralling into a tunnel, a bright gold-white ring round a black core, gold motes and bubbles.
 
-**State: three options built and filmed in Studio as a test; nothing in the game.** (NULLROOM mission "Ride a Fish
-update", task p1.) They were built in the cloud place's Edit session under `Workspace.PortalTest`, filmed from the
+**State (2026-12-06, NULLROOM pt): Hugo picked B. Its inside is redone as a deep swirl and it is in the game's code with
+the way through it (the orange pull, the shake, the pop out), behind `Config.Portal.On` (0).** See "B, final" below.
+Before that (task p1): three options built and filmed in Studio as a test. They were built in the cloud place's Edit session under `Workspace.PortalTest`, filmed from the
 rider's approach, then `portal_shots.py off` took the test out and put Lighting and the camera back. Nothing was saved
 or published. Hugo picks one (or a mix); after that it goes into the game as a client script.
 
@@ -95,7 +96,68 @@ anchored and moved by one `BulkMoveTo` a frame, with no physics and no joints.
 - `portal_shots.py off` puts Lighting and the camera back and removes `Workspace.PortalTest`. Only one capture runs at
   a time (a lock in the frames folder).
 
-## Putting the chosen one in the game (not done)
+## B, final (NULLROOM pt, 2026-12-06)
+
+Hugo on B: *"make inside of portal not so one dimensional, and equal distribution of orange to blue, not in this
+separated way but swirls together (orange thicker and purple more on the outside and rim)."* And the way through:
+*"When entering the portal your vision should get slowly faded to a light orange while the camera slowly starts shaking
+more and more, until you pop out at the next area where the camera shakes for a last time as the light fades out."*
+
+**The inside is a tunnel now.** Five layers of spiral arms, each deeper (f 16 to 162 studs behind the dam's face),
+narrower (outer radius 206 down to 106) and quicker (0.11 to 0.62 radians a second, all the one way) than the one before.
+In every layer orange arms and blue-purple arms lie between each other. Each arm is a strand of blocks laid end to end
+along a log spiral (18 degrees off the round), so it reads as a strand winding in, not as rungs.
+- **Orange thicker and inward:** orange blocks are 22 studs wide to purple's 13; the purple arms stop part way in on the
+  deeper layers (100%, 100%, 75%, 50%, 30% of the way) and the orange ones start part way in on the first two (30%, 10%).
+- **Purple outside and on the rim:** a ring of 40 glowing violet and blue blocks just inside the hole's edge, turning
+  slowly; the first layer's outer purple ends glow too. Both are brighter and bluer than the Underworld's fog
+  (112, 93, 195), so the rim holds from the approach.
+- **Even:** the swirl's face area is orange 36,700 to purple 35,800 studs² with the rim counted with purple (1.16 to 1
+  without the rim's share in the middle). By radius: 60-100 studs 88% orange, 100-140 66%, 140-180 63%, 180-230 (the rim)
+  0%. `tools/map/portal_sums_check.luau` checks these.
+- **The dark core stays,** with a gold-white lip round it at the tunnel's end (two rings, turning back against the swirl,
+  breathing gold to white): the reference's bright ring. The old three-ring halo at the front is gone: it was the
+  "separated" orange.
+- **Depth by hand:** each deeper layer is shaded darker (the fog barely changes over 200 studs), the inner ends of the
+  deeper orange arms glow (the core's light), and a cone of 48 dark plates closes the tunnel from the hole's edge to the
+  back, so no slanted look into the hole finds the water behind the dam.
+- The arch, the skull, the reef dam and the coral clumps are as before.
+
+**What it costs** (the build's own count, against caps in `Config.Portal`): 872 seen parts (cap 950), 301 of them moving
+(cap 330: the five layers, the rim and the lip, each layer one group turned by one `BulkMoveTo` for all), 2 lights (cap
+3), 16 particles a second (cap 16). Built on the player's machine only, 40 parts a frame, once the camera first comes
+within 2,600 studs; in the world only while the camera is within 1,400 (the fog is whole at 1,200). Nothing on the
+server.
+
+**The way through** (`Controllers/PortalController`, numbers in `Config.Portal`):
+1. **The pull.** From 2 s (at your speed toward it) before the dam's face, or 60 studs, anywhere across the canyon it
+   closes: a light orange (255, 196, 140) fills the screen, slowly at first (its share is the pull's progress to the power
+   1.6), the world under it turns warm (Lighting's colour correction, our machine only), and a rumble grows with it
+   (`Shake.Presets.PortalPull`, to the power 1.5). It runs on the clock: 1.5 to 2 s, all orange as you reach the face (a
+   fast fish), or after 2 s whatever (a slow one). Turned away in its first 35%, it fades back.
+2. **The hold.** All orange. A hop in the air is the hop's own to move, so the cut waits for it to land (at most 1.5 s;
+   past that it lets go). In a place that streams it also waits (same cap) for the ground where you come out.
+3. **The cut.** The fish you ride (your machine holds it, and you are welded to it), or you floating, are carried there
+   with your heading and speed; the camera's springs come too (`RideController.carry`), so there is no swoop.
+4. **Out.** One last shake (`PortalPop`: the nose thrown down and back) as the orange fades over 0.8 s.
+- Riding at speed, the ride goes on: same fish, same mode, Oxygen untouched (the server never hears of it; its speed check
+  warns once). The herd is where you come out (stand-in below).
+- **Reduced Motion** (the player's Roblox setting): no shakes, the orange the same. `Config.Shake.Amount` 0 turns them off
+  too, and on a phone every shake is 0.7 of itself (`Shake.Touch`).
+- **Phones:** the orange covers the notch and the bars (`ScreenInsets` None, `IgnoreGuiInset`).
+- **Where you come out: a stand-in.** `Config.Portal.To` is nil until land 11 (Starfall Trench) is built (task g2): you
+  come out at the same place two laps back (lap 0's copy of the neck, 4,880 studs back, 708 higher), in the Underworld,
+  so the ride and the herd go on. g2 sets `To` to land 11's start (a CFrame: where, and the way on); the turn to its way
+  is done.
+- **For g2:** the dam is not solid (`CanCollide` false) and the lane still goes on past it (`Config.Endless.Laps` 44).
+  The server needs its own unseen wall across the canyon at the face, and the lane's end, when the portal goes on.
+
+**Checks:** `lune run tools/map/portal_sums_check.luau` (where it stands, the face and canyon tests, the counts and the
+shares), `tools/map/portal_dump.luau` + `tools/map/portal_preview.py` (a rough picture of the build without Studio),
+`python tools/studio/portal_check.py` (in a playtest: seated before the portal, rides through; the times, the orange, the
+cut, the ride after, the herd, the frame cost).
+
+## Putting the chosen one in the game (done for B, above; the old plan)
 
 - A client script builds it at lap 2's copy of the neck: the same code as `tools/map/portal_options.luau` with the
   lap shift added, and runs `tools/map/portal_animate.luau`'s loop on RenderStepped with the near rule.

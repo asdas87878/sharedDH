@@ -6,7 +6,7 @@
 -- `OPTION = "CLEAR"` takes it all out again.
 --   node ~/Projects/studio-runner/studio-run.mjs tools/map/portal_options.luau OPTION='"A"'
 --   A: a voxel whirlpool: strand rings spinning into a gold ring, beams spiralling in, swirl arms across the dam
---   B: a coral and bone arch (a skull at its top) round a spinning vortex disc
+--   B: a coral and bone arch (a skull at its top) round a deep swirl: Hugo's pick, built by the game's own builder
 --   C: a kelp tunnel: strands swaying as they spiral back into a glowing ring, trails running down it
 -- Every option closes the whole canyon at that point, from the floor and the terraces up to the cliff tops, measured
 -- here by raycasts (the "dam"); the portal sits on the lane's floor. It moves only by tools/map/portal_animate.luau
@@ -465,146 +465,39 @@ if OPTION == "A" then
 		Color = ColorSequence.new(C.foam),
 	})
 elseif OPTION == "B" then
-	-- B. THE CORAL AND BONE ARCH: the dam is a reef wall (stone with coral clumps); a spine arches over the hole with
-	-- ribs pointing in and a skull at its top; in the hole, a disc of spiral arms spins round a gold ring and a black core.
-	PY = floorY + 200
-	local holeR = 212
-	local function reef(m: Instance, x: number, y0: number, y1: number)
-		local y = y0
-		while y < y1 - 1 do
-			local h = math.min(y1 - y, CELL * rng:NextInteger(1, 3))
-			local roll = rng:NextNumber()
-			local colour = if roll < 0.8 then C.dam elseif roll < 0.88 then C.damDeep else C.coral[rng:NextInteger(1, 4)]
-			local stick = if colour == C.dam or colour == C.damDeep then 0 else rng:NextInteger(2, 8)
-			blk(
-				m,
-				at(x, y + h / 2, 8 - stick / 2),
-				Vector3.new(CELL, h, 16 + stick),
-				colour,
-				Enum.Material.SmoothPlastic,
-				colour == C.dam
-			)
-			y += h
-		end
-	end
-	dam("Dam", 0, 16, { x = PX, y = PY, r = holeR }, reef, C.coral[1])
-	-- the spine: vertebrae round the hole's top, from the floor on one side to the floor on the other
-	local arch = Instance.new("Model")
-	arch.Name = "Arch"
-	arch.Parent = root
-	local ar = holeR + 24
-	local a0 = math.asin(math.clamp((floorY + 10 - PY) / ar, -1, 1)) -- where the arch meets the floor
-	local n = 26
-	for i = 0, n do
-		local a = a0 + (math.pi - 2 * a0) * i / n
-		local x, y = PX + math.cos(a) * ar, PY + math.sin(a) * ar
-		local cf = at(x, y, -14) * CFrame.Angles(0, 0, a + math.pi / 2)
-		blk(arch, cf, Vector3.new(30, 26, 26), if i % 2 == 0 then C.bone else C.boneDeep)
-		blk(arch, cf * CFrame.new(0, 0, -16), Vector3.new(10, 10, 8), C.boneDeep) -- (the knob on its front)
-		if i % 2 == 1 and i > 1 and i < n - 1 then -- a rib, pointing in and curling
-			local rib = at(x, y, -10) * CFrame.Angles(0, 0, a + math.pi / 2)
-			for k, sz in { 16, 12, 8 } do
-				rib = rib * CFrame.new(0, -sz - 2, 0) * CFrame.Angles(0, 0, 0.25)
-				blk(arch, rib, Vector3.new(sz, sz + 4, sz), if k == 3 then C.boneDeep else C.bone)
-			end
-		end
-	end
-	-- the skull at the top
-	local sk = at(PX, PY + ar + 34, -26)
-	blk(arch, sk, Vector3.new(76, 58, 50), C.bone)
-	blk(arch, sk * CFrame.new(0, 26, 4), Vector3.new(60, 12, 40), C.bone)
-	for _, sx in { -18, 18 } do
-		blk(arch, sk * CFrame.new(sx, 4, 25.5), Vector3.new(20, 18, 2), C.core) -- eyes
-		local eye = blk(arch, sk * CFrame.new(sx, 4, 26.5), Vector3.new(6, 6, 1), C.teal[4], Enum.Material.Neon)
-		eye.Name = "Eye"
-	end
-	blk(arch, sk * CFrame.new(0, -10, 25.5), Vector3.new(8, 10, 2), C.core) -- nose
-	for t = -2, 2 do
-		blk(arch, sk * CFrame.new(t * 12, -30, 20), Vector3.new(9, 12, 9), C.bone) -- teeth
-	end
-	-- coral clumps at the arch's feet, their tips glowing
-	local tips = group("Tips", "Pulse", at(PX, PY, 0), 1.3)
-	tips:SetAttribute("PulseA", C.coral[1])
-	tips:SetAttribute("PulseB", C.goldW)
-	for _, side in { -1, 1 } do
-		local fx = PX + side * (ar + 40)
-		for k = 0, 6 do
-			local h = rng:NextInteger(40, 110)
-			local x = fx + rng:NextInteger(-50, 50)
-			local g = (ground[math.floor(x / CELL + 0.5) * CELL] or 0)
-			local colour = C.coral[rng:NextInteger(1, 4)]
-			blk(root, at(x, g + h / 2, -24 - k * 3), Vector3.new(14, h, 14), colour)
-			blk(
-				root,
-				at(x + 9, g + h * 0.6, -24 - k * 3) * CFrame.Angles(0, 0, -0.6),
-				Vector3.new(10, h * 0.4, 10),
-				colour
-			)
-			blk(tips, at(x, g + h + 5, -24 - k * 3), Vector3.new(16, 10, 16), C.coral[1], Enum.Material.Neon)
-		end
-	end
-	-- the vortex disc: a still back disc, two layers of spiral arms (the front one quicker), gold ring turning back
-	disc(root, PX, PY, 34, holeR + 40, 12, 6, C.teal[1]) -- (wider than the hole: rays past its edge land on it)
-	for layer = 1, 2 do
-		local f = if layer == 1 then 22 else 14
-		local m, pivot = spinGroup("Arms" .. layer, PX, PY, f, if layer == 1 then 0.3 else 0.55)
-		for k = 0, 2 do
-			local s0 = k * 2 * math.pi / 3 + (layer - 1) * math.pi / 3
-			local r = holeR - 6
-			while r > 78 do
-				local t = (holeR - r) / (holeR - 78)
-				local a = s0 + t * 2.4
-				local colour = C.teal[math.clamp(layer + 1 + math.floor(t * 2.5), 1, 5)]
-				local cf = at(PX + math.cos(a) * r, PY + math.sin(a) * r, f)
-					* CFrame.Angles(0, 0, a + math.pi / 2 + 0.6)
-				blk(m, cf, Vector3.new(30 - 14 * t, 14 - 5 * t, 6), colour, if t > 0.7 then Enum.Material.Neon else nil)
-				r -= 13
-			end
-		end
-		holdAll(m, pivot)
-	end
-	local g, gp = spinGroup("GoldRing", PX, PY, 8, -0.9)
-	ring(g, PX, PY, 8, 76, 20, Vector3.new(24, 14, 10), { C.gold, C.goldW }, Enum.Material.Neon)
-	local h, hp = spinGroup("Halo", PX, PY, 0, 0.45)
-	halo(h, PX, PY, 0, 84)
-	holdAll(h, hp)
-	holdAll(g, gp)
-	g:SetAttribute("PulseA", C.gold)
-	g:SetAttribute("PulseB", C.goldW)
-	local core = Instance.new("Model")
-	core.Name = "Core"
-	core.Parent = root
-	disc(core, PX, PY, 12, 66, 12, 4, C.core)
-	local glow = holder("Glow", at(PX, PY, -10), Vector3.new(2, 2, 2))
-	light(glow, C.gold, 60, 3)
-	local skullLight = holder("SkullLight", sk * CFrame.new(0, 0, 40), Vector3.new(2, 2, 2))
-	light(skullLight, C.teal[4], 50, 1.5)
-	local motes = holder("Motes", at(PX, PY, 0), Vector3.new(380, 380, 4))
-	emitter(motes, {
-		Rate = 8,
-		Lifetime = NumberRange.new(3, 5),
-		Speed = NumberRange.new(2, 5),
-		EmissionDirection = Enum.NormalId.Back,
-		Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(0.2, 2.5),
-			NumberSequenceKeypoint.new(1, 0),
-		}),
-		Color = ColorSequence.new(C.gold, C.goldW),
-	})
-	for _, side in { -1, 1 } do
-		local b = holder("Bubbles", at(PX + side * (ar + 40), floorY + 30, -30), Vector3.new(110, 2, 30))
-		emitter(b, {
-			Rate = 4,
-			Lifetime = NumberRange.new(6, 8),
-			Speed = NumberRange.new(10, 16),
-			EmissionDirection = Enum.NormalId.Top,
-			Size = NumberSequence.new(2, 3),
-			Transparency = NumberSequence.new(0.35, 0.8),
-			LightEmission = 0.4,
-			Color = ColorSequence.new(C.foam),
-		})
-	end
+	-- B. THE CORAL AND BONE ARCH, Hugo's pick (2026-12-06), as the game builds it: the one builder is the game's own
+	-- (src/client/Controllers/PortalController/Build.luau), so sync src into the place first. Here it is measured by
+	-- the rays above and stands in lap 0 under PortalTest; the game's stands in lap Config.Portal.Lap
+	local Players = game:GetService("StarterPlayer")
+	local client = Players:FindFirstChild("StarterPlayerScripts")
+		and Players.StarterPlayerScripts:FindFirstChild("Client")
+	local module = client
+		and client:FindFirstChild("Controllers")
+		and client.Controllers:FindFirstChild("PortalController")
+		and client.Controllers.PortalController:FindFirstChild("Build")
+	assert(module, "no PortalController.Build in StarterPlayerScripts.Client: sync src into the place first")
+	local Build = (require :: any)(module)
+	local site = Build.measure(CF0, function(x: number): number?
+		return groundAt(x)
+	end)
+	local b = Build.build(site, nil, nil)
+	root:Destroy()
+	root = b.Model
+	PY = site.FloorY + 200
+	local c = b.Count
+	count.parts, count.moving, count.lights, count.rate = c.Parts, c.Moving, c.Lights, c.Rate
+	print(
+		string.format(
+			"[portal B] swirl area orange %.0f, purple %.0f (%.2f); orange share by radius 60-100 %.0f%%, 100-140 %.0f%%, 140-180 %.0f%%, 180-230 %.0f%%",
+			c.Orange,
+			c.Purple,
+			c.Orange / math.max(c.Purple, 1),
+			100 * c.Bands[1].Orange / math.max(c.Bands[1].Orange + c.Bands[1].Purple, 1),
+			100 * c.Bands[2].Orange / math.max(c.Bands[2].Orange + c.Bands[2].Purple, 1),
+			100 * c.Bands[3].Orange / math.max(c.Bands[3].Orange + c.Bands[3].Purple, 1),
+			100 * c.Bands[4].Orange / math.max(c.Bands[4].Orange + c.Bands[4].Purple, 1)
+		)
+	)
 elseif OPTION == "C" then
 	-- C. THE KELP TUNNEL: a rock dam with a wide mouth; kelp strands root round the mouth and spiral back, swaying, to
 	-- a glowing ring 170 studs in; streaks of light (trails) run down the tunnel into it. A second dam closes it behind.

@@ -840,6 +840,29 @@ function RideController.leave()
 	State.Fish = nil
 end
 
+-- Carried somewhere else in one step (the portal: PortalController): `by` studs on, turned `turn` radians about the up
+-- axis round `about`. The way we go and the camera's springs come with us, so the view arrives whole with us, with no
+-- swoop across the map and no turn back to the old heading.
+function RideController.carry(by: Vector3, turn: number?, about: Vector3?)
+	local t = turn or 0
+	local move = CFrame.new((about or Vector3.zero) + by)
+		* CFrame.Angles(0, t, 0)
+		* CFrame.new(-(about or Vector3.zero))
+	if camFocus then
+		camFocus = move * (camFocus :: Vector3)
+	end
+	if camPosition then
+		camPosition = move * (camPosition :: Vector3)
+	end
+	focusSpeed = CFrame.Angles(0, t, 0) * focusSpeed
+	yaw += t
+	camYaw += t
+	shownYaw += t
+	State.Heading = yaw
+	camera.CFrame = move * camera.CFrame
+	coasting = nil
+end
+
 -- The server refused the jump: back on the fish we left, if it is still ours
 function RideController.rejoin(): boolean
 	local fish, weld = leftFish, leftWeld

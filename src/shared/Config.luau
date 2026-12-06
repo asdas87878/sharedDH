@@ -2638,6 +2638,10 @@ Config.Wake = {
 -- sea was hunting. A hunter is a thing to see, so there are 12 now, and 14 plodders: 15 until the Boxfish's cut.)
 -- stylua: ignore
 Config.FishPace = {
+		-- the portal (Config.Portal, PortalController): the pull, a rumble grown with the orange, quicker as it grows
+		PortalPull = { Move = { 0.9, 0.9, 0.3 }, Turn = { 1.5, 1.1, 3 }, Rate = 15, In = 0, Hold = 0, Out = 0.3, Shape = 1 },
+		-- and coming out: one last shake, the nose thrown down and back as the orange fades
+		PortalPop = { Move = { 0.8, 1, 0.3 }, Turn = { 1.3, 0.8, 2.6 }, Rate = 12, In = 0, Hold = 0.06, Out = 0.75, Shape = 1.6, Knock = { -2.6, 1.2, 0.6 }, KnockRate = 2.4, KnockDamp = 0.4 },
 	-- land 1
 	Clownfish = "Dart", Cuttlefish = "Dart", Pufferfish = "Plod", SeaTurtle = "Plod", Seahorse = "Plod",
 	Archelon = "Plod", PearlSerpent = "Zoom", ReefShark = "Hunt",
@@ -3871,6 +3875,40 @@ Config.Dive = {
 	Rise = 0, -- at the gate fish swim this much higher than their place in the herd, studs, sinking to it by RampTo (12 until 2026-11-17, the user: "I don't like how far up you are in the first zone after you dive in". The first fish you land on is now down in the herd, 20 to 30 studs under the surface)
 	-- The plunge (the same day: "when you first dive in, some VFX, a few bubbles, your camera follows a certain
 	-- direction just for the dive in so that it feels and looks better"). As the dive's hop begins:
+-- The Underworld's end portal, B (Hugo's pick, 2026-12-06: the coral and bone arch round a deep swirl of orange and
+-- blue-purple), and the way through it (Controllers/PortalController; docs/design/portal.md). All on the player's own
+-- machine: built, moved and drawn there, nothing on the server. OFF until the lands past it are in (NULLROOM g2).
+Config.Portal = {
+	On = 0, -- 1: the portal stands at the end of lap Lap's first neck and riding into it takes you through; 0: nothing
+	Lap = 2, -- it stands in this lap's copy of the Underworld's first neck (Config.Endless)
+	Near = 1400, -- drawn only while the camera is nearer than this, studs (the Underworld's fog is whole at 1,200)
+	BuildAt = 2600, -- and built, a few parts a frame, once the camera first comes this near
+	BuildBatch = 40, -- parts made a frame while building
+	-- where you come out: nil is a stand-in until land 11 (Starfall Trench) is built: the same place two laps back (lap
+	-- 0's copy of the neck), the same height and heading, so the ride and the herd go on as they were. g2 puts land 11's
+	-- start here (its CFrame: where, and the way on)
+	To = nil :: CFrame?,
+	-- the pull: from when you are this many seconds from the portal's face (or this near, Close studs), the screen fills
+	-- with light orange and the camera shakes harder and harder; then the cut, and you come out
+	Lead = 2, -- seconds (at your speed toward it) before the face that it begins
+	Close = 60, -- or this near the face, whatever your speed
+	Pull = 2, -- the most it lasts, seconds: a slow fish comes out after this long, before it reaches the face
+	Least = 1.5, -- the least it lasts: a fast fish's pull is stretched to this (it reaches the face first, all orange)
+	Turned = 0.35, -- turned away (heading off it) before this share of the pull: it fades back; after it, you go through
+	HoldMost = 1.5, -- full orange is held at most this long for a hop to land or the place you come out at to arrive
+	FadeOut = 0.8, -- the orange fades out over this long as you come out, seconds
+	Colour = Color3.fromRGB(255, 196, 140), -- the light orange
+	Tint = Color3.fromRGB(255, 210, 160), -- the world turning warm under it (Lighting's own colour correction)
+	Shake = 1, -- the pull's rumble at full (Shake.Presets.PortalPull), times; 0: none
+	PopShake = 1, -- the one last shake as you come out (Shake.Presets.PortalPop), times; 0: none
+	Again = 6, -- not again for this long, seconds
+	-- what it may cost (docs/perf): the builder refuses more
+	MostParts = 950,
+	MostMoving = 330,
+	MostLights = 3,
+	MostParticles = 16, -- a second
+}
+
 	Plunge = 10, -- the dive's hop goes down, not up: this much deeper than where it began, studs. An ordinary hop from floating rises Jump.Apex (20), which took the dive back up to the surface: measured, in at 21 studs under, then up to 12 before the pull-in. That was the "far up"
 	PlungeTime = 0.6, -- over this long, seconds
 	Splash = 46, -- bubbles thrown out where you went in (0: none),
