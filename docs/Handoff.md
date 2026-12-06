@@ -31,8 +31,10 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - **What it doesn't show:** these are the stand-in styles for 35 of the 36 (until Hugo OKs the style rows, f2's
     note).
   - **A gap: the Maelstrom has no fail move.** Its stand-in outcome is the plain throw (`Fail.Outcomes.Throw`, Time
-    0). That goes straight from Riding to Drowning, with no `Fail` effect sent and no death animation on the fish.
-    So do the other 7 "Throw" fish in f2's table until their rows go in. f2's table plans Coil for the Maelstrom
+    0, `Hook = FailThrow`). That is the game's default (`Fail.ByStyle` Default "Throw"), the same plain throw
+    today's Throw fish do. In the check it went straight from Riding to Drowning: no `Fail` effect was sent and no
+    `FailKind` was set, so there is no held fail move on the fish. The other 7 "Throw" fish in f2's table do the same
+    until their rows go in. f2's table plans Coil for the Maelstrom
     (`docs/design/new-fish-struggles.md`). Not fixed here: it waits on Hugo's OK of those rows.
   - **Log:** `work/f3/redzone_lands.log`.
 - **One ride from land 11 to the dive's end** (`second_dive_check.py through 150`): f3's own runs were **not clean**,
