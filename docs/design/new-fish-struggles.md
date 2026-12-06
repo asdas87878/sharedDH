@@ -83,8 +83,9 @@ style, as today's Megalodon and whales do. Its fail stays the one in the table.
 - **The other 35** are in the game now (task m2: Ids, OxygenBase, FishStats). Their red zone works:
   `tools/redzone/check.luau` on main (2026-12-06) passes every red-zone check for all 36, and fails only "is in a ride
   style by name" for the 35. Those 35 style lines and `Fail.ByCreature` rows (the table above) wait for Hugo's OK on
-  the prototype. Until then they struggle as Cruisers (a shark's Drag), or as giants (Fade) if 68 studs or longer,
-  with `failOf`'s fallback fail.
+  the prototype. Until then each does what `AngryStyles.of` and `Config.failOf` give a fish with no rows (main,
+  2026-12-06). The 26 giants other than Heartbeat Ray struggle Fade, and the other 9 Drag (Cruiser). For the fail,
+  Predators Chomp (10), the other giants Roll (17), and the rest Throw (8).
 
 ## For Hugo: 27 of the 36 are giants in the game
 By today's rule (`Config.Angry.GiantLength` 68 studs, set for lands 1-10) **27 of the 36 struggle as giants, "Fade"**,
