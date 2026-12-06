@@ -28,13 +28,21 @@ partner's PC would not show here.
 - Still known: on the phone the CAUGHT card sits over the land strip in layout 0.
 - `ServerStorage.HandMapBackup` is still in the place, as in v54.
 
-**Live smoke: v94 not seen yet.**
-- Sober joined at 00:19:38 UTC, about 70 s after the publish, and landed on server `020ed74e`. It was the only public server
-  (9 of 50 players), and it was already running before the publish, so it runs v54.
-- What was seen: the dock, the HUD, the stalls, the boards and the offline-earnings window (left unclaimed; it stays owed).
-  The client log had no script errors.
-- New servers run v94 once the old one empties or fills.
-- Not checked live: fish in the tanks, client FPS, the view cull's catch-up when turning to the tanks, a Secret event.
+**Live smoke: v94 seen live, with no input.**
+- **The first join was not v94.** Sober joined at 00:19:38 UTC, about 70 s after the publish, and landed on server
+  `020ed74e`. It was the only public server, and it was already running before the publish, so it runs v54.
+- **The v94 join:** at 00:38:57 UTC Sober joined server `02b5561b` (RCC started 00:38:00 UTC), picked by
+  `gameInstanceId`.
+- What was seen there:
+  - the news line "SECRET! A Coral Dragon swims in CORAL REEF", which only v94 has;
+  - the dock, the HUD, the stalls, the boards and the seahorses on the pens;
+  - the offline-earnings window, left unclaimed (it stays owed).
+- The client log has no script errors.
+- Evidence: `~/Pictures/ride-a-fish/perf-live-2026-12-06/` (`v94-live-secret-news.png`, `v94-join-log.txt`,
+  `studio-publish-log.txt`).
+- Not checked live: fish in the tanks, client FPS, and the view cull's catch-up when turning to the tanks. The window covered
+  the view, and Sober can't be driven here without taking over Hugo's real mouse.
+- Players already on `020ed74e` stay on v54 until it empties, unless "Migrate to Latest Update" is used.
 
 **Studio now:** in Edit on the cloud place, helpers removed, mouse Default, camera Fixed, menu closed. Its Rojo pane offers to
 connect to `shared-qh` (Duck Hunters' project on port 34872): never press Connect there.

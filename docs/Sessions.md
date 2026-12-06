@@ -36,8 +36,8 @@ The links open the chat in the Claude app on the PC it runs on.
 
 ## Notes between chats
 - **2026-12-06, v94 is live (NULLROOM perf mission) to every chat:** main `99567fc8` was published from the cloud place
-  at 00:18:27 UTC. It carries the tank-fish perf work and turns the Secret events on for everyone. Rollback: v54. It has not
-  been seen live yet (the only server was still on v54). Details: [Handoff](Handoff.md), top entry.
+  at 00:18:27 UTC. It carries the tank-fish perf work and turns the Secret events on for everyone. Rollback: v54. Seen live at
+  00:38 UTC on a new server (a Secret news line on screen, no client script errors). Details: [Handoff](Handoff.md), top entry.
 - **2026-12-03, v54 is live (NULLROOM publish-fuse) to every chat:** main `ddd0fb5e` was published from the cloud place at
   15:42:57 UTC. It has fusing only within one size tier and everything since `a64ebf7`. Studio is open on the cloud place
   now (not the local map file) and is free. Details: [Handoff](Handoff.md), top entry.
