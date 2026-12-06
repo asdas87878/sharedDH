@@ -150,9 +150,12 @@ export type FishStat = {
 
 -- THE per-fish table (Hugo, 2026-11-12): each creature's ridden speed and its passive archetypes, the single source
 -- for both. The why of every row, the rules and the numbers: docs/design/archetypes.md (keep its table in step).
--- Fewer abilities (Hugo, 2026-11-13): most fish have NONE, whatever their rarity (51 of 82); one only where it is the
--- real animal's signature; at most 10 Predators and 8 Breakers; three fish have two, none more. Commons and Uncommons
--- have none. Check with `python tools/creatures/check_archetypes.py`. The server writes a fish's archetypes on its model as the "Archetype" attribute (FishService).
+-- Fewer abilities (Hugo, 2026-11-13): one only where it is the real animal's signature; a few have two, none more.
+-- Commons and Uncommons have none. More that fit (Hugo, 2026-12-06: "give the fish special traits fitting their
+-- archetype if they fit it ... whales being breakers"): the caps of 10 Predators and 8 Breakers are gone; every whale
+-- and colossus is a Breaker, every angler and big-jawed hunter a Predator, the rays glide, the armoured and the slow
+-- giants are Tanks; a fish with two is never its land's fastest. Check with `python tools/creatures/check_archetypes.py`.
+-- The server writes a fish's archetypes on its model as the "Archetype" attribute (FishService).
 -- stylua: ignore
 Config.FishStats = {
 	-- land 1: Shallows
@@ -166,84 +169,84 @@ Config.FishStats = {
 	Seahorse = { Speed = 42, Archetype = "" }, -- Rare: the slowest swimmer there is: the Rare you catch for the tank, not the ride
 	ReefShark = { Speed = 70, Archetype = "Predator" }, -- Epic: the Shallows' hunter: the first fish that eats, so the trait is met early
 	Archelon = { Speed = 62, Archetype = "Tank" }, -- Legendary: a giant turtle: calm to sit on, and the meter barely moves
-	PearlSerpent = { Speed = 100, Archetype = "" }, -- Secret: the first Secret: a long quick serpent, quick by its number only
+	PearlSerpent = { Speed = 100, Archetype = "Fast" }, -- Secret: the first Secret: a long quick serpent: the launch
 	-- land 2: Coral Reef
 	Parrotfish = { Speed = 50, Archetype = "" }, -- Uncommon: an ordinary grazer
 	Angelfish = { Speed = 48, Archetype = "" }, -- Uncommon: tall and showy, not quick
 	Lionfish = { Speed = 46, Archetype = "" }, -- Uncommon: drifts with its fins spread
-	MorayEel = { Speed = 58, Archetype = "" }, -- Rare: a lunging ambusher with two sets of jaws: a plain Rare
+	MorayEel = { Speed = 58, Archetype = "Predator" }, -- Rare: a lunging ambusher with two sets of jaws: it eats
 	Octopus = { Speed = 54, Archetype = "" }, -- Rare: jets in pulses: a plain Rare
 	HumpheadWrasse = { Speed = 60, Archetype = "Breaker" }, -- Epic: it really does crush coral with the bump on its head
-	Dunkleosteus = { Speed = 76, Archetype = "Predator" }, -- Legendary: a bite that sheared through bone: the Reef's one eater
-	CoralDragon = { Speed = 108, Archetype = "" }, -- Secret: a reef come alive: quick by its number only
+	Dunkleosteus = { Speed = 76, Archetype = "Predator,Tank" }, -- Legendary: a bite that sheared through bone, in a suit of armour: it eats, and the meter barely moves
+	CoralDragon = { Speed = 108, Archetype = "Breaker" }, -- Secret: a reef come alive: it goes through the reef
 	-- land 3: Kelp Forest
 	SeaLion = { Speed = 58, Archetype = "" }, -- Uncommon: agile and playful: quick for an Uncommon, by its number only
 	Garibaldi = { Speed = 52, Archetype = "" }, -- Uncommon: an ordinary kelp fish
 	LeopardShark = { Speed = 62, Archetype = "" }, -- Rare: a small harmless shark: a plain Rare
-	GiantSeaBass = { Speed = 54, Archetype = "" }, -- Rare: a heavy, slow, gentle giant: slow by its number, no trait
+	GiantSeaBass = { Speed = 54, Archetype = "Tank" }, -- Rare: a heavy, slow, gentle giant: the meter barely moves
 	GreatWhite = { Speed = 82, Archetype = "Predator" }, -- Epic: the shark
 	StellersSeaCow = { Speed = 56, Archetype = "Tank" }, -- Epic: a gentle floating giant: slow, and the meter barely moves
-	WhaleShark = { Speed = 60, Archetype = "" }, -- Epic: the gentle giant of the sharks: slow by its number, no trait
-	Dakosaurus = { Speed = 88, Archetype = "" }, -- Legendary: a sea crocodile built for the chase: quick by its number only
-	KelpWyrm = { Speed = 112, Archetype = "" }, -- Secret: winds through the kelp: quick by its number only
+	WhaleShark = { Speed = 60, Archetype = "Breaker" }, -- Epic: the gentle giant of the sharks: the mass of a whale, it goes through things
+	Dakosaurus = { Speed = 88, Archetype = "Predator" }, -- Legendary: a sea crocodile built for the chase: the Kelp Forest's second eater
+	KelpWyrm = { Speed = 112, Archetype = "Fast" }, -- Secret: winds through the kelp: the launch
 	-- land 4: Shipwrecks
 	Barracuda = { Speed = 64, Archetype = "" }, -- Uncommon: a torpedo: the fastest Uncommon, by its number only
 	HammerheadShark = { Speed = 68, Archetype = "" }, -- Rare: a strong schooling shark: a plain Rare
 	Sawfish = { Speed = 64, Archetype = "Breaker" }, -- Rare: a saw for a nose
 	ElectricRay = { Speed = 62, Archetype = "" }, -- Epic: a sluggish disc that waits: slow by its number, no trait
 	GoliathGrouper = { Speed = 60, Archetype = "Predator" }, -- Epic: a heavy lump that gulps fish whole: the slow eater
-	Xiphactinus = { Speed = 96, Archetype = "" }, -- Legendary: the fast "bulldog fish": the Shipwrecks' quick one, by its number only
+	Xiphactinus = { Speed = 96, Archetype = "Predator" }, -- Legendary: the "bulldog fish", found with a whole fish inside it: it eats
 	GalleonWhale = { Speed = 104, Archetype = "Breaker" }, -- Secret: a whale carrying a ship: it rams through whatever is in the way
 	-- land 5: Open Blue
 	Swordfish = { Speed = 84, Archetype = "Fast" }, -- Rare: one of the fastest fish alive (the small, fast Rare)
 	Dolphin = { Speed = 76, Archetype = "Leaper" }, -- Rare: the leaper: small, quick and loved (a trait on a Rare)
 	Orca = { Speed = 90, Archetype = "Predator" }, -- Epic: the top hunter: big enough to eat most of what swims by
 	MantaRay = { Speed = 78, Archetype = "Leaper" }, -- Epic: a flier: it breaches, and its hop is a long glide
-	Helicoprion = { Speed = 92, Archetype = "" }, -- Legendary: the buzz-saw shark: a plain Legendary
-	GinsuShark = { Speed = 94, Archetype = "" }, -- Legendary: a fast slicing shark: quick by its number only
+	Helicoprion = { Speed = 92, Archetype = "Predator" }, -- Legendary: the buzz-saw shark: it eats
+	GinsuShark = { Speed = 94, Archetype = "Fast" }, -- Legendary: a fast slicing shark: the launch
 	Elasmosaurus = { Speed = 86, Archetype = "" }, -- Legendary: a long-necked, unhurried paddler: a plain Legendary
 	BlueWhale = { Speed = 84, Archetype = "Tank,Breaker" }, -- Mythic: the biggest and the calmest: nothing stops it and the meter crawls; the slowest Mythic by far, which is the trade
 	StormSerpent = { Speed = 135, Archetype = "Fast" }, -- Secret: lightning: the launch, and nothing else
 	-- land 6: Twilight
 	Viperfish = { Speed = 70, Archetype = "" }, -- Rare: a deep ambusher, all teeth: a plain Rare
 	GiantSquid = { Speed = 86, Archetype = "Fast" }, -- Epic: jet powered
-	GoblinShark = { Speed = 78, Archetype = "" }, -- Epic: its jaws shoot out: a plain Epic
+	GoblinShark = { Speed = 78, Archetype = "Predator" }, -- Epic: its jaws shoot out: it eats
 	Liopleurodon = { Speed = 98, Archetype = "Predator" }, -- Legendary: the Twilight's big four-flippered hunter
-	Shonisaurus = { Speed = 92, Archetype = "" }, -- Legendary: a whale-sized ichthyosaur with no teeth: a plain Legendary
-	Otodus = { Speed = 96, Archetype = "" }, -- Legendary: the Megalodon's older cousin, nearly all jaws: a plain Legendary
+	Shonisaurus = { Speed = 92, Archetype = "Breaker" }, -- Legendary: a whale-sized ichthyosaur with no teeth: the mass to go through things
+	Otodus = { Speed = 96, Archetype = "Predator" }, -- Legendary: the Megalodon's older cousin, nearly all jaws: it eats
 	LanternLeviathan = { Speed = 108, Archetype = "" }, -- Mythic: a long lit serpent: quick by its number only
 	AuroraJelly = { Speed = 96, Archetype = "Tank" }, -- Secret: a drifting jelly: slow for a Secret, and the meter barely moves
 	-- land 7: Midnight
 	FrilledShark = { Speed = 82, Archetype = "" }, -- Epic: an eel of a shark: a plain Epic
-	Anglerfish = { Speed = 74, Archetype = "" }, -- Epic: a lure and a mouth: a plain Epic
+	Anglerfish = { Speed = 74, Archetype = "Predator" }, -- Epic: a lure and a mouth: it eats
 	Mosasaurus = { Speed = 110, Archetype = "Predator" }, -- Legendary: the star of the deep: the Midnight's eater
-	Livyatan = { Speed = 104, Archetype = "" }, -- Legendary: the killer sperm whale: a plain Legendary
-	Basilosaurus = { Speed = 102, Archetype = "" }, -- Legendary: a serpent whale: a plain Legendary
+	Livyatan = { Speed = 104, Archetype = "Predator,Breaker" }, -- Legendary: the killer sperm whale: a whale (it goes through things) that eats
+	Basilosaurus = { Speed = 102, Archetype = "Breaker" }, -- Legendary: a serpent whale: a whale, it goes through things
 	Kraken = { Speed = 104, Archetype = "Breaker" }, -- Mythic: a mass of arms that drags ships down
-	VoidWhale = { Speed = 110, Archetype = "Tank" }, -- Secret: a whale, dark and calm: the meter barely moves
+	VoidWhale = { Speed = 110, Archetype = "Breaker" }, -- Secret: a whale, dark and calm: a whale, it goes through things (Tank until 2026-12-06; it ties the land's fastest, so one only)
 	-- land 8: Vents
 	SeaScorpion = { Speed = 84, Archetype = "" }, -- Epic: a paddling hunter with claws: a plain Epic
-	GiantIsopod = { Speed = 72, Archetype = "" }, -- Epic: an armoured crawler: a plain Epic
+	GiantIsopod = { Speed = 72, Archetype = "Tank" }, -- Epic: an armoured crawler: slow, and it lasts
 	Megalodon = { Speed = 112, Archetype = "Predator,Frenzy" }, -- Legendary: the biggest shark that ever was: every bite makes the next one bigger
-	Kronosaurus = { Speed = 108, Archetype = "" }, -- Legendary: huge jaws, strong flippers: a plain Legendary
-	Anomalocaris = { Speed = 96, Archetype = "" }, -- Legendary: the first big hunter, flying on its side flaps: a plain Legendary
+	Kronosaurus = { Speed = 108, Archetype = "Predator" }, -- Legendary: huge jaws, strong flippers: it eats
+	Anomalocaris = { Speed = 96, Archetype = "Leaper" }, -- Legendary: the first big hunter, flying on its side flaps: a glider
 	BobbitWorm = { Speed = 90, Archetype = "" }, -- Legendary: bursts out of the sand (not in the herd yet)
-	MoltenMegalodon = { Speed = 122, Archetype = "" }, -- Mythic: a Megalodon on fire: faster than the Megalodon, but it doesn't eat
+	MoltenMegalodon = { Speed = 122, Archetype = "Predator" }, -- Mythic: a Megalodon on fire: it eats, like the Megalodon (no Frenzy: faster than it)
 	EmberSerpent = { Speed = 138, Archetype = "Fast" }, -- Secret: a serpent of fire: the fastest fish there is, and the launch
 	-- land 9: Bone Graveyard
 	WraithEel = { Speed = 114, Archetype = "Fast" }, -- Legendary: a quick ghost
 	GraveRay = { Speed = 104, Archetype = "Leaper" }, -- Legendary: a ghostly glider
-	SkullAngler = { Speed = 98, Archetype = "" }, -- Legendary: an angler, still: a plain Legendary
+	SkullAngler = { Speed = 98, Archetype = "Predator" }, -- Legendary: an angler, still: a lure and a mouth: it eats
 	GraveTurtle = { Speed = 92, Archetype = "Tank" }, -- Legendary: a turtle, still
 	BoneLeviathan = { Speed = 126, Archetype = "" }, -- Mythic: a racing skeleton: the Graveyard's fastest, by its number only
-	HalfboneMegalodon = { Speed = 124, Archetype = "" }, -- Mythic: half a Megalodon: quick by its number, and it doesn't eat
+	HalfboneMegalodon = { Speed = 124, Archetype = "Predator" }, -- Mythic: half a Megalodon: still all jaws: it eats
 	PhantomWhale = { Speed = 120, Archetype = "Breaker" }, -- Secret: a ghost whale: it goes straight through things
 	-- land 10: The Underworld
 	HellfinShark = { Speed = 118, Archetype = "Predator" }, -- Legendary: a shark from the Underworld: the last land's eater
-	BrimstoneEel = { Speed = 116, Archetype = "" }, -- Legendary: an eel of fire: quick by its number only
+	BrimstoneEel = { Speed = 116, Archetype = "Fast" }, -- Legendary: an eel of fire: the launch
 	CinderRay = { Speed = 108, Archetype = "Leaper" }, -- Legendary: a burning glider
-	InfernalAngler = { Speed = 100, Archetype = "" }, -- Legendary: an angler, still: a plain Legendary
-	Hellmaw = { Speed = 130, Archetype = "" }, -- Mythic: the last land's monster: the fastest thing in the Underworld, by its number only
+	InfernalAngler = { Speed = 100, Archetype = "Predator" }, -- Legendary: an angler, still: a lure and a mouth: it eats
+	Hellmaw = { Speed = 130, Archetype = "Breaker" }, -- Mythic: the last land's monster: the fastest thing in the Underworld, and nothing stops it
 	AbyssalWatcher = { Speed = 112, Archetype = "Tank" }, -- Mythic: it watches; it doesn't hurry
 	Ringbearer = { Speed = 110, Archetype = "Tank" }, -- Mythic: a turtle with a planet on its back: the slowest Mythic down there
 	Totality = { Speed = 126, Archetype = "Leaper" }, -- Mythic: a manta carrying an eclipse: a glider, like the other rays

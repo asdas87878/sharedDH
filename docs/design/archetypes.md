@@ -12,6 +12,23 @@ the sandbox's N panel).
 31 have one (three of those have two). How the six abilities work is unchanged. See
 [Fewer abilities](#fewer-abilities-2026-11-13).
 
+**More that fit (Hugo, 2026-12-06):** "give the fish special traits fitting their archetype if they fit it as well,
+such as whales being breakers. Also why is infernal megalodon not predator? can you distribute better". The caps of
+10 Predators and 8 Breakers are gone. 25 more fish in lands 1 to 10 have a trait and two more have a new one (rows
+marked 2026-12-06 below), and 17 more in the second dive (in `Config.FishStats`). Every whale and colossus is now a Breaker, every angler and big-jawed hunter a
+Predator (the Molten Megalodon, which is what "infernal megalodon" was read as, included), and the armoured fish and
+slow giants are Tanks. Still kept: Commons and Uncommons have none, a fish has two at most, a fish with two is never
+its land's fastest, Frenzy only comes with Predator, and no speed changed. The Void Whale went from Tank to Breaker (it
+ties the Midnight's fastest, so it gets one only). Every land now has two or three eaters (one in lands 1, 11 and
+14). `python tools/creatures/check_archetypes.py` checks the rules and prints a land-by-trait table. The rarity table
+under [Who gets what](#who-gets-what) is the 2026-11-13 one.
+**Open (say the word):** the Uncommons that fit, left without because Uncommons still have none: Stingray (Leaper),
+Sea Turtle (Tank), Parrotfish (Breaker: it crunches coral), Lionfish (Predator), Sea Lion (Leaper), Barracuda (Fast),
+Flying Fish (Leaper).
+**What it changes besides the ride:** a Breaker gets Oxygen for every prop it breaks, so the 7 new Breakers in lands
+1 to 10 mean more Oxygen on those rides. Wild Tanks and Breakers at least 40 long also break props as they swim
+(`Config.breaks`).
+
 Related: [riding feel](riding-feel.md), [progression](progression.md) ("What else makes a fish different": the eight
 traits proposed earlier; this note takes four of them up), [the reference](../reference/ride-a-dino.md).
 
@@ -285,72 +302,75 @@ has a row but is kept out of the herd, and no land's mix has a Secret yet, as be
 | Seahorse | Rare | 1 Shallows | 42 | none | The slowest swimmer there is: the Rare you catch for the tank, not the ride |
 | Reef Shark | Epic | 1 Shallows | 70 | Predator | The Shallows' hunter: the first fish that eats, so the trait is met early |
 | Archelon | Legendary | 1 Shallows | 62 | Tank | A giant turtle: calm to sit on, and the meter barely moves |
-| Pearl Serpent | Secret | 1 Shallows | 100 | none | The first Secret: a long quick serpent, quick by its number only |
+| Pearl Serpent | Secret | 1 Shallows | 100 | Fast | The first Secret: a long quick serpent: the launch (2026-12-06) |
 | Parrotfish | Uncommon | 2 Coral Reef | 50 | none | An ordinary grazer |
 | Angelfish | Uncommon | 2 Coral Reef | 48 | none | Tall and showy, not quick |
 | Lionfish | Uncommon | 2 Coral Reef | 46 | none | Drifts with its fins spread |
-| Moray Eel | Rare | 2 Coral Reef | 58 | none | A lunging ambusher with two sets of jaws: a plain Rare |
+| Moray Eel | Rare | 2 Coral Reef | 58 | Predator | A lunging ambusher with two sets of jaws: it eats (2026-12-06) |
 | Octopus | Rare | 2 Coral Reef | 54 | none | Jets in pulses: a plain Rare |
 | Humphead Wrasse | Epic | 2 Coral Reef | 60 | Breaker | It really does crush coral with the bump on its head |
-| Dunkleosteus | Legendary | 2 Coral Reef | 76 | Predator | A bite that sheared through bone: the Reef's one eater |
-| Coral Dragon | Secret | 2 Coral Reef | 108 | none | A reef come alive: quick by its number only |
+| Dunkleosteus | Legendary | 2 Coral Reef | 76 | Predator, Tank | A bite that sheared through bone, in a suit of armour: it eats, and the meter barely moves (2026-12-06) |
+| Coral Dragon | Secret | 2 Coral Reef | 108 | Breaker | A reef come alive: it goes through the reef (2026-12-06) |
 | Sea Lion | Uncommon | 3 Kelp Forest | 58 | none | Agile and playful: quick for an Uncommon, by its number only |
 | Garibaldi | Uncommon | 3 Kelp Forest | 52 | none | An ordinary kelp fish |
 | Leopard Shark | Rare | 3 Kelp Forest | 62 | none | A small harmless shark: a plain Rare |
-| Giant Sea Bass | Rare | 3 Kelp Forest | 54 | none | A heavy, slow, gentle giant: slow by its number, no trait |
+| Giant Sea Bass | Rare | 3 Kelp Forest | 54 | Tank | A heavy, slow, gentle giant: the meter barely moves (2026-12-06) |
 | Great White | Epic | 3 Kelp Forest | 82 | Predator | The shark |
 | Steller's Sea Cow | Epic | 3 Kelp Forest | 56 | Tank | A gentle floating giant: slow, and the meter barely moves |
-| Dakosaurus | Legendary | 3 Kelp Forest | 88 | none | A sea crocodile built for the chase: quick by its number only |
-| Kelp Wyrm | Secret | 3 Kelp Forest | 112 | none | Winds through the kelp: quick by its number only |
+| Whale Shark | Epic | 3 Kelp Forest | 60 | Breaker | The gentle giant of the sharks: the mass of a whale, it goes through things (2026-12-06) |
+| Dakosaurus | Legendary | 3 Kelp Forest | 88 | Predator | A sea crocodile built for the chase: the Kelp Forest's second eater (2026-12-06) |
+| Kelp Wyrm | Secret | 3 Kelp Forest | 112 | Fast | Winds through the kelp: the launch (2026-12-06) |
 | Barracuda | Uncommon | 4 Shipwrecks | 64 | none | A torpedo: the fastest Uncommon, by its number only |
 | Hammerhead Shark | Rare | 4 Shipwrecks | 68 | none | A strong schooling shark: a plain Rare |
 | Sawfish | Rare | 4 Shipwrecks | 64 | Breaker | A saw for a nose |
 | Electric Ray | Epic | 4 Shipwrecks | 62 | none | A sluggish disc that waits: slow by its number, no trait |
 | Goliath Grouper | Epic | 4 Shipwrecks | 60 | Predator | A heavy lump that gulps fish whole: the slow eater |
-| Xiphactinus | Legendary | 4 Shipwrecks | 96 | none | The fast "bulldog fish": the Shipwrecks' quick one, by its number only |
+| Xiphactinus | Legendary | 4 Shipwrecks | 96 | Predator | The "bulldog fish", found with a whole fish inside it: it eats (2026-12-06) |
 | Galleon Whale | Secret | 4 Shipwrecks | 104 | Breaker | A whale carrying a ship: it rams through whatever is in the way |
 | Swordfish | Rare | 5 Open Blue | 84 | Fast | One of the fastest fish alive (the small, fast Rare) |
 | Dolphin | Rare | 5 Open Blue | 76 | Leaper | The leaper: small, quick and loved (a trait on a Rare) |
 | Orca | Epic | 5 Open Blue | 90 | Predator | The top hunter: big enough to eat most of what swims by |
 | Manta Ray | Epic | 5 Open Blue | 78 | Leaper | A flier: it breaches, and its hop is a long glide |
-| Helicoprion | Legendary | 5 Open Blue | 92 | none | The buzz-saw shark: a plain Legendary |
+| Helicoprion | Legendary | 5 Open Blue | 92 | Predator | The buzz-saw shark: it eats (2026-12-06) |
+| Ginsu Shark | Legendary | 5 Open Blue | 94 | Fast | A fast slicing shark: the launch (2026-12-06) |
 | Elasmosaurus | Legendary | 5 Open Blue | 86 | none | A long-necked, unhurried paddler: a plain Legendary |
 | Blue Whale | Mythic | 5 Open Blue | 84 | Tank, Breaker | The biggest and the calmest: nothing stops it and the meter crawls; the slowest Mythic by far, which is the trade |
 | Storm Serpent | Secret | 5 Open Blue | 135 | Fast | Lightning: the launch, and nothing else |
 | Viperfish | Rare | 6 Twilight | 70 | none | A deep ambusher, all teeth: a plain Rare |
 | Giant Squid | Epic | 6 Twilight | 86 | Fast | Jet powered |
-| Goblin Shark | Epic | 6 Twilight | 78 | none | Its jaws shoot out: a plain Epic |
+| Goblin Shark | Epic | 6 Twilight | 78 | Predator | Its jaws shoot out: it eats (2026-12-06) |
 | Liopleurodon | Legendary | 6 Twilight | 98 | Predator | The Twilight's big four-flippered hunter |
-| Shonisaurus | Legendary | 6 Twilight | 92 | none | A whale-sized ichthyosaur with no teeth: a plain Legendary |
+| Shonisaurus | Legendary | 6 Twilight | 92 | Breaker | A whale-sized ichthyosaur with no teeth: the mass to go through things (2026-12-06) |
+| Otodus | Legendary | 6 Twilight | 96 | Predator | The Megalodon's older cousin, nearly all jaws: it eats (2026-12-06) |
 | Lantern Leviathan | Mythic | 6 Twilight | 108 | none | A long lit serpent: quick by its number only |
 | Aurora Jelly | Secret | 6 Twilight | 96 | Tank | A drifting jelly: slow for a Secret, and the meter barely moves |
 | Frilled Shark | Epic | 7 Midnight | 82 | none | An eel of a shark: a plain Epic |
-| Anglerfish | Epic | 7 Midnight | 74 | none | A lure and a mouth: a plain Epic |
+| Anglerfish | Epic | 7 Midnight | 74 | Predator | A lure and a mouth: it eats (2026-12-06) |
 | Mosasaurus | Legendary | 7 Midnight | 110 | Predator | The star of the deep: the Midnight's eater |
-| Livyatan | Legendary | 7 Midnight | 104 | none | The killer sperm whale: a plain Legendary |
-| Basilosaurus | Legendary | 7 Midnight | 102 | none | A serpent whale: a plain Legendary |
+| Livyatan | Legendary | 7 Midnight | 104 | Predator, Breaker | The killer sperm whale: a whale (it goes through things) that eats (2026-12-06) |
+| Basilosaurus | Legendary | 7 Midnight | 102 | Breaker | A serpent whale: a whale, it goes through things (2026-12-06) |
 | Kraken | Mythic | 7 Midnight | 104 | Breaker | A mass of arms that drags ships down |
-| Void Whale | Secret | 7 Midnight | 110 | Tank | A whale, dark and calm: the meter barely moves |
+| Void Whale | Secret | 7 Midnight | 110 | Breaker | A whale, dark and calm: a whale, it goes through things (Tank until 2026-12-06; it ties the land's fastest, so one only) (2026-12-06) |
 | Sea Scorpion | Epic | 8 Vents | 84 | none | A paddling hunter with claws: a plain Epic |
-| Giant Isopod | Epic | 8 Vents | 72 | none | An armoured crawler: a plain Epic |
+| Giant Isopod | Epic | 8 Vents | 72 | Tank | An armoured crawler: slow, and it lasts (2026-12-06) |
 | Megalodon | Legendary | 8 Vents | 112 | Predator, Frenzy | The biggest shark that ever was: every bite makes the next one bigger |
-| Kronosaurus | Legendary | 8 Vents | 108 | none | Huge jaws, strong flippers: a plain Legendary |
-| Anomalocaris | Legendary | 8 Vents | 96 | none | The first big hunter, flying on its side flaps: a plain Legendary |
+| Kronosaurus | Legendary | 8 Vents | 108 | Predator | Huge jaws, strong flippers: it eats (2026-12-06) |
+| Anomalocaris | Legendary | 8 Vents | 96 | Leaper | The first big hunter, flying on its side flaps: a glider (2026-12-06) |
 | Bobbit Worm | Legendary | 8 Vents | 90 | none | Bursts out of the sand (not in the herd yet) |
-| Molten Megalodon | Mythic | 8 Vents | 122 | none | A Megalodon on fire: faster than the Megalodon, but it doesn't eat |
+| Molten Megalodon | Mythic | 8 Vents | 122 | Predator | A Megalodon on fire: it eats, like the Megalodon (no Frenzy: faster than it) (2026-12-06) |
 | Ember Serpent | Secret | 8 Vents | 138 | Fast | A serpent of fire: the fastest fish there is, and the launch |
 | Wraith Eel | Legendary | 9 Bone Graveyard | 114 | Fast | A quick ghost |
 | Grave Ray | Legendary | 9 Bone Graveyard | 104 | Leaper | A ghostly glider |
-| Skull Angler | Legendary | 9 Bone Graveyard | 98 | none | An angler, still: a plain Legendary |
+| Skull Angler | Legendary | 9 Bone Graveyard | 98 | Predator | An angler, still: a lure and a mouth: it eats (2026-12-06) |
 | Grave Turtle | Legendary | 9 Bone Graveyard | 92 | Tank | A turtle, still |
 | Bone Leviathan | Mythic | 9 Bone Graveyard | 126 | none | A racing skeleton: the Graveyard's fastest, by its number only |
-| Halfbone Megalodon | Mythic | 9 Bone Graveyard | 124 | none | Half a Megalodon: quick by its number, and it doesn't eat |
+| Halfbone Megalodon | Mythic | 9 Bone Graveyard | 124 | Predator | Half a Megalodon: still all jaws: it eats (2026-12-06) |
 | Phantom Whale | Secret | 9 Bone Graveyard | 120 | Breaker | A ghost whale: it goes straight through things |
 | Hellfin Shark | Legendary | 10 The Underworld | 118 | Predator | A shark from the Underworld: the last land's eater |
-| Brimstone Eel | Legendary | 10 The Underworld | 116 | none | An eel of fire: quick by its number only |
+| Brimstone Eel | Legendary | 10 The Underworld | 116 | Fast | An eel of fire: the launch (2026-12-06) |
 | Cinder Ray | Legendary | 10 The Underworld | 108 | Leaper | A burning glider |
-| Infernal Angler | Legendary | 10 The Underworld | 100 | none | An angler, still: a plain Legendary |
-| Hellmaw | Mythic | 10 The Underworld | 130 | none | The last land's monster: the fastest thing in the Underworld, by its number only |
+| Infernal Angler | Legendary | 10 The Underworld | 100 | Predator | An angler, still: a lure and a mouth: it eats (2026-12-06) |
+| Hellmaw | Mythic | 10 The Underworld | 130 | Breaker | The last land's monster: the fastest thing in the Underworld, and nothing stops it (2026-12-06) |
 | Abyssal Watcher | Mythic | 10 The Underworld | 112 | Tank | It watches; it doesn't hurry |
 | The Devourer | Secret | 10 The Underworld | 128 | Predator, Frenzy | The end of the list: the one that chains bites down there, so it is not also the fastest (was 150) |
 
