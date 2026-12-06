@@ -8,8 +8,9 @@ here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 All 36 of the partner's trial fish are in the game files: models uploaded and installed in the Studio place, Config
 rows, Index, icons. All of it is **off** with `Config.SecondDive.On` 0: no herd, no Index, the game as before. Not
 published.
-- **Placement** (each in its card's land, in the partner's order; Claude's call for the restyles and the extras, from
-  `docs/design/new-fish-log.md`):
+- **Placement:** each of the card fish is in its card's land, in the partner's order. `docs/design/new-fish-log.md`
+  names no land for the 4 restyles or the 6 extras (their models say only "NEW LANDS"), so their placement is
+  Claude's call, by theme (the Glitch Sea card's Wireframe Shark is the Wire Hellfin):
   - 11, Inside the Beast: Gut Lamprey R, Hallucigenia E, Gullet Chimaera L, Heartbeat Ray L, Great Swallower M,
     **Veilwyrm M (extra)**, **Deepwhale M (extra)**.
   - 12, Starfall Trench: Star Minnow R, Meteor Crab E, Nebula Orthocone L, Eclipse Manta L, Comet Oarfish M,
@@ -29,8 +30,16 @@ published.
 - **Config (a DRAFT for Hugo):**
   - `FishStats`: speeds by hand, round the land's pace 116. Traits by Hugo's new rule, Pip's list: whales and colossi
     Breakers, anglers and big jaws Predators.
-  - `OxygenBase`: the Underworld's level, 240M-390M. `LandFactor` (m1) makes each land need twice the one before, so a
-    land-11 Legendary needs 9B, a land-15 Mythic 600B.
+  - `OxygenBase`: Legendaries and Mythics at the Underworld's level, 300M-390M. Rares at 1.0B, Epics at 0.78-0.82B,
+    so each land's cheapest sits between the previous land's cheapest and dearest, as in lands 1-10. `LandFactor`
+    (m1) doubles the need each land. A Normal one needs:
+    - land 10 (the Underworld): 3.5B to 19B;
+    - land 11: 5B to 39B;
+    - land 12: 10B to 76B;
+    - land 13: 20B to 152B;
+    - land 14: 40B to 312B;
+    - land 15: 80B to 624B.
+  - No Cosmic or Exotic tier exists in the code, and none of the 36 is one: the partner's rarities are Rare to Mythic.
   - `FishPace`: rows for all 36.
   - `BaseScale`: 1 for all (they were built at full size, 46-113 studs).
 - **Props:** all 36 meshes are over `Props.GiantVolume` (12,000), so the second dive has its own line,
@@ -41,21 +50,29 @@ published.
 - **The Maelstrom's uncoil is a STUB:** `Config.Uncoil` and `Config.uncoilOf(id, speedShare)` hold the sum from its
   `voxel.py`. Nothing reads them yet. Bending the plates in the game is new code, a per-fish animation, and it is not
   built. The game mesh swims coiled.
-- **Icons:** page 4 (`rbxassetid://77656537039000`) is cut from the partner's own render sheets
-  (`docs/attachments/voxel-trial<fish>.jpg`, the Three-quarter panel) with the drawn icons' dark outline, by
-  `tools/ui/fish_icons/cut_second_dive.py`. Contact sheet: `art/ui/fish_icons/second_dive_contact.png`.
+- **Icons:** page 4 is `rbxassetid://132995555251899`, the Image inside Decal 137664838136296 (a first cut, Decal 77656537039000, is replaced). Open Cloud returns the
+  Decal's id, which an ImageLabel can't load; `InsertService:LoadAsset` gives the Image. The icons are cut from the
+  partner's own render sheets (`docs/attachments/voxel-trial<fish>.jpg`, the Three-quarter panel) by
+  `tools/ui/fish_icons/cut_second_dive.py`, with a dark outline drawn round each, and long ones cut to a head-forward bust like pages 1-3. They are plain renders, not the
+  ChatGPT redraws of pages 1-3. Contact sheet: `art/ui/fish_icons/second_dive_contact.png`.
 - **Checked:**
   - Offline: `lune run tools/creatures/second_dive_fish_check.luau <place>`, 317 passed. Off, none of the 36 shows.
     On, each is in its land, rarity, row, Oxygen base, icon, Index set, and the props rule. It also prints each land's
-    herd shares. The Index tests (index, panel, ring) pass.
+    herd shares and each land's need range, lands 1-15. With the switch off, the Index tests (index, panel, ring) pass.
+  - **With it on, they find the 15 lands' own problems** (not the 36 rows; for whoever owns the Index and saddles):
+    - `index_test` assumes ten lands and stops on its ten-entry draft table;
+    - on a phone the Index window's 15 land tabs are 37-39 px wide, under its 55 px minimum (`panel_test`);
+    - the saddles have designs for ten lands only (`Config.Saddles.Land`), so lands 11-15 have no saddle card.
   - Studio, main map, `SecondDiveOn` 1: all 36 seat and swim (`sandboxReset`, Riding in 1.5-1.9 s, 111-229
     studs/s).
-  - Frame rate: 70 copies of the 7 fish over 5,789 triangles in view held 16.7 ms a frame (60 fps), the same as 70
-    lighter ones and as none. **No decimation proposed.** Not measured on a phone. If one shows a cost, cut the
+  - Frame rate: 70 copies of the 7 fish over 5,789 triangles in view held 16.7 ms a frame, the 60 fps cap, the same as
+    70 lighter ones and as none. So no cost was seen at the cap; the headroom is not measured. **No decimation
+    proposed.** Not measured on a phone. If one shows a cost, cut the
     Deepwhale (9,662) first, then the Ruinback (8,144) and the Rune Whale (7,696), by merging their smallest detail
     blocks in `voxel.py`. The other four are within 11% of the line.
 - **Not done yet:** the spawn check in Studio per land (lands 11-15). It needs the second dive's map loaded, which Kip
-  (m1) is doing; then `second_dive_check.py tour`. The place in Studio is not saved: Hugo, Ctrl+S.
+  (m1) is doing; then `second_dive_check.py tour`. The place in Studio is not saved. Hugo: delete
+  `Workspace.PortalAreas` (the second dive's map, 39k parts) before Ctrl+S.
 - **For Hugo:**
   - Lands 14 and 15 have few Legendaries of their own, so the usual Reach 2 fills 22% and 24% of their herd from the
     lands before. Lands 2-10 reach at most 18%.

@@ -24,6 +24,9 @@ ROOT = HERE.parents[2]
 PAGE = 4
 OUTLINE = 4  # pixels of dark outline in a 170 cell (the drawn icons' is about 2% of a square)
 INK = (24, 22, 30)
+# pages 1-3 (the drawn icons) show long creatures as a big head-forward bust; the partner's three-quarter panels are
+# wider, so page 4 cuts a bust from a lower width over height than cut.py's LONG (2.15)
+base.LONG = 1.45
 
 LANDS = [
     ["GutLamprey", "Hallucigenia", "GulletChimaera", "HeartbeatRay", "GreatSwallower", "Veilwyrm", "Deepwhale"],

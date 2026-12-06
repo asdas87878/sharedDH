@@ -829,17 +829,19 @@ Config.OxygenBase = {
 	-- lands 11-15, the second dive (NULLROOM m2, 2026-12-06; a DRAFT; off with Config.SecondDive.On): the Underworld's
 	-- level, and Config.LandFactor (in Config.requiredOf, by the kind's Home) makes each land need more. The Legendaries
 	-- centre on 310M, the Hellfin Shark's, so a land's usual fish needs b1's number (progression-2, "Lands 11-15")
+	-- (a Rare's and an Epic's base are higher than the Legendaries' here, so each land's cheapest need sits between the
+	-- land before's cheapest and dearest, as in lands 1-10: land 11's Rare 5B, after the Underworld's 3.5B to 19B)
 	-- land 11 (Inside the Beast)
-	GutLamprey = 260000000, -- Rare
-	Hallucigenia = 280000000, -- Epic
+	GutLamprey = 1000000000, -- Rare
+	Hallucigenia = 780000000, -- Epic
 	HeartbeatRay = 300000000, -- Legendary
 	GulletChimaera = 320000000, -- Legendary
 	Veilwyrm = 360000000, -- Mythic
 	GreatSwallower = 380000000, -- Mythic
 	Deepwhale = 390000000, -- Mythic
 	-- land 12 (Starfall Trench)
-	StarMinnow = 250000000, -- Rare
-	MeteorCrab = 290000000, -- Epic
+	StarMinnow = 1000000000, -- Rare
+	MeteorCrab = 800000000, -- Epic
 	NebulaOrthocone = 310000000, -- Legendary
 	EclipseManta = 320000000, -- Legendary
 	RuneWhale = 350000000, -- Mythic
@@ -847,9 +849,9 @@ Config.OxygenBase = {
 	CometOarfish = 370000000, -- Mythic
 	Tidemare = 380000000, -- Mythic
 	-- land 13 (Glitch Sea)
-	PixelFish = 240000000, -- Rare
-	WireShark = 270000000, -- Epic
-	LoadingEel = 290000000, -- Epic
+	PixelFish = 1000000000, -- Rare
+	WireShark = 780000000, -- Epic
+	LoadingEel = 820000000, -- Epic
 	BufferingRay = 300000000, -- Legendary
 	ErrorAngler = 310000000, -- Legendary
 	GlitchMosasaur = 315000000, -- Legendary
@@ -857,15 +859,15 @@ Config.OxygenBase = {
 	GlitchMegalodon = 330000000, -- Legendary
 	MissingWhale = 380000000, -- Mythic
 	-- land 14 (Clockwork Deep)
-	WindupMinnow = 250000000, -- Rare
-	BrassHorseshoeCrab = 290000000, -- Epic
+	WindupMinnow = 1000000000, -- Rare
+	BrassHorseshoeCrab = 800000000, -- Epic
 	MainspringNautilus = 300000000, -- Legendary
 	ShearjawEdestus = 320000000, -- Legendary
 	FurnaceLeedsichthys = 370000000, -- Mythic
 	Maelstrom = 390000000, -- Mythic
 	-- land 15 (The Golden Core)
-	GoldFlakeFish = 260000000, -- Rare
-	IngotCowfish = 300000000, -- Epic
+	GoldFlakeFish = 1000000000, -- Rare
+	IngotCowfish = 800000000, -- Epic
 	SolarThresher = 310000000, -- Legendary
 	SunMola = 360000000, -- Mythic
 	MoltenDunkleosteus = 380000000, -- Mythic

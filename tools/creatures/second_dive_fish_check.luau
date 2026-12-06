@@ -206,6 +206,18 @@ for land = 2, 15 do
 	end
 end
 ok("on: the Index has fifteen lands", Config.indexLands() == 15, Config.indexLands())
+-- each land's cheapest and dearest need (a Normal plain one of its own kinds in the herd), lands 1-15: where one land
+-- overlaps the next
+for land = 1, 15 do
+	local low, high = math.huge, 0
+	for _, fish in Config.indexKinds(land) do
+		if Config.inIndexSet(fish) then
+			local need = Config.requiredOf(fish, "Normal", "")
+			low, high = math.min(low, need), math.max(high, need)
+		end
+	end
+	print(string.format("land %2d needs %s to %s", land, Config.shortNumber(low), Config.shortNumber(high)))
+end
 print("the Underworld (land 10), for comparison:")
 for _, fish in Config.indexKinds(10) do
 	print(
