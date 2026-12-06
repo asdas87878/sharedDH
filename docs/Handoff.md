@@ -35,7 +35,8 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
     So do the other 7 "Throw" fish in f2's table until their rows go in. f2's table plans Coil for the Maelstrom
     (`docs/design/new-fish-struggles.md`). Not fixed here: it waits on Hugo's OK of those rows.
   - **Log:** `work/f3/redzone_lands.log`.
-- **One ride from land 11 to the dive's end** (`second_dive_check.py through 150`): **not a clean result.** A second
+- **One ride from land 11 to the dive's end** (`second_dive_check.py through 150`): f3's own runs were **not clean**,
+  and Kip's rerun below is the result. A second
   copy of this session was sending its own check commands into the same playtest at the time, so some seats are
   probably not the check's own.
   - **Seen:** one ride crossed the joins 11→12→13→14→15 (12 to 24 s a land, worst frame 30 ms, no errors) and ended
@@ -51,8 +52,12 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - **After the fails:** the rider was back at land 11's start (2,678 m). The check has no re-seat of its own, so
     this was most likely the other copy's command. The `s=` in those lines is the check's last lane place, not where
     the rider was.
-  - **For m1:** run `through` once more on a quiet Studio, with `AdminEndlessAir` set before the seat.
-  - **Log:** `work/f3/through_air.log`.
+  - **Settled by Kip's rerun (m1, `083a2626`):** on a quiet Studio, with the check setting `AdminEndlessAir`
+    itself, one ride went from land 11 to the end in one go. Every join was crossed while Riding, the worst frame was
+    26 ms, nothing went over 33 ms, and there were no errors. At the end (s 15,034 of 15,092) the fish stops and
+    holds there, still Riding, and the rider is not put back to land 11. So the fails and the jump back above
+    came from the test setup and the second copy of this chat, not from the game.
+  - **Log:** `work/f3/through_air.log` (the unclean runs).
 - **`full_check.py all` on `fb34a50d`, both switches off** (the game as it would ship): boot, seahorse, sub trip, dive,
   fail and black all pass, with no errors on the server or the client. The one miss is the known pen line, as at v94
   and v114:
@@ -66,10 +71,16 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - **Fail, as on the live build `1de7d84d`:** robux `pending_test` 2 and `upgrade_test` 3. Not new.
   - **Red-zone check:** 607 pass, 35 fail (the 35 style rows waiting on Hugo, as f2 said).
   - **Other checks:** StyLua clean; selene 0 errors, 8 warnings.
-  - **Not run here:** `escort_check` (Kip ran it after his fix), and five checks that need a saved place or extra
-    data.
+  - **Not completed:** `escort_check` (`. place.rbxl`, built from `5225e249`) ran out its 40-minute limit with no
+    output and no FAIL, through `heavy` (`work/f3/escort_check.log`). Every earlier try on this PC was too slow as
+    well. Its `IsStudio` crash is fixed (`130050a8`); its sums are not proved here.
+  - **Not run:** six checks that need a saved place or extra data (`place_test`, `fish_dive_check`, `loop_test`,
+    `sums_check`, `hit_test`, `air_check`).
   - **Logs:** `work/f3/` (on this PC only; `work/` is not in git).
-- **The Studio place is clean:**
+- **The Studio place was left clean by f3 and Kip (about 23:50).** At 00:05 m3 (Kiri) had it again: a playtest
+  with `ZZPortalClient`, `ZZSecondClient` and the combined water (`full_check.py place`: 19 problems). Kiri was asked
+  to clean up the same way. **Before any publish, run `full_check.py place`: it must show only the two items below.**
+  The clean state f3 left:
   - The second dive's map is deleted, `98_water.luau` is run again (the main water), and every helper and switch is
     out.
   - Edit mode, mouse and camera reset; `full_check.py place`: 179 of 179 scripts the same bytes as main.
@@ -81,7 +92,8 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - Nothing saved by hand (it's a Team Create place).
 - **Streaming (s1):** not in the place. `tools/perf/stream_map.luau MODE="status"` (read only): StreamingEnabled
   false, the Dock a Folder, no chunks, the same as live.
-- **Ready to publish, on Hugo's word only: main as it is** (`fb34a50d`, `SecondDive.On` 0, `Portal.On` 0). That is not
+- **Ready to publish, on Hugo's word only: main as it is** (`fb34a50d`; no `src/` change since, up to `083a2626`;
+  `SecondDive.On` 0, `Portal.On` 0). That is not
   only switched-off work. Since v114 (`1de7d84d`) these are **live even with the switches off**:
   - Hugo's trait rows for lands 1-10 (`20ca54bb`: Breakers, Predators, Tanks);
   - FishModel's `_Clear` joining (`0059986b`);
@@ -97,8 +109,8 @@ A check of the partner's work, done after m1 (the map) and m2 (the 36 fish) were
   - Hugo picks the pacing (`docs/design/progression-2.md`, question 4);
   - Hugo OKs the 35 style rows and Heartbeat Ray's prototype (`docs/design/new-fish-struggles.md`);
   - the live owner can load the 36 meshes (uploaded as Hugo's account);
-  - m1's open items are settled: a clean `through` ride to the dive's end, a server wall at the portal, the "PortalStream" ask, the land strip's
-    five tiles;
+  - m1's open items are settled: a server wall at the portal, the "PortalStream" ask, the land strip's five tiles
+    (the `through` ride is now clean, `083a2626`);
   - lands 11-15 get saddles (`Config.Saddles.Land` has ten);
   - the Index tabs fit on a phone (37-39 px against a 55 px minimum, m2 entry);
   - the Maelstrom gets its uncoil (a stub now).
