@@ -78,5 +78,9 @@ style, as today's Megalodon and whales do. Its fail stays the one in the table.
     (`failOf`). The frames are a replay held frame by frame (`tools/studio/fail_capture.py HeartbeatRay`), so the
     HUD shows 100.
   - No client errors during the ride. The DeathLooks controller (all off) loads clean.
-- The other 35: not in the game yet. Each goes in as one line in a `RideStyles` list and one `Fail.ByCreature` row,
-  once it has its game Id (task m2 is installing them).
+  - On a red fish the red pulse barely shows: Heartbeat Ray is red already, so only its dark edges turn red
+    (`heartbeat-ray-struggle-calm-vs-angry.png`: calm on the left, angry on the right).
+- **The other 35** are in the game now (task m2: Ids, OxygenBase, FishStats). Their red zone works:
+  `tools/redzone/check.luau` on main (2026-12-06) passes every red-zone check for all 36, and fails only "is in a ride
+  style by name" for the 35. Those 35 style lines and `Fail.ByCreature` rows (the table above) wait for Hugo's OK on
+  the prototype. Until then they swim as Cruisers (a shark's Drag struggle) with `failOf`'s fallback fail.

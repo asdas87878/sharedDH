@@ -14,6 +14,12 @@ local Harness = require("../index/harness")
 
 local world = Harness.open(process.args[1] or "place.rbxl")
 local ok, done = Harness.tally()
+-- (Config asks RunService:IsStudio() as it loads, for Studio-only switches: offline it is a live game, no switches)
+world.services.RunService = {
+	IsStudio = function()
+		return false
+	end,
+}
 
 local Config = world.require(world.find("ReplicatedStorage.Shared.Config"))
 local RideStyles = world.require(world.find("ReplicatedStorage.Shared.RideStyles"))
