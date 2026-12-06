@@ -175,6 +175,10 @@ RS:GetAttributeChangedSignal("SDCmd"):Connect(function()
 						zone and zone.Name or "-", s, metres, near(r), State.Mode))
 					lastLand = land
 				end
+				if lastPos and (r.Position - lastPos).Magnitude > 150 then
+					table.insert(out.events, string.format("t=%.1f MOVED %.0f studs in a step to %s mode=%s", t,
+						(r.Position - lastPos).Magnitude, where(r), State.Mode))
+				end
 				if lastPos and (r.Position - lastPos).Magnitude < 1 then
 					stuck += 0.25
 				else

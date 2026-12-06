@@ -135,8 +135,9 @@ dive behind Portal B. **Off on main** (`Config.SecondDive.On` 0); nothing publis
   Nothing saved by hand (it is a Team Create place).
 - **Open:** the land strip shows the main ten tiles (stays at tile 10 in the second dive); no server wall at the
   portal face and no came-through-the-portal check (best depth +2,654 m from a client teleport); subs, more seahorse
-  levels and auras for lands 11-15 not built; Studio frame rate measured on this PC only, not a phone; the joins
-  between lands and the dive's closed end not ridden (`second_dive_check.py through` does it, not run yet); with the
+  levels and auras for lands 11-15 not built; Studio frame rate measured on this PC only, not a phone; the whole
+  dive ridden once in one go afterwards (`through 150`, endless air: every join Riding, worst frame 26 ms, no errors;
+  at the end the fish stops and holds, still Riding: what the end should be is open); with the
   portal on, a client can ask "PortalStream" every `Portal.Again` and keep the second dive stocked without going (the
   server should check the player is near the portal first); the Index window with 15 lands not looked at.
 - **Check:** `python tools/studio/second_dive_check.py install`, Play, `tour 12` and `through 100`; `remove` after.

@@ -47,8 +47,11 @@ it was (the Zones attribute is byte for byte the same: a zone's `Dive` is only w
    all through, HUD land and metres right (2,670 to 4,150 m), 2 to 7 wild fish within 300 studs, worst frame 44.5 ms
    in the Golden Core; `portal_check.py run 1600` cut into the second dive with the same fish, 4 fish near 3 s after.
    Not measured on a phone.
-5. Not ridden yet: the joins between lands (the land change, the banner, the water blend) and the dive's closed end
-   (no endless lap there): `second_dive_check.py through 100` rides it in one go.
+5. Ridden in one go (2026-12-06, `second_dive_check.py through 150`, a quiet Studio, endless air, HellfinShark):
+   11 to 15 with no fail, each join crossed Riding (15 s, 14 s, 13 s, 14 s a land; 2,670 m to 4,152 m), worst frame
+   26 ms, none over 33 ms, no errors. At the dive's end (s 15,034 of 15,092) the fish stops and holds there,
+   still Riding, 7 or 8 wild fish near. What the end should be (a wall, a way home, the Core's prize) is open.
+   Not looked at: the banner and the water blend at a join (numbers only).
 6. With the portal on, a client can ask "PortalStream" every `Config.Portal.Again` and keep the second dive stocked
    without going: `PortalService` should check the player is near Portal B first.
 7. The Index window with 15 lands has not been looked at.
