@@ -34,6 +34,20 @@ ORIGIN = (3000.0, 0.0, 0.0)
 # BENCH=1: a quick look at a change. Only the hub and the first of the lane, without assets, as Workspace.MapBench
 # far to one side (x = 9000), written to tools/studio/greybox_bench. A minute to load where the map takes twenty.
 BENCH = bool(os.environ.get("BENCH"))
+# AREA=<key>: a portal area (tools/map/areas.py), from art/map/areas/<key>/ to tools/studio/areas/<key>/. It builds
+# Workspace.PortalAreas.<Folder> at the area's own place and touches nothing else: not ClaudeBlockout, not the
+# streaming radius, not the water or the hub's models
+AREA = os.environ.get("AREA")
+AREA_DEF = None
+if AREA:
+    import sys as _sys
+    _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import areas  # noqa: E402
+
+    AREA_DEF = areas.AREAS[AREA]
+    BOX = os.path.join(ROOT, "art", "map", "areas", AREA)
+    OUT = os.path.join(ROOT, "tools", "studio", "areas", AREA)
+    ORIGIN = AREA_DEF["Origin"]
 if BENCH:
     OUT = os.path.join(ROOT, "tools", "studio", "greybox_bench")
     ORIGIN = (9000.0, 0.0, 0.0)
@@ -42,6 +56,8 @@ if BENCH:
         os.remove(os.path.join(OUT, old))
 PER_FILE = 600
 FOLDERS = ["Surface", "Lane/Seabed", "Lane/Ground", "Lane/Walls", "Lane/Far", "Lane/Props", "Lane/Trim", "Dock", "Dock/Plots", "Lane/Barrier", "Lane/Set"]
+if AREA:  # an area's room is not a dock: a game script looking for "Dock" anywhere in the place must never find it
+    FOLDERS = [f.replace("Dock/Plots", "Room/Unused").replace("Dock", "Room") for f in FOLDERS]
 # Lane/Set (2026-11-19): the later lands' set pieces (tools/map/setpieces.py): landmarks that never break, so not in
 # Lane/Props, which PropService breaks
 TEXTURES = {"stud": "", "floor": "", "tile": "", "tile2": "", "tile3": ""}  # asset ids, once uploaded: "rbxassetid://..."
@@ -70,6 +86,9 @@ LANDS = [("SHALLOWS", 0, look([64, 200, 205], 1000, [110, 170, 170], [130, 195, 
          ("THE UNDERWORLD", 6000, look([28, 4, 8], 250, [60, 15, 20], [50, 10, 15], 0.05, [255, 200, 200], [255, 58, 42]))]
 
 parts = json.load(open(os.path.join(BOX, "parts.json")))["parts"]
+if AREA:  # an area's lands: its own names, and a look from its water (not read by the game yet)
+    LANDS = [(name.upper(), 0, look(list(z["water"]), 700, [150, 80, 90], [170, 95, 105], 1.2, [255, 232, 234], list(z["glow"]) if z.get("glow") else None))
+             for (name, _l, _s), z in zip(AREA_DEF["Lands"], AREA_DEF["Zones"])]
 if BENCH:
     parts = [p for p in parts if p["p"][2] < float(os.environ.get("BENCH_TO", "700")) and p["k"] not in ("prop", "far", "water", "barrier")]
 info = json.load(open(os.path.join(BOX, "path.json")))
@@ -86,7 +105,7 @@ def where(p):
         return None, None  # the scale figures stay out of Studio
     if n.startswith("Plot"):
         return 8, n.split("_", 1)[0]
-    if n.startswith("Hub") or k == "station" or n in ("DockSpawn", "StartStrip"):
+    if n.startswith("Hub") or k == "station" or n in ("DockSpawn", "StartStrip", "PortalLanding"):
         return 7, None
     if k in ("set", "setglow", "setsmoke"):  # a set piece: one Model a piece, its bricks named Brick, Glow (Neon) or Smoke
         head = n.split("_")
@@ -349,9 +368,28 @@ import sys  # noqa: E402
 
 # the hub's models (tools/map/hub_kit.py: the tanks, the stations, the gate, the words on the start strip) have their
 # own files in the same folder, 9x_hub.luau, run after the parts and before the water
-subprocess.run([sys.executable, os.path.join(ROOT, "tools", "map", "hub_luau.py"), OUT, str(ORIGIN[0])], check=True)
+if not AREA:
+    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "map", "hub_luau.py"), OUT, str(ORIGIN[0])], check=True)
 
-if BENCH:
+if AREA:
+    # its own folder under Workspace.PortalAreas, built again from nothing; ClaudeBlockout, the streaming radius and the
+    # water are left alone
+    folder = AREA_DEF["Folder"]
+    find = f'(workspace:FindFirstChild("PortalAreas") and workspace.PortalAreas:FindFirstChild("{folder}"))'
+    for name in os.listdir(OUT):
+        path_ = os.path.join(OUT, name)
+        text = open(path_, encoding="utf-8").read()
+        text = text.replace('workspace:FindFirstChild("ClaudeBlockout")', find)
+        nl = chr(10)
+        text = text.replace("workspace.StreamingTargetRadius = 1280" + nl, "")
+        text = text.replace('root.Name = "ClaudeBlockout"', f'root.Name = "{folder}"' + nl + f'root:SetAttribute("Area", "{AREA_DEF["Title"]}")')
+        text = text.replace("root.Parent = workspace" + nl, nl.join(['local holder = workspace:FindFirstChild("PortalAreas")', "if not holder then",
+                                                                      '\tholder = Instance.new("Folder")', '\tholder.Name = "PortalAreas"',
+                                                                      "\tholder.Parent = workspace", "end", "root.Parent = holder", ""]))
+        text = text.replace("ClaudeBlockout started", f"{folder} started")
+        assert "ClaudeBlockout" not in text and "StreamingTargetRadius" not in text, name
+        open(path_, "w", encoding="utf-8", newline=chr(10)).write(text)
+elif BENCH:
     # the bench must never be taken for the map: no spawn in it, nothing the game reads
     open(os.path.join(OUT, "97_clean.luau"), "w", encoding="utf-8", newline=chr(10)).write("""--!nocheck
 local b = workspace:FindFirstChild("ClaudeBlockout")

@@ -35,10 +35,22 @@ import water_zones  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.environ.get("GREYBOX_OUT") or os.path.join(ROOT, "art", "map", "greybox")  # a trial build can go elsewhere
+# AREA=<key>: a portal area instead of the main dive (tools/map/areas.py, docs/design/portal-areas.md): its own lands,
+# colours, pieces and a small room for the portal in place of the hub, written to art/map/areas/<key>/. Unset, nothing changes.
+AREA = os.environ.get("AREA")
+if AREA and not os.environ.get("GREYBOX_OUT"):
+    OUT = os.path.join(ROOT, "art", "map", "areas", AREA)
+A = None
+if AREA:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import areas  # noqa: E402
+
+    A = areas.AREAS[AREA]
+    areas.apply(A)
 # PROPS2=1: stage 2 of docs/design/before-the-push.md, a trial: every land's rebuilt props (tools/map/props2.py) spread in
 # clusters, the walls dressed (lip rows, first-layer tall pieces, shelves on the faces), set pieces for the later lands
 # (tools/map/setpieces.py), sagging bunting on posts and wavy land borders. Off, nothing changes.
-PROPS2 = os.environ.get("PROPS2") == "1"
+PROPS2 = os.environ.get("PROPS2") == "1" or bool(AREA)  # an area is always built with the rebuilt props
 
 # ---------------------------------------------------------------- the numbers
 PINCH = 60.0  # how close a side comes to the lane's line where it pinches in, at the start of the dive
@@ -77,7 +89,7 @@ CAP = 4.0  # the backdrop's top slab
 LANDS = [("Shallows", 1000, 2.0), ("Coral Reef", 2500, 2.5), ("Kelp Forest", 2500, 3.0), ("Shipwrecks", 2500, 4.0),
          ("Open Blue", 2500, 4.5), ("Twilight", 2500, 5.0), ("Midnight", 2500, 6.0), ("Vents", 2500, 6.5),
          ("Bone Graveyard", 2500, 7.0), ("The Underworld", 2500, 8.0)]
-STEEPER = {4: (12.0, 700.0), 7: (14.0, 900.0)}  # at the start of these lands (counted from 0): a stretch easing up to
+STEEPER = {4: (12.0, 700.0), 7: (14.0, 900.0)} if not A else {}  # at the start of these lands (counted from 0): a stretch easing up to
 # this slope and back over this length. They stand where the big drops were: a long steeper slope, never a drop.
 GROUND = water_zones.GROUND  # one colour per land (kept with the lands' water, so the two are chosen together)
 FACES = water_zones.FACES  # each land's wall side (2026-11-19, the colour proposal; before: the floor's colour pulled toward grey, face_of)
@@ -86,6 +98,11 @@ if os.environ.get("PALETTE"):  # a trial palette (art/map/palettes/*.json; docs/
     _rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))  # noqa: E731
     GROUND = [_rgb(l["floor"]) for l in _pal]
     FACES = [_rgb(l["face"]) for l in _pal]
+if A:
+    LANDS = A["Lands"]
+    GROUND, FACES = A["Ground"], A["Faces"]
+    BUILD_TO = FINE_TO = float(sum(length for _n, length, _s in LANDS))
+ZONES = A["Zones"] if A else water_zones.ZONES  # each land's water: what its cliffs fade into, and its ledges' glow
 ASSET_SET = [0, 1, 2, 3, 0, 1, 2, 3, 4, 4]  # which of props.LANDS each land borrows: five lands have no set of their own yet
 # the hub's colours: its floor, its walls' faces and tops, the start strip, the aquariums' frames. HUB_LOOK picks one
 # (an environment variable, for trying them side by side: tools/map/hub_looks.py); "Dino" is what is built
@@ -111,7 +128,7 @@ HUB_LOOKS = {
     "Terracotta": {"floor": (226, 186, 150), "face": (198, 116, 92), "top": (120, 206, 184), "strip": (40, 150, 150), "frame": (92, 60, 50)},
     "Driftwood": {"floor": (184, 146, 116), "face": (212, 128, 108), "top": (96, 192, 172), "strip": (250, 236, 214), "frame": (78, 54, 46)},
 }
-HUB_LOOK = HUB_LOOKS[os.environ.get("HUB_LOOK", "Dino")]
+HUB_LOOK = A["Look"] if A else HUB_LOOKS[os.environ.get("HUB_LOOK", "Dino")]
 HUB_GROUND = HUB_LOOK["floor"]
 # a wall is up to three tiers going away from the lane, the same distances everywhere so a wall never breaks its line
 TIER_BACK, TIER_DEEP = (0.0, 24.0, 56.0), (24.0, 32.0, 24.0)  # whole squares: 3, 4 and 3 deep
@@ -302,6 +319,8 @@ def span_at(side, at):
 
 def grow(at):
     """how much wider the lane is here than at the start: wider and wider as you go"""
+    if A:  # an area: out of its mouth to its own width (about the main dive's half way), then that all along
+        return 1.0 + (A["Wide"] - 1.0) * smooth((at - starts[1] + 200.0) / 600.0)
     return 1.0 + WIDER * max(0.0, at) / TOTAL
 
 
@@ -391,6 +410,8 @@ for lp, rp in zip(left_p[1:], right_p[1:]):
     if lo > BUILD_TO:
         break
     necks.append(min((lo + k * 4.0 for k in range(int((hi - lo) / 4.0) + 1)), key=width))
+if A:  # an area is closed at its end: no neck (and no flags) past its end wall
+    necks = [g for g in necks if g < BUILD_TO - 60.0]
 
 nodes = [0.0]
 while nodes[-1] < BUILD_TO:
@@ -599,6 +620,8 @@ WIDE_BLOCK = -5  # which stretch of the ring (counted back from the gate, WAVE p
 # Trial hub numbers (the hub study, 2026-11-20, tools/map/hub_options.py; docs/design/hub-layout.md): HUB_TRY='{"GATE_TURN":
 # 17, "STRIP_IN": 32, ...}' changes these for a trial build only (always with GREYBOX_OUT). Unset, nothing changes.
 HUB_TRY = json.loads(os.environ.get("HUB_TRY") or "{}")
+if A:  # an area's room for the portal: smaller than the hub
+    HUB_TRY = dict(A["Room"], **HUB_TRY)
 for _k, _v in HUB_TRY.items():
     if _k in ("GATE", "GATE_TURN", "FRONT_TURN", "HUB_HALF", "HUB_BACK", "FRONT", "HUB_LEDGE", "HUB_LEDGE_GATE", "CORNER"):
         globals()[_k] = float(_v)
@@ -917,7 +940,7 @@ for side in (-1, 1):
             cell(fa, fb, ba, bb, outs[k], top, spans_[k][1], V[k][4], i % 2 == 1, before, after, lane_colours,
                  V[k][4] < JOIN and outer[k], True)
             wall_pieces.append((side, j, fa, fb, outs[k], top, V[k][4], spans_[k][1], spans_[k][0]))
-            glow = water_zones.ZONES[min(land_at(max(0.0, V[k][4])), len(water_zones.ZONES) - 1)]["glow"] if V[k][4] > 0 else None
+            glow = ZONES[min(land_at(max(0.0, V[k][4])), len(ZONES) - 1)]["glow"] if V[k][4] > 0 else None
             if j == 0 and glow:  # the deep lands' ledges glow: two lines of light that show the lane's shape and its way
                 lf = math.hypot(fb[0] - fa[0], fb[1] - fa[1])
                 if lf > 0.5:
@@ -1043,7 +1066,7 @@ def hazed(colour, share, haze=HAZE):
 
 def water_at(at):
     """the colour of the water in the land here: what its cliffs fade into"""
-    return water_zones.ZONES[min(land_at(max(0.0, at)), len(water_zones.ZONES) - 1)]["water"]
+    return ZONES[min(land_at(max(0.0, at)), len(ZONES) - 1)]["water"]
 
 
 for side in (-1, 1):
@@ -1524,16 +1547,19 @@ big_world = []  # the same, as world x, z and radius
 if PROPS2:
     count["lip"] = count["tall"] = count["shelf"] = count["mouth"] = count["set"] = 0
     # the later lands' set pieces: a gate at the neck where each begins, big lit pieces in its rooms, clear of the rest
-    for li in range(4, 10):
+    for li in (range(1, len(LANDS)) if A else range(4, 10)):
         s0 = starts[li]
         s1 = starts[li + 1] if li + 1 < len(starts) else BUILD_TO
         if s0 >= BUILD_TO:
             break
         gate_s = min(necks, key=lambda n_: abs(n_ - s0))
-        span = width(gate_s) * 0.92
-        mid_x = (half(1, gate_s) - half(-1, gate_s)) / 2
-        place_set(setpieces.bricks_of(setpieces.GATES[li], span, li, seed=li * 31), across(gate_s, mid_x), math.degrees(heading(gate_s)))
-        count["set"] += 1
+        for gs in ([gate_s] + [n_ for n_ in necks if gate_s + 100 < n_ < s1 - 100] if A and A.get("GateEveryNeck") else [gate_s]):
+            span = width(gs) * 0.92
+            mid_x = (half(1, gs) - half(-1, gs)) / 2
+            if A:  # an area's arch stays under the water: its top at least 12 under the surface
+                areas.RISE = -floor_y(gs) - 12.0
+            place_set(setpieces.bricks_of(setpieces.GATES[li], span, li, seed=li * 31 + (int(gs) if A else 0)), across(gs, mid_x), math.degrees(heading(gs)))
+            count["set"] += 1
         inner = [n_ for n_ in necks if s0 + 80 < n_ < s1 - 80] + [s1]
         prev, sd, k_ = gate_s, 1, 0
         for n_ in inner:
@@ -1715,38 +1741,74 @@ for z_, line_half in ((FRONT - STRIP_IN + 1.0, GATE + (STRIP_WIDE if STRIP_IN > 
 # (the line of flags over the start went when the gate got its arch: tools/map/hub_kit.py)
 
 
-PLOT = (88.0, 56.0, 34.0)  # an aquarium (88 wide since 2026-11-12, so four fill the back between the side rows). The reference's pen is about 50 by 62 for dinos up to 40 long; our biggest
-# creatures are nearly 50 long, so the tank is wider, and tall, because fish use the height
-PLOT_COLOURS = [(240, 110, 130), (255, 170, 70), (250, 215, 90), (120, 200, 120), (90, 190, 220), (120, 140, 240), (180, 120, 230), (240, 140, 200)]
+if not A:  # the hub's aquariums and models; an area's room has none
+    PLOT = (88.0, 56.0, 34.0)  # an aquarium (88 wide since 2026-11-12, so four fill the back between the side rows). The reference's pen is about 50 by 62 for dinos up to 40 long; our biggest
+    # creatures are nearly 50 long, so the tank is wider, and tall, because fish use the height
+    PLOT_COLOURS = [(240, 110, 130), (255, 170, 70), (250, 215, 90), (120, 200, 120), (90, 190, 220), (120, 140, 240), (180, 120, 230), (240, 140, 200)]
 
 
-# The reference's pens stand in a U: a row along the far side from the start and a row down each side, sharing fences,
-# open toward the start. Ours the same: four along the back, two down each side beginning where the back row's pads end.
-# Since 2026-11-17 they stand where the user placed them by hand in Studio: the back row side by side 7 studs in front (15 since W32, 2026-11-22)
-# of the back wall, two down each side, the left pair a little nearer the start than the right. The side rows are
-# moved in with the walls, 7 studs from them too. A plot's middle is 27 in front of its tank's back (hub_kit.plot).
-# S (2026-11-23): eight pens, 47 by 62 with 4 of grass between them, 21 and 25 of grass behind: hub_scale_plan.py
-import hub_scale_plan  # noqa: E402
+    # The reference's pens stand in a U: a row along the far side from the start and a row down each side, sharing fences,
+    # open toward the start. Ours the same: four along the back, two down each side beginning where the back row's pads end.
+    # Since 2026-11-17 they stand where the user placed them by hand in Studio: the back row side by side 7 studs in front (15 since W32, 2026-11-22)
+    # of the back wall, two down each side, the left pair a little nearer the start than the right. The side rows are
+    # moved in with the walls, 7 studs from them too. A plot's middle is 27 in front of its tank's back (hub_kit.plot).
+    # S (2026-11-23): eight pens, 47 by 62 with 4 of grass between them, 21 and 25 of grass behind: hub_scale_plan.py
+    import hub_scale_plan  # noqa: E402
 
-plots = [(i + 1, (a + b) / 2, (c + e) / 2, 0 if g[2] == 0 else (90 if g[2] > 0 else -90))
-         for i, ((a, b, c, e), g) in enumerate(zip(hub_scale_plan.s_pens, hub_scale_plan.s_gates))]
-# The hub's models (the tanks and their trainers, the stations, the gate's arch, the landmark, the small things) are
-# tools/map/hub_kit.py's: richer than a plain box (round things, glows, words), so they go to their own file, hub.json,
-# and into Studio by tools/map/hub_luau.py. Only the numbers they stand on are given from here.
-import hub_kit  # noqa: E402
+    plots = [(i + 1, (a + b) / 2, (c + e) / 2, 0 if g[2] == 0 else (90 if g[2] > 0 else -90))
+             for i, ((a, b, c, e), g) in enumerate(zip(hub_scale_plan.s_pens, hub_scale_plan.s_gates))]
+    # The hub's models (the tanks and their trainers, the stations, the gate's arch, the landmark, the small things) are
+    # tools/map/hub_kit.py's: richer than a plain box (round things, glows, words), so they go to their own file, hub.json,
+    # and into Studio by tools/map/hub_luau.py. Only the numbers they stand on are given from here.
+    import hub_kit  # noqa: E402
 
-hub_in = {"Half": HUB_HALF, "Back": HUB_BACK, "Front": FRONT, "Gate": GATE, "GateTurn": GATE_TURN, "FrontTurn": FRONT_TURN,
-          "StartDepth": START_DEPTH, "Look": HUB_LOOK, "Plot": PLOT, "PlotColours": PLOT_COLOURS, "Plots": sorted(plots),
-          "GateLedge": HUB_LEDGE_GATE, "Shift": HUB_SHIFT,
-          "Ledge": [{"Side": w[0], "A": w[2], "B": w[3], "Out": [w[4][0], w[4][2]], "Top": w[5] + GRASS, "Deep": w[7], "S": w[6]}
-                    for w in wall_pieces if w[1] == 0 and w[6] < -48.0]}  # the first terrace, for what lies on it
-os.makedirs(OUT, exist_ok=True)
-json.dump(hub_in, open(os.path.join(OUT, "hub_in.json"), "w"), indent=1)
-hub_parts = hub_kit.build(hub_in)
-json.dump({"parts": hub_parts}, open(os.path.join(OUT, "hub.json"), "w"))
-add("DockSpawn", "trim", (0.0, 1.0, -88.0), (14, 1, 14), (255, 255, 255), t=1.0, solid=False)  # S: 56 studs in from the start, behind the two
-# stalls (the user put it between them on 2026-11-17, at -115.2 in the older hub); see-through, as the user hid it under the floor
-add("Figure", "figure", (10, 3.5, -84), (2, 5, 1), (90, 170, 230))
+    hub_in = {"Half": HUB_HALF, "Back": HUB_BACK, "Front": FRONT, "Gate": GATE, "GateTurn": GATE_TURN, "FrontTurn": FRONT_TURN,
+              "StartDepth": START_DEPTH, "Look": HUB_LOOK, "Plot": PLOT, "PlotColours": PLOT_COLOURS, "Plots": sorted(plots),
+              "GateLedge": HUB_LEDGE_GATE, "Shift": HUB_SHIFT,
+              "Ledge": [{"Side": w[0], "A": w[2], "B": w[3], "Out": [w[4][0], w[4][2]], "Top": w[5] + GRASS, "Deep": w[7], "S": w[6]}
+                        for w in wall_pieces if w[1] == 0 and w[6] < -48.0]}  # the first terrace, for what lies on it
+    os.makedirs(OUT, exist_ok=True)
+    json.dump(hub_in, open(os.path.join(OUT, "hub_in.json"), "w"), indent=1)
+    hub_parts = hub_kit.build(hub_in)
+    json.dump({"parts": hub_parts}, open(os.path.join(OUT, "hub.json"), "w"))
+    add("DockSpawn", "trim", (0.0, 1.0, -88.0), (14, 1, 14), (255, 255, 255), t=1.0, solid=False)  # S: 56 studs in from the start, behind the two
+    # stalls (the user put it between them on 2026-11-17, at -115.2 in the older hub); see-through, as the user hid it under the floor
+    add("Figure", "figure", (10, 3.5, -84), (2, 5, 1), (90, 170, 230))
+else:
+    hub_parts = []
+    # where the portal puts you (Hugo builds the portal): a see-through marker on the room's floor, in its middle,
+    # facing the gate. Nothing stands within 40 studs of it
+    add("PortalLanding", "trim", (0.0, 1.0, HUB_BACK / 2), (14, 1, 14), (255, 255, 255), t=1.0, solid=False)
+    # the area's far piece (the Beast: a huge dark fish), floating over the last room, turned broadside to the way
+    # you come, kept under the water; nothing collides with it
+    if A.get("Far"):
+        far_s = BUILD_TO - 260.0
+        bs = setpieces.bricks_of(A["Far"], 0, seed=11)
+        far_scale = 2.2
+        base = across(far_s, (half(1, far_s) - half(-1, far_s)) / 2)
+        base = (base[0], min(floor_y(far_s) + 150.0, -70.0), base[2])
+        yaw_ = math.degrees(heading(far_s)) + 90.0
+        for n, p_, size, col, ax, studs, group in bs:
+            q = props.turn(tuple(v * far_scale for v in p_), yaw=yaw_)
+            axes = tuple(props.turn(a_, yaw=yaw_) for a_ in ax)
+            add(f"Set_{count['prop']}_Shadow", "set", (base[0] + q[0], base[1] + q[1], base[2] + q[2]), tuple(v * far_scale for v in size), col, *axes, solid=False)
+        count["prop"] += 1
+    # the end: the main dive goes on (the endless laps); an area is closed by a canyon end across the lane, two tiers of
+    # its own wall reaching back into the cliffs, and an unseen panel up to the surface
+    end_s = BUILD_TO
+    end_mid = (half(1, end_s) - half(-1, end_s)) / 2
+    end_w = width(end_s) + 2 * (CLIFFS[1]["back"] + 80.0)
+    end_floor = floor_y(end_s)
+    rt_, ah_ = right(end_s), ahead(end_s)
+    for j_, (back_, squares_, deep_) in enumerate(((0.0, 9, 24.0), (24.0, 27, 48.0))):
+        h_ = squares_ * SQUARE + 30.0  # from under the floor
+        c_ = across(end_s + back_ + deep_ / 2, end_mid)
+        top_y = end_floor + squares_ * SQUARE
+        # a wall's X axis points away from the lane (its picture goes on the face toward it): here, on along the lane
+        add("EndWall", "face", (c_[0], top_y - h_ / 2, c_[2]), (deep_, h_, end_w - j_ * 40.0), FACES[-1], ah_, (0, 1, 0), rt_)
+        add("EndGrass", "grass", (c_[0], top_y + GRASS / 2, c_[2]), (deep_, GRASS, end_w - j_ * 40.0), GROUND[-1], ah_, (0, 1, 0), rt_)
+    c_ = across(end_s - 2.0, end_mid)
+    add("EndBarrier", "barrier", (c_[0], (end_floor - 20.0) / 2, c_[2]), (2.0, -end_floor + 20.0, end_w), (255, 255, 255), ah_, (0, 1, 0), rt_, t=1.0)
 
 SEA = 2000.0  # the sea's surface, in tiles this big, over the hub and the whole lane
 sea = set()
@@ -1819,7 +1881,7 @@ try:
     font = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 26)
 except OSError:  # not on Windows (Hugo's PC): any bold sans
     font = ImageFont.truetype("DejaVuSans-Bold.ttf", 26)
-d.text((20, 14), f"Grey-box 15 from above: the hub (left) and all ten lands, {BUILD_TO:,.0f} studs. Straight at first, then bends, wider as it goes. Wall tops are a shade darker.", font=font, fill=(255, 255, 255))
+d.text((20, 14), f"{A['Title']} from above (an area, {BUILD_TO:,.0f} studs): the portal's room (left), its mouth, then the area." if A else f"Grey-box 15 from above: the hub (left) and all ten lands, {BUILD_TO:,.0f} studs. Straight at first, then bends, wider as it goes. Wall tops are a shade darker.", font=font, fill=(255, 255, 255))
 if not os.environ.get("GREYBOX_OUT"):
-    im.save(os.path.join(ROOT, "docs", "attachments", "map-greybox-plan.png"))
+    im.save(os.path.join(OUT, "plan.png") if A else os.path.join(ROOT, "docs", "attachments", "map-greybox-plan.png"))
 print("plan drawn")
