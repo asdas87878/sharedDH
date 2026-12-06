@@ -1,4 +1,4 @@
-# Progression 2: a longer Underworld with an end, auras 13 and 14
+# Progression 2: a longer Underworld with an end, auras 13 and 14, lands 11-15
 
 Back to [progression](progression.md), [the endless Underworld](endless.md), [auras](auras.md), [the dive](the-dive.md).
 
@@ -25,6 +25,10 @@ it has there.
 4. **The portal site:** the Underworld's first neck, as it stands in lap 2. It is **474 studs wall to wall** (469 at
    the narrowest point), the walls stand **about 415 to 490 studs over the floor**, and the floor is at **2,668 m**.
    The closing barrier behind the portal must reach the surface height (y 14), the same as the side barriers.
+5. **Lands 11-15** (task b1, its own section below): the Underworld's fish, reused past the portal, with each land's fish
+   needing and paying a land factor more. There are two options. **Moderate** (x2 a land, subs 10 to 14) puts land 15
+   at **17h 55m** for a typical free player, **+13 h** on top of the Underworld. **Long** (x3 a land, plus seahorse 13
+   to 16 and aura 15) puts it at **32h 45m**, **+28 h**.
 
 ## 1. The Underworld's new length and its end
 
@@ -219,6 +223,180 @@ in lap 2 plus the two shifts.
 - **Fallback B:** at the end of lap 1, (2,776.2, -2,577.3, 25,508.0), 592 wide, flaring to 625 30 studs before. Walls
   are about 415 and 470 over the floor.
 
+## Lands 11-15
+
+Hugo, 2026-12-06: *"bigger progression"*. Five lands follow the portal: **11 Starfall Trench, 12 Clockwork Deep, 13
+Inside the Beast, 14 Glitch Sea, 15 Golden Core.** Numbers only (NULLROOM task b1). Nothing in the game changed, and no
+live number moves. Every number here is Claude's proposal, from `tools/balance/pacing_sim.py --lands`. Hugo picks one of
+the two options, or neither.
+
+### How a new land is gated
+
+The rules are the same as for lands 1 to 10. There is no new reward type (Hugo, 2026-12-01).
+
+- **A land is reached** when you hold its usual fish (the median Normal plain need of its commonest rarity) and have
+  caught two of its own fish. Oxygen comes from the seahorse and the aura, the same as now.
+- **The sub** (tier N carries you to land N + 1) needs tiers 10 to 14. Without the sub, each land swum past its reach
+  makes a catch 30% slower (the sim's `TRAVEL`).
+- **The fish are the Underworld's nine, reused**: Brimstone Eel, Cinder Ray, Hellfin Shark and Infernal Angler
+  (Legendary), Abyssal Watcher, Hellmaw, Ringbearer and Totality (Mythic), and The Devourer (Secret, not spawned). The
+  mix is the Underworld's own, Legendary 88 and Mythic 12. Each new land has its own copies of them.
+- **The land factor is the one new dial.** A fish caught in land N needs and pays **Factor x** what it does in the
+  Underworld. Income is need x 0.025 a second, so its income, sale price and Index reward all follow it. The dial
+  could be `Config.LandOxygen`, a list with 1 for lands 1 to 10. It partly undoes e1's "the land costs nothing
+  itself", but only past the portal. **A tamed fish must remember its land's factor in the save**, the way it
+  remembers its size and colour.
+
+Lands 2 to 10 step about x7.2 a land in need, with seahorse levels and auras keeping up. Past the Underworld the seahorse
+ladder is nearly flat (1M, then 1.6M a second), so a x7 step would take days. The two options take smaller steps.
+
+### The two options
+
+| | **Moderate** | **Long** |
+|---|---|---|
+| Land factor, lands 11 to 15 | **x2 a land**: 2, 4, 8, 16, 32 | **x3 a land**: 3, 9, 27, 81, 243 |
+| Subs 10 to 14 | $10T, $15T, $30T, $60T, $120T | $10T, $30T, $100T, $300T, $1Qa |
+| Seahorse levels | none new | **13 to 16**: 2.4M/s $250T, 3.6M/s $600T, 5.4M/s $1.5Qa, 8.1M/s $4Qa |
+| Auras | 13 and 14 as above (x14 $120T, x16 $400T) | 13, 14 and **15: x18, $1.5Qa** |
+| Land 15 reached (typical, free) | **17h 55m** (+13h 01m on the Underworld) | **32h 45m** (+27h 51m) |
+| Median wait between buys, Underworld to land 15 (typical) | 57 min (worst 2h 46m) | 83 min (worst 4h 24m) |
+| New rows to build | fewer | more: 4 seahorse levels with Robux products, 1 aura |
+
+The sub prices are about 45 minutes of the tank's income at the moment the player can first hold the sub's land, the
+same rule as `Config.Sub`'s comment gives for tiers 1 to 6. The new seahorse levels continue O2's x1.5 Oxygen step, at
+about x2.5 in price.
+
+**Needs and what the fish give** (the usual fish is a Normal plain Hellfin Shark's 4.65B; income per second for a
+Normal plain fish):
+
+| Land | Moderate: needs | Hellfin Shark pays | Long: needs | Hellfin Shark pays |
+|---|---|---|---|---|
+| 10 The Underworld (today) | 4.65B | $116M/s | 4.65B | $116M/s |
+| 11 Starfall Trench | 9.3B | $233M/s | 14.0B | $349M/s |
+| 12 Clockwork Deep | 18.6B | $465M/s | 41.9B | $1.05B/s |
+| 13 Inside the Beast | 37.2B | $930M/s | 126B | $3.14B/s |
+| 14 Glitch Sea | 74.4B | $1.86B/s | 377B | $9.42B/s |
+| 15 Golden Core | 149B | $3.72B/s | 1.13T | $28.2B/s |
+
+The Mythics (17B to 19B in the Underworld) scale the same way. A Colossal Rainbow Devourer, the hardest catch, needs
+351B in the Underworld, 11.2T in the moderate Golden Core and 85T in the long one.
+
+### Hours to reach each land
+
+Median of 24 runs, no Index, no offline pay. *Free* means three free players: typical, learning (slower) and quick.
+*Paid* means the typical player who buys a pack at the start: Starter or Devourer. Lands 1 to 10 are the same as today
+in both options (the Underworld at 4h 54m typical).
+
+**Moderate (x2):**
+
+| Land | Needs | typical | learning | quick | Starter (paid) | Devourer (paid) |
+|---|---|---|---|---|---|---|
+| 10 The Underworld | 4.65B | 4h 54m | 6h 17m | 4h 07m | 3h 54m | 38 min |
+| 11 Starfall Trench | 9.3B | 6h 05m | 7h 58m | 5h 03m | 5h 05m | 1h 07m |
+| 12 Clockwork Deep | 18.6B | 8h 11m | 10h 43m | 6h 49m | 7h 11m | 1h 54m |
+| 13 Inside the Beast | 37.2B | 10h 54m | 14h 07m | 9h 06m | 9h 53m | 3h 50m |
+| 14 Glitch Sea | 74.4B | 13h 56m | 17h 49m | 11h 42m | 12h 53m | 6h 29m |
+| 15 Golden Core | 149B | **17h 55m** | 23h 14m | 15h 02m | 16h 54m | 10h 20m |
+| *Land 15, on top of the Underworld* | | **+13h 01m** | +16h 57m | +10h 56m | +12h 59m | +9h 43m |
+
+**Long (x3):**
+
+| Land | Needs | typical | learning | quick | Starter (paid) | Devourer (paid) |
+|---|---|---|---|---|---|---|
+| 10 The Underworld | 4.65B | 4h 54m | 6h 17m | 4h 07m | 3h 54m | 38 min |
+| 11 Starfall Trench | 14.0B | 7h 11m | 9h 26m | 5h 57m | 6h 11m | 1h 30m |
+| 12 Clockwork Deep | 41.9B | 11h 18m | 14h 41m | 9h 27m | 10h 19m | 4h 17m |
+| 13 Inside the Beast | 126B | 16h 28m | 21h 05m | 13h 52m | 15h 30m | 8h 55m |
+| 14 Glitch Sea | 377B | 23h 13m | 30h 02m | 19h 47m | 22h 16m | 15h 35m |
+| 15 Golden Core | 1.13T | **32h 45m** | 41h 54m | 27h 38m | 31h 42m | 24h 59m |
+| *Land 15, on top of the Underworld* | | **+27h 51m** | +35h 37m | +23h 32m | +27h 47m | +24h 21m |
+
+Each land on top of the Underworld (typical): moderate +1h 11m, +3h 17m, +5h 59m, +9h 01m, +13h 01m; long +2h 16m,
++6h 23m, +11h 34m, +18h 19m, +27h 51m. A pack helps less the deeper you go. Past the Underworld, Oxygen comes from
+hours on the seahorse, and a pack's boost is long over by then.
+
+### What gets bought, and when (typical)
+
+| Moderate | | Long | |
+|---|---|---|---|
+| sub 9 | 5h 26m | sub 9 | 5h 26m |
+| sub 10 | 6h 24m | seahorse 10 | 6h 42m |
+| seahorse 10 | 7h 08m | sub 10 | 7h 26m |
+| aura 11 | 7h 54m | aura 11 | 8h 03m |
+| sub 11 | 8h 32m | seahorse 11 | 9h 25m |
+| seahorse 11 | 9h 41m | aura 12 | 10h 51m |
+| sub 12 | 10h 56m | sub 11 | 11h 29m |
+| aura 12 | 11h 18m | seahorse 12 | 12h 33m |
+| seahorse 12 | 12h 34m | aura 13 | 13h 53m |
+| sub 13 | 13h 56m | seahorse 13 | 16h 01m |
+| aura 13 | 14h 28m | sub 12 | 16h 44m |
+| aura 14 | 17h 03m | aura 14 | 18h 22m |
+| sub 14 | 17h 54m | seahorse 14 | 20h 24m |
+| | | sub 13 | 23h 11m |
+| | | aura 15 | 24h 25m |
+| | | seahorse 15 | 26h 24m |
+| | | seahorse 16 | 30h 35m |
+| | | sub 14 | 32h 44m |
+
+- **Today, live**, the last buy is seahorse 12 at 13h 34m. With auras 13 and 14 as proposed, it is aura 14 at 24h 34m.
+  The new lands pay more, so in both options auras 13 and 14 come sooner than that (moderate 14h 28m and 17h 03m).
+- **Moderate ends its list at about 18 h**: land 15 and sub 14 come together. That is sooner than auras 13 and 14
+  alone would end it (24h 34m), but it has five lands in it, not one more aura. **Long ends at about 33 h.**
+- **The waits:** today, after the Underworld, the median wait between buys is 107 min. The new lands fill that space:
+  moderate 57 min, long 83 min. Long's worst wait is about 4.4 h, just before land 15.
+- **After land 15** neither option has anything left to buy. What is left is the Golden Core's big sizes and colours
+  (11.2T or 85T for a Colossal Rainbow Devourer), and the Index.
+- In moderate, sub 10 comes before seahorse 10, so seahorse 10 moves from 6h 42m to 7h 08m. Nothing before the
+  Underworld moves in either option.
+
+### Ride pace
+
+Today's `Config.LandPace` ends 104, 112, 116, and it goes on by 4 a land. It is the
+same in both options, because pace is not what sets the hours. Ride pace = LandPace x `Speed.Ride` 1.6:
+
+| Land | LandPace | Ride pace, studs/s | Seconds per 1,000 studs | Seconds for 2,500 generator studs |
+|---|---|---|---|---|
+| 10 The Underworld (today) | 116 | 185.6 | 5.4 | 13.5 |
+| 11 Starfall Trench | 120 | 192.0 | 5.2 | 13.0 |
+| 12 Clockwork Deep | 124 | 198.4 | 5.0 | 12.6 |
+| 13 Inside the Beast | 128 | 204.8 | 4.9 | 12.2 |
+| 14 Glitch Sea | 132 | 211.2 | 4.7 | 11.8 |
+| 15 Golden Core | 136 | 217.6 | 4.6 | 11.5 |
+
+The lands' lengths are g1's work (`docs/design/new-lands.md`, not written yet as this goes in). Their seconds are
+length / ride pace, as in the table in section 1. A fish's speed comes from its home land's pace
+(`Config.LandPace[fish.Home]`). So a reused Underworld fish swims at 116 unless the game gives it the pace of the land
+it swims in. That is the same code question as the land factor.
+
+### What each option needs built (rows, for whoever builds it)
+
+- **Both:**
+  - the land factor (`Config.LandOxygen` or similar), and a saved field on each tamed fish;
+  - `Config.LandPace` 11 to 15;
+  - `Config.ZoneMix` rows 11 to 15 (Legendary 88, Mythic 12);
+  - `Config.Sub.Prices` 10 to 14, plus the sub's land titles and stand cards;
+  - the roster's spawn for lands 11 to 15, which today is by each fish's `Home`;
+  - auras 13 and 14 switched on (`Config.Aura.More` 1).
+- **Long, as well:**
+  - seahorse levels 13 to 16 in `Config.Train.Levels`, each with a `Train.Robux` price, a `CoinFallback` and a
+    product in `Products.Upgrades`, as O2 lists;
+  - aura 15 (x18, $1.5Qa): its row in `Auras.Tiers`, its price, its sheets and pictures, its shop card, its
+    `AuraVolume` ramp and a colour.
+
+### Things to know
+
+- **`Oxygen.Cap` (50B):** moderate's lands 14 and 15 need more than the Cap, and long's lands 13 to 15 do (land 12 is
+  just under it, at 41.9B). A fish that needs more than the Cap still lasts its full base seconds: `Config.secondsOn`
+  floors the "more max" bonus at 1, the same as the Underworld's Colossal Rainbows today. There is no bonus for holding
+  more than it needs. Taming is 1.5 times slower for anyone at or past the Cap (`Tame.CapSlow`). **The sim models
+  neither riding seconds nor taming**, so the real hours past the Cap could run a little longer.
+- **Paid** here means packs only. Robux seahorse levels (`Train.Robux`) are not modelled.
+- **Section 3, updated:**
+  - O1 (a portal reward) is not needed if the portal leads to land 11: the next land is the reward.
+  - O2 (seahorse 13 and 14) said "not now" because the extra Oxygen bought nothing new. With lands 11 to 15 it does
+    buy something, and it is part of the long option, with 15 and 16.
+- **A pacing sim, not play.** Nothing here has been played.
+
 ## Not known
 
 - The map numbers come from the census of `~/Documents/RideAFish/ride-a-fish-map.rbxl`, saved 2026-11-25 00:11
@@ -235,6 +413,8 @@ in lap 2 plus the two shifts.
    36 s by the game's measure, 27 s by the generator's; no cut in the loop's code, the same closing pieces)?
 2. Auras 13 and 14: **Hadal x14, $120T, emerald** and **Maelstrom x16, $400T, gold**? Or x15 / x18?
 3. What does the portal do when you reach it: a reward once (O1), the way to the next areas, or nothing yet?
+4. Lands 11-15: **moderate** (x2 a land, land 15 at about 18 h, nothing new but subs) or **long** (x3 a land, land 15
+   at about 33 h, with 4 more seahorse levels and aura 15)?
 
 ## How to make the numbers again
 
@@ -242,8 +422,12 @@ in lap 2 plus the two shifts.
 python tools/balance/pacing_sim.py --hours 48 --buys --more-auras 14:120e12,16:400e12
 python tools/balance/pacing_sim.py --hours 48 --buys --packs "" --more-auras 14:120e12,16:400e12 --portal 4650000000:0:600
 python tools/balance/pacing_sim.py --hours 48 --buys --packs "" --more-auras 14:120e12,16:400e12 --more-seahorse 2400000:250e12,3600000:800e12
+python tools/balance/pacing_sim.py --hours 40 --buys --lands moderate
+python tools/balance/pacing_sim.py --hours 60 --buys --lands long
 ```
 
+`--lands moderate|long` adds lands 11 to 15 from the sim's `LADDERS` (factors, subs, seahorse levels, auras).
+`--factor` and `--more-subs` try other factors and sub prices. Without `--lands`, nothing changes.
 `--more-auras mult:price,...` adds tiers past the last. `--more-seahorse oxygen:price,...` adds seahorse levels.
 `--portal oxygen:coins:delay` gives a one-time reward that many seconds after the Underworld is reached. None of them
 changes Config. Without these flags the sim gives exactly what it did before (Underworld 4h 54m, seahorse 12 13h 34m).
