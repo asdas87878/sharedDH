@@ -3,6 +3,33 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-06 · v114 published: perf round 2 r1, the tank fish roots still (NULLROOM, Juno; Hugo's "did u publish it? can you do it")
+
+**Published 2026-12-06 12:45:15.522 UTC as place version 114** (Studio's log: "Publish succeeded for placeId
+94178868733665", "Add publish notes to v114", publishType=1). It went out with File > Publish (not Publish As) from the cloud
+place open in Studio. **Source: main `1de7d84d`**, which is v94 (`99567fc8`) plus r1: `Config.Perf.TankRootStill = 1`,
+`TankRideController`, `Lib/TankLap` (new), `UI/TankPanel`. **Rollback: v94** (00:18:27 UTC). Versions 95 to 113 are cloud saves.
+
+**Checked before the publish** (from a clean worktree of `1de7d84d`, after Echo's portal filming was cleaned up):
+- `readback.luau`: 4,680 hosted meshes, StreamingEnabled false, Dock not a Model, no StreamService, no Config.Streaming, no
+  PortalTest/PortalA-C, no ZZ*, TankRootStill "1", in Edit. No PS_* attributes on Lighting.
+- `full_check.py place`: 172 of 172 script files the same bytes as `1de7d84d`, plus 83 of 83 creature data and 2 of 2 map
+  scripts. That is 257 scripts, with no extra script. r1 was already in the place, so no sync was needed. Only
+  `ServerStorage.HandMapBackup` was flagged, and it was in v54 and v94 too.
+- `tools/perf/census.luau`: 0 differences from `census-edit.json`.
+- Products, PurchaseService and PackService are unchanged since v94: `src/` differs only in the four files above.
+- `full_check.py all`: every step passed except the known pen line (it expects a local mesh path), with no errors on the server
+  or the client.
+
+**Live smoke:** server `e9df490c` (RCC started 12:49:36 UTC, after the publish) was joined by `gameInstanceId` at
+12:58:37 UTC. The dock, the HUD, the stalls and the boards came up, along with the offline-earnings window ("Your tank worked
+20 min", left unclaimed). The client log has **no script errors** (0 `Script '` lines). **Not checked live:** the fish in
+the tanks and mounting a tank fish. Sober is a Wayland window and can't be clicked without taking Hugo's real mouse. Both
+were checked in Studio for r1 (tank-ride check 63/63, docs/perf/round2.md).
+
+Evidence: `~/Pictures/ride-a-fish/perf-r1-live-2026-12-06/`. Studio was handed to Wren for s1 afterwards. **Its File menu now
+reads "Publish latest version"**, so don't publish while s1's streaming changes are in the place.
+
 ## 2026-12-06 · v94 published: the tank-fish perf work, and with it the Secret events (NULLROOM perf mission, Saki; Hugo's "publish changes when finished")
 
 **Published 2026-12-06 00:18:27.574 UTC as place version 94** (Studio's log: "Publish succeeded for placeId
