@@ -5,7 +5,9 @@ natural stuff that looks sci fi esque and frames the lands nicely to add some re
 Beside the breakable props (tools/map/props2.py), each later land gets:
 - a GATE at the neck where you enter it: it spans the neck and frames the land, so you swim through it;
 - HEROES: big lit pieces at the sides of its rooms, two to a room, sides alternating;
-They don't break (landmarks, not props). Bricks named "Glow" are lit (Neon in the game, a PointLight on the biggest);
+Built as landmarks, apart from the props (Lane/Set). Since 2026-12-07 (Hugo's playtest: "a lot of bigger objects aren't
+treated as breakable"; NULLROOM w4) the game breaks them as it breaks props, every brick of them, glow and smoke too
+(Config.Props.SetBreaks, src/shared/PropFolders.luau; 0 puts them back to never breaking). Bricks named "Glow" are lit (Neon in the game, a PointLight on the biggest);
 "Smoke" bricks stand for a particle emitter (smoke, bubbles, embers) in the game.
 The feel climbs land by land: natural glow (Open Blue), crystal (Twilight), living light (Midnight), fire (Vents),
 spectral (Bone Graveyard), then sci-fi cosmic (the Underworld).

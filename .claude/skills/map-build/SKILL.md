@@ -62,3 +62,6 @@ doing this kind of work carry it. Keep it up to date HERE from now on, the way C
   `{"Rooms": 3, "Tail": 1}` makes `greybox.py` shape its last rooms into a seamless stretch and write path.json "Loop";
   copy those four numbers into `Config.SecondDive.Loop` after any change, and run
   `lune run tools/creatures/second_loop_check.luau <place>` (it fails when they differ).
+- **Set pieces break (2026-12-07, NULLROOM w4):** `Lane/Set` of both dives is read by the game as props
+  (`Config.Props.SetBreaks`, `src/shared/PropFolders.luau`), so a set piece is no longer a wall: anything that must
+  stay solid goes in Walls, Ground or Barrier, never in Set or Props. Lane folder names are what the game reads; keep them.

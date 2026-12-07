@@ -24,7 +24,7 @@
 --   DebrisFar), so a flying box never blocks the view either; then it fades away as before.
 --   THE REBUILD. When the server puts the boxes back (no player near for a while), they fade in, a few at a time.
 -- How it stays cheap: the props round us are found by spatial queries every Props.FadeEvery seconds (the engine's,
--- over the props folder only), never by walking all the props; each frame looks only at those few (a prop whose
+-- over the props folders only, Shared/PropFolders), never by walking all the props; each frame looks only at those few (a prop whose
 -- whole bulk is clear of us is passed over with three distances, its boxes not read), the boxes coming back and
 -- the flying copies (Props.MaxDebris at most). A box is shown or hidden with
 -- LocalTransparencyModifier, on it and on its pictures (Textures and Decals), so its own Transparency, its glow
@@ -36,6 +36,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ease = require(ReplicatedStorage.Shared.Ease)
 local Endless = require(ReplicatedStorage.Shared.Endless)
+local PropFolders = require(ReplicatedStorage.Shared.PropFolders)
 local Fx = require(script.Parent.Parent.Lib.Fx)
 local RideController = require(script.Parent.RideController)
 local State = require(script.Parent.Parent.Lib.State)
@@ -96,7 +97,7 @@ type Piece = {
 }
 
 local rng = Random.new()
-local folder: Instance? = nil
+local folderVersion = -1
 local overlap = OverlapParams.new()
 overlap.FilterType = Enum.RaycastFilterType.Include
 
@@ -135,17 +136,14 @@ PropController.Stats = {
 	DebrisSeen = 0,
 }
 
-local function props(): Instance?
-	if folder and folder.Parent then
-		return folder
+-- The props folders: both dives' props and, with Props.SetBreaks, their set pieces (Shared/PropFolders)
+local function props(): { Instance }
+	local list, version = PropFolders.list()
+	if version ~= folderVersion then
+		folderVersion = version
+		overlap.FilterDescendantsInstances = list
 	end
-	local blockout = workspace:FindFirstChild("ClaudeBlockout")
-	local lane = blockout and blockout:FindFirstChild("Lane")
-	folder = lane and lane:FindFirstChild("Props")
-	if folder then
-		overlap.FilterDescendantsInstances = { folder }
-	end
-	return folder
+	return list
 end
 
 -- A box's pictures (kept: a box's pictures don't change)
@@ -297,8 +295,7 @@ end
 local function look(body: Body?)
 	local p = Config.Props
 	stamp += 1
-	local root = props()
-	if not root or not body or not passing(body) then
+	if #props() == 0 or not body or not passing(body) then
 		return
 	end
 	local every = math.max(p.FadeEvery, 0.03)
@@ -306,8 +303,8 @@ local function look(body: Body?)
 	local seen: { [Instance]: boolean } = {}
 	local function find(at: Vector3, radius: number)
 		for _, part in workspace:GetPartBoundsInRadius(at, radius, overlap) do
-			local model = part.Parent
-			if model and model.Parent == root and not seen[model] then
+			local model = PropFolders.propOf(part)
+			if model and not seen[model] then
 				seen[model] = true
 				local fade = fades[model]
 				if not fade then
@@ -687,8 +684,7 @@ end
 
 -- A box of a prop, and not one of our own flying copies
 local function ofProp(part: Instance): boolean
-	local root = props()
-	return root ~= nil and part:IsA("BasePart") and part.Parent ~= nil and part.Parent.Parent == root
+	return part:IsA("BasePart") and PropFolders.propOf(part) ~= nil
 end
 
 local function tagged(part: Instance)

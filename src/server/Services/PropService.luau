@@ -1,6 +1,8 @@
 --!strict
 -- Props that break (Config.Props; Hugo, 2026-11-13, in place of 2026-11-11's). The map's props are Models of loose
--- boxes in Workspace.ClaudeBlockout.Lane.Props (tools/map/greybox_luau.py: every box anchored). Who breaks which:
+-- boxes in Workspace.ClaudeBlockout.Lane.Props (tools/map/greybox_luau.py: every box anchored); since 2026-12-07
+-- (NULLROOM w4) also the second dive's (PortalAreas.SecondDive.Lane.Props) and both dives' set pieces (Lane.Set,
+-- Props.SetBreaks): Shared/PropFolders says which folders, Lib/PropBricks which bricks. Who breaks which:
 -- a ridden fish by its size against the prop's (Config.propBreak, Hugo 2026-11-18: small things for anyone, a bigger
 -- prop for a bigger fish, everything for a Breaker), a wild one by Config.breaks. A fish that doesn't break a prop,
 -- and every rider in the hop, goes straight through it, which costs this file nothing: nothing of the game's is
@@ -30,19 +32,29 @@ local Players = game:GetService("Players")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Endless = require(game:GetService("ReplicatedStorage").Shared.Endless)
+local PropBricks = require(script.Parent.Parent.Lib.PropBricks)
+local PropFolders = require(game:GetService("ReplicatedStorage").Shared.PropFolders)
 
--- a prop with boxes out: the boxes, its middle, and since when no player has been near it (nil: one is)
-type Broken = { Out: { BasePart }, Centre: Vector3, ClearSince: number? }
+-- a prop with boxes out: the boxes, how solid each was, its middle, and since when no player has been near it (nil:
+-- one is)
+type Broken = { Out: { BasePart }, Was: { [BasePart]: boolean }, Centre: Vector3, ClearSince: number? }
 
 local PropService = {}
 
 PropService.Tag = "PropOut"
 
-local folder: Instance? = nil
+local folders: { Instance } = {}
+local folderVersion = -1
 local overlap = OverlapParams.new()
 overlap.FilterType = Enum.RaycastFilterType.Include
-overlap.RespectCanCollide = true -- a loose box isn't solid, so it isn't found again
+-- (every brick is found: a set piece's glow counts; Lib/PropBricks.standing sorts out the rest, a prop's dressing and
+-- the boxes already out)
+overlap.RespectCanCollide = false
 local broken: { [Instance]: Broken } = {}
+
+local function isOut(part: BasePart): boolean
+	return CollectionService:HasTag(part, PropService.Tag)
+end
 
 -- A prop's size (Config.boxSize of its bounding box), kept on it as PropSize
 function PropService.sizeOf(model: Instance): number
@@ -62,26 +74,40 @@ function PropService.sizeOf(model: Instance): number
 	return measured
 end
 
--- The map's props folder, looked for when needed: the map can be rebuilt in Studio while the game runs
-local function props(): Instance?
-	if folder and folder.Parent then
-		return folder
+-- The map's props folders (Shared/PropFolders), looked for when needed: the map can be rebuilt in Studio while the
+-- game runs, and the second dive can load later. A folder new to us is made ready once: its bricks go in the
+-- collision group "Props" (characters off a fish pass through them, as through every prop since 2026-11-13; the
+-- second dive's props and the set pieces were left in Default and bumped a floating rider), and each prop's size
+-- is written on it.
+local ready: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function props(): { Instance }
+	local list, version = PropFolders.list()
+	if version == folderVersion then
+		return folders
 	end
-	local blockout = workspace:FindFirstChild("ClaudeBlockout")
-	local lane = blockout and blockout:FindFirstChild("Lane")
-	folder = lane and lane:FindFirstChild("Props")
-	if folder then
-		overlap.FilterDescendantsInstances = { folder }
-		for _, d in folder:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.CollisionGroup = "Props"
+	folderVersion = version
+	folders = list
+	overlap.FilterDescendantsInstances = list
+	for _, folder in list do
+		if not ready[folder] then
+			ready[folder] = true
+			for _, d in folder:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CollisionGroup = "Props"
+				end
+			end
+			for _, model in folder:GetChildren() do
+				if model.Name == Endless.Stretch then -- (the endless loop's holder in a streaming place: its models)
+					for _, inner in model:GetChildren() do
+						PropService.sizeOf(inner)
+					end
+				else
+					PropService.sizeOf(model)
+				end
 			end
 		end
-		for _, model in folder:GetChildren() do
-			PropService.sizeOf(model)
-		end
 	end
-	return folder
+	return folders
 end
 
 -- A player's character passes through props (see the top of this file)
@@ -115,15 +141,15 @@ function PropService.riding(character: Model, on: boolean)
 	end
 end
 
--- The prop builds itself back: its boxes are solid again and lose their tag (each machine fades them in)
+-- The prop builds itself back: its boxes are as solid as they were and lose their tag (each machine fades them in)
 local function rebuild(model: Instance, b: Broken)
 	broken[model] = nil
 	if not model.Parent then
 		return
 	end
+	PropBricks.putBack(b.Out, b.Was)
 	for _, part in b.Out do
 		if part.Parent then
-			part.CanCollide = true
 			CollectionService:RemoveTag(part, PropService.Tag)
 		end
 	end
@@ -146,8 +172,7 @@ function PropService.hit(
 	size: number?
 ): (number, Hit)
 	local result: Hit = { Loose = 0, Small = 0, Big = 0, Keep = 1 }
-	local root = props()
-	if not root then
+	if #props() == 0 then
 		return 0, result
 	end
 	local p = Config.Props
@@ -157,14 +182,23 @@ function PropService.hit(
 	if #touched == 0 then
 		return 0, result
 	end
-	-- the lowest box touched of each prop: what is above it has lost its footing
+	-- the lowest box touched of each prop: what is above it has lost its footing (a prop's solid boxes, a set piece's
+	-- every brick, none that is out already: Lib/PropBricks)
 	local lowest: { [Instance]: number } = {}
 	local hit: { [Instance]: boolean } = {}
+	local every: { [Instance]: boolean } = {}
 	for _, part in touched do
-		local model = part.Parent
-		if model and model.Parent == root then
-			hit[part] = true
-			lowest[model] = math.min(lowest[model] or math.huge, part.Position.Y)
+		local model = PropFolders.propOf(part)
+		if model then
+			local all = every[model]
+			if all == nil then
+				all = PropFolders.everyBrick(model)
+				every[model] = all
+			end
+			if PropBricks.standing(part, all :: boolean, isOut) then
+				hit[part] = true
+				lowest[model] = math.min(lowest[model] or math.huge, part.Position.Y)
+			end
 		end
 	end
 	-- the props this fish doesn't break stay whole (it goes through them)
@@ -181,24 +215,13 @@ function PropService.hit(
 	end
 	local count = 0
 	for model, y in lowest do
-		local out: { BasePart } = {}
-		for _, part in model:GetChildren() do
-			if count + #out >= p.MaxLoose then
-				break
-			end
-			if part:IsA("BasePart") and part.CanCollide then
-				local off = part.Position - at
-				local above = part.Position.Y > y and Vector3.new(off.X, 0, off.Z).Magnitude <= p.Topple
-				if hit[part] or above then
-					table.insert(out, part)
-				end
-			end
-		end
+		local out =
+			PropBricks.pick(model:GetChildren(), hit, y, at, p.Topple, p.MaxLoose - count, every[model] == true, isOut)
 		if #out > 0 then
 			local b = broken[model]
 			if not b then
 				local centre = if model:IsA("Model") then model:GetBoundingBox().Position else at
-				b = { Out = {}, Centre = centre, ClearSince = nil }
+				b = { Out = {}, Was = {}, Centre = centre, ClearSince = nil }
 				broken[model] = b
 			end
 			local state = b :: Broken
@@ -208,9 +231,13 @@ function PropService.hit(
 			model:SetAttribute("BreakVel", velocity)
 			model:SetAttribute("BreakT", workspace:GetServerTimeNow())
 			for _, part in out do
-				part.CanCollide = false -- (so it isn't found, and broken, again)
+				-- (not solid, so nothing collides with it; how solid it was is kept for the rebuild, the first time only)
+				local was = PropBricks.takeOut(part)
+				if state.Was[part] == nil then
+					state.Was[part] = was
+					table.insert(state.Out, part)
+				end
 				CollectionService:AddTag(part, PropService.Tag)
-				table.insert(state.Out, part)
 			end
 			count += #out
 			if PropService.sizeOf(model) <= p.SmallSize then
@@ -260,8 +287,8 @@ local function regenerate()
 	end
 end
 
--- The props folder (nil with no map), for rays that must tell a prop from the rest of the map
-function PropService.folder(): Instance?
+-- The props folders (empty with no map: Shared/PropFolders), for rays that must tell a prop from the rest of the map
+function PropService.folders(): { Instance }
 	return props()
 end
 

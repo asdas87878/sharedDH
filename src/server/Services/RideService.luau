@@ -1665,9 +1665,9 @@ local function checkCrash(r: Rider, w: Wild)
 	if surface then
 		table.insert(skip, surface)
 	end
-	local props = PropService.folder()
-	if props then
-		-- (no fish is stopped by a prop: one that breaks them was looked at above, the rest go through)
+	-- (no fish is stopped by a prop: one that breaks them was looked at above, the rest go through. Both dives' props
+	-- and set pieces, Shared/PropFolders: the second dive's props and every set piece were a Crash here, NULLROOM w4)
+	for _, props in PropService.folders() do
 		table.insert(skip, props)
 	end
 	crashParams.FilterDescendantsInstances = skip

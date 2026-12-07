@@ -35,6 +35,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ease = require(ReplicatedStorage.Shared.Ease)
+local PropFolders = require(ReplicatedStorage.Shared.PropFolders)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SubAir = require(ReplicatedStorage.Shared.SubAir)
 local SubModels = require(ReplicatedStorage.Shared.SubModels)
@@ -678,14 +679,12 @@ local function cameraFor(v: Visual, sub: CFrame, speed: number, rider: Vector3, 
 	end
 	local params = camParams :: RaycastParams
 	local map = workspace:FindFirstChild("ClaudeBlockout")
-	local lane = map and map:FindFirstChild("Lane")
-	local props = lane and lane:FindFirstChild("Props")
 	local surface = map and map:FindFirstChild("Surface")
 	local skip: { Instance } = { camera, v.Model }
 	if State.Player.Character then
 		table.insert(skip, State.Player.Character)
 	end
-	if props then
+	for _, props in (PropFolders.list()) do
 		table.insert(skip, props)
 	end
 	if surface then

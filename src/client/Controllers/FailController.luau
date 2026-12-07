@@ -29,6 +29,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local Ease = require(ReplicatedStorage.Shared.Ease)
+local PropFolders = require(ReplicatedStorage.Shared.PropFolders)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Course = require(script.Parent.Parent.Lib.Course)
 local Fx = require(script.Parent.Parent.Lib.Fx)
@@ -1609,10 +1610,7 @@ local function viewParams(): RaycastParams
 	if folder then
 		table.insert(skip, folder)
 	end
-	local blockout = workspace:FindFirstChild("ClaudeBlockout")
-	local lane = blockout and blockout:FindFirstChild("Lane")
-	local props = lane and lane:FindFirstChild("Props")
-	if props then
+	for _, props in (PropFolders.list()) do -- (both dives' props and set pieces)
 		table.insert(skip, props)
 	end
 	for _, player in Players:GetPlayers() do
@@ -1705,19 +1703,13 @@ local function unfade()
 end
 
 -- the map's props in the way: found by sweeping a ball from what the shot looks at back to the camera (props stream in
--- and out, so they are looked for where they are, not listed)
-local function propsFolder(): Instance?
-	local blockout = workspace:FindFirstChild("ClaudeBlockout")
-	local lane = blockout and blockout:FindFirstChild("Lane")
-	return lane and lane:FindFirstChild("Props")
-end
-
+-- and out, so they are looked for where they are, not listed). Both dives' props and set pieces (Shared/PropFolders)
 local function propsInWay(from: Vector3, to: Vector3): { Instance }
-	local folder = propsFolder()
+	local folders = PropFolders.list()
 	local found: { Instance } = {}
 	-- (Spherecast errors past 1,024 studs: the camera can be at the dock while the shot still looks at a fish in the
 	-- second dive, ~16,000 studs off: m3's red-zone run, 2026-12-07. Nothing to clear then)
-	if not folder or (to - from).Magnitude > 1000 then
+	if #folders == 0 or (to - from).Magnitude > 1000 then
 		return found
 	end
 	local params = viewParams()
@@ -1725,19 +1717,16 @@ local function propsInWay(from: Vector3, to: Vector3): { Instance }
 	local skip = params.FilterDescendantsInstances
 	-- (viewParams leaves props out; here they are wanted)
 	for i = #skip, 1, -1 do
-		if skip[i] == folder then
+		if table.find(folders, skip[i]) then
 			table.remove(skip, i)
 		end
 	end
 	params.FilterDescendantsInstances = skip
 	for _ = 1, 6 do
 		local hit = workspace:Spherecast(from, 2.5, to - from, params)
-		if not hit or not hit.Instance:IsDescendantOf(folder) then
+		local model = hit and PropFolders.propOf(hit.Instance)
+		if not model then
 			break
-		end
-		local model: Instance = hit.Instance
-		while model.Parent and model.Parent ~= folder do
-			model = model.Parent :: Instance
 		end
 		table.insert(found, model)
 		params:AddToFilter(model)

@@ -58,8 +58,9 @@ PER_FILE = 600
 FOLDERS = ["Surface", "Lane/Seabed", "Lane/Ground", "Lane/Walls", "Lane/Far", "Lane/Props", "Lane/Trim", "Dock", "Dock/Plots", "Lane/Barrier", "Lane/Set"]
 if AREA:  # an area's room is not a dock: a game script looking for "Dock" anywhere in the place must never find it
     FOLDERS = [f.replace("Dock/Plots", "Room/Unused").replace("Dock", "Room") for f in FOLDERS]
-# Lane/Set (2026-11-19): the later lands' set pieces (tools/map/setpieces.py): landmarks that never break, so not in
-# Lane/Props, which PropService breaks
+# Lane/Set (2026-11-19): the later lands' set pieces (tools/map/setpieces.py), built as landmarks apart from Lane/Props.
+# Since 2026-12-07 (Hugo's playtest, NULLROOM w4) the game breaks them as props too, every brick of them, by
+# Config.Props.SetBreaks (src/shared/PropFolders.luau): the folder stays as it is, nothing here changed
 TEXTURES = {"stud": "", "floor": "", "tile": "", "tile2": "", "tile3": ""}  # asset ids, once uploaded: "rbxassetid://..."
 if os.path.exists(os.path.join(ROOT, "art", "map", "textures.json")):
     TEXTURES.update(json.load(open(os.path.join(ROOT, "art", "map", "textures.json"))))

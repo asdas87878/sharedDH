@@ -50,6 +50,7 @@ local UserInputService = game:GetService("UserInputService")
 local AngryStyles = require(ReplicatedStorage.Shared.AngryStyles)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ease = require(ReplicatedStorage.Shared.Ease)
+local PropFolders = require(ReplicatedStorage.Shared.PropFolders)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Zones = require(ReplicatedStorage.Shared.Zones)
 local Course = require(script.Parent.Parent.Lib.Course)
@@ -141,7 +142,7 @@ local wasScripted = false
 local cameraParams = RaycastParams.new() -- for keeping the camera out of the floor and walls
 cameraParams.FilterType = Enum.RaycastFilterType.Exclude
 cameraParams.RespectCanCollide = true
-local cameraProps: Instance? = nil -- the map's breakable props, which the camera's rule leaves out
+local cameraProps = -1 -- the version of the map's breakable props (Shared/PropFolders) the camera's rule leaves out
 local cameraFor: Model? = nil -- the character those rays skip
 local deathBlend = 0 -- 0 to 1, how far the camera has turned to look at a death shot's focus
 local submerged = false -- we have dived: the camera stays under the surface until the dock or a respawn
@@ -1192,14 +1193,15 @@ local function cameraStep(dt: number)
 	-- keep the camera out of the floor and walls: it comes in at once (never inside one), and eases back out
 	-- (not out of the map's props: a fish breaks them and swims through, and a camera that came in at once for the
 	-- coral we were breaking jumped 8 studs in a frame, measured 2026-11-13 riding along a wall past one)
-	if cameraFor ~= character or not cameraProps then
+	local propFolders, propVersion = PropFolders.list()
+	if cameraFor ~= character or cameraProps ~= propVersion then
 		cameraFor = character
-		local map = workspace:FindFirstChild("ClaudeBlockout")
-		local laneFolder = map and map:FindFirstChild("Lane")
-		cameraProps = laneFolder and laneFolder:FindFirstChild("Props")
-		cameraParams.FilterDescendantsInstances = if cameraProps
-			then { character, camera, cameraProps }
-			else { character, camera }
+		cameraProps = propVersion
+		local skip: { Instance } = { character, camera }
+		for _, folder in propFolders do
+			table.insert(skip, folder)
+		end
+		cameraParams.FilterDescendantsInstances = skip
 	end
 	local hit = workspace:Raycast(focus, arm, cameraParams)
 	local free = if hit

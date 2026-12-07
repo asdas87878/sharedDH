@@ -420,6 +420,7 @@ Beside the breakable props, each land from Open Blue on gets:
 - **big lit pieces in its rooms:** two a room, at the sides, sides alternating.
 
 They don't break; they are landmarks. All of it is in [setpieces.py](../../tools/map/setpieces.py).
+**Changed 2026-12-07: they break now, see "Set pieces break as props" below.**
 
 The feel climbs land by land, from natural to supernatural:
 
@@ -441,6 +442,45 @@ The feel climbs land by land, from natural to supernatural:
 - The in-lane trial (`python tools/map/setpieces.py <trial> <out>`) places them, but its camera views missed the
   pieces, and some room pieces landed on the terraces. Placing is stage 2's job anyway: the gates on each land's first
   neck, the room pieces clear of the walls.
+
+### Set pieces break as props, and so do the second dive's props (2026-12-07, NULLROOM w4)
+Hugo, after a playtest: "Breaking stuff isn't right, a lot of bigger objects aren't treated as breakable; make sure,
+the same way other objects are handled, you can break these objects without getting your trajectory changed / not
+being able to break them."
+
+**What was wrong:**
+
+| Where | What | Why | What it did |
+|---|---|---|---|
+| Lands 5 to 10 | the 62 set pieces (6 gates, 56 lit room pieces; 954 solid bricks, sizes 68 to 211) | in `Lane/Set`, which no game code read as props | the steering's rays (Lib/Course) took them for walls: a wall ride along them, a swing, lifted over them. The server's crash ray charged a Crash (10% of the Oxygen, the speed to 45%; a Breaker its `Breaker.Crash` share). The camera was pulled in by them. A floating rider bumped them (collision group Default). Never broken |
+| Lands 11 to 15 | all 5,572 props of the second dive | PropService and PropController read only `ClaudeBlockout.Lane.Props` | never broken, never stunned, never see-through. The fish went through them on the rider's screen while the server's crash ray hit them: a Crash on nothing seen |
+| Lands 11 to 15 | the 71 set pieces (66 solid) | as lands 5 to 10 | as lands 5 to 10 |
+| Lands 1 to 4 | the big props (hulls, kelp, pagoda corals) | in `Lane/Props` | not a bug: they break by the size rule (Hugo, 2026-11-18). A fish no bigger than one is stunned and goes through |
+
+**Now** (`Config.Props.SetBreaks` 1; 0 puts the set pieces back as they were): one list of the breakable folders,
+`src/shared/PropFolders.luau` (both dives' `Lane/Props`, and both dives' `Lane/Set`), read by every place that breaks
+a prop, sees through one or leaves props out of its rays. Those places are PropService (hit, the crash ray's skip, the
+collision group), PropController, Course, and the cameras of RideController, FailController, DiveController and
+SubController. The set pieces break by the same rules as props: by size, a Breaker breaks all, a fish no bigger is
+stunned and goes through, and they build themselves back after `RegenDelay`. Two differences, in
+`src/server/Lib/PropBricks.luau`:
+- **Every brick of a set piece counts,** its glow and smoke too: Midnight's lights are 2 solid bricks of 49, and the
+  Glitch Sea's pieces 2 of 268. A brick that is out carries the tag, and that is what says so.
+- **The rebuild gives each brick the solidity it had,** so glow and smoke never come back solid.
+
+The gates break too: they are things standing in the lane, not the necks' walls. The lane's walls, ground, barrier and
+seabed never break. In a streaming place the endless loop keeps the set pieces in their folder, as it keeps the props
+(server/Lib/Stretch).
+
+**What it means for who breaks what** (the existing size rule, unchanged): set pieces are 60 to 211 across (a
+cube root of the box). A fish at Normal size is 8 (Clownfish) to 59 (Blue Whale), up to about 3 times that at
+Colossal. So nearly only Breakers break them. Every other fish is stunned for 0.4 s at the touch and then goes through.
+
+**Checked offline:** `tools/props/set_break_test.luau` (50 ok). **Not seen in Studio:** w6's steps are in
+[Handoff](../Handoff.md), 2026-12-07 (w4).
+**Left as it was:** the herd's stream still steers wild fish round the set pieces (`Lib/Stream`). The server's hook
+check ("Blocked") still counts a prop between the rider and the fish. The crash ray's `boundary()` doesn't know the
+second dive's walls.
 
 ### The far view in the game: real models at their real place, a silhouette through the fog (2026-11-19, in use)
 The user: "could we just add it in so the player sees the silhouette and it matches up as an actual model".

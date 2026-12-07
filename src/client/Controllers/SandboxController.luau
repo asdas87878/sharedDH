@@ -257,6 +257,7 @@ local TUNABLES: { { any } } = {
 	{ "Crash", "Kick", 0.05 },
 	{ "Props", "GiantVolume", 500 },
 	{ "Props", "WildBreaks", 1 },
+	{ "Props", "SetBreaks", 1 },
 	{ "Props", "Reach", 1 },
 	{ "Props", "Topple", 2 },
 	{ "Props", "MaxLoose", 5 },

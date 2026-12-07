@@ -3,6 +3,50 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · Big objects break as props: the set pieces of both dives and the second dive's props (NULLROOM w4, Oki)
+
+Hugo after his playtest: "a lot of bigger objects aren't treated as breakable; make sure, the same way other objects
+are handled, you can break these objects without getting your trajectory changed". Code only: **no map reload, the
+loaders are unchanged.** Checked offline. **Not seen in Studio and nothing published.** The task w6 does the Studio
+pass. The diagnosis table is in [props and landmarks](design/props-and-landmarks.md), "Set pieces break as props".
+- **What was wrong:**
+  - The 62 set pieces of lands 5-10 and the 71 of lands 11-15 (`Lane/Set`: gates and lit room pieces) were never
+    props. The steering rode along them and lifted over them, the server's crash ray charged a Crash, the camera was
+    pulled in, and a floating rider bumped them.
+  - The second dive's 5,572 props were never read by PropService or PropController: never broken, stunned or
+    see-through, while the server's crash ray still hit them.
+- **Now:**
+  - `Shared/PropFolders` is the one list of breakable folders: both dives' `Lane/Props`, plus both dives' `Lane/Set`
+    while `Config.Props.SetBreaks` is 1 (0 = set pieces as before; also in the sandbox's panel).
+  - Used by PropService (hit, the crash ray's skip, collision group "Props"), PropController, Course, and the cameras
+    of RideController, FailController, DiveController and SubController. `PropService.folder()` is now `folders()`.
+  - Set pieces break by the same rules as props. A set piece counts every brick, its glow and smoke too
+    (`server/Lib/PropBricks`). The rebuild gives each brick back the solidity it had.
+  - `server/Lib/Stretch` keeps `Set` models in their folder, as it keeps props.
+  - The gates break too. Walls, ground, barrier and seabed don't.
+- **By the existing size rule** (unchanged): set pieces are 60-211 across and fish 8-59 at Normal (up to about 3 times
+  that at Colossal). So nearly only Breakers break them; everyone else is stunned 0.4 s, then goes through.
+- **Offline:**
+  - `lune run tools/props/set_break_test.luau <place>`: 50 ok. It checks the four folders and a set piece inside the
+    loop's Stretch. It runs one hit on real set pieces read from the loaders (main Set_21 and Set_0, second Set_27 and
+    Set_52): glow is taken with the stone, no brick is taken twice, and each brick comes back as solid as it was.
+  - `tools/endless/loop_test` 33 ok with main's build (census from `ride-a-fish-final-hosted.rbxl`).
+  - `second_loop_check` 15 ok. `second_dive_fish_check` 317 ok.
+  - stylua and selene clean, no new type errors, rojo builds.
+- **For w6 in Studio** (Play, `Config.SecondDive.On` 1 in the file for lands 11-15):
+  1. A non-Breaker at full speed into a Midnight or Vents room piece. Expect a stun and then through: no wall ride, no
+     Crash Oxygen loss, the camera not pulled in.
+  2. A Breaker (e.g. `RideService.sandboxReset(player, nil, "Hellmaw", "", place)`) into a lands 5-10 gate post, then into a lit piece. Expect a smash with the
+     glow coming down too, no slow-down, Oxygen paid.
+  3. The same in lands 11-15: a Breaker into a big prop (flesh mound, gear stand) and into a set piece. Expect a smash.
+  4. A non-Breaker into a second-dive prop. Expect the stun and the see-through, and no Crash on the Oxygen.
+  5. Leave each piece for 300 studs and 3 s, come back: the piece is rebuilt. Read a glow brick's `CanCollide`: it
+     should be false again.
+  6. A hop and a float through a set piece: no bounce.
+  7. Frame time while a 390-brick piece (Glitch Sea, second Set_30) breaks.
+- **Risk:** a hit on a mostly-glow piece takes up to `MaxLoose` 60 bricks. One Glitch Sea hit takes about 53. Every
+  brick's tag replicates to every client, as for props.
+
 ## 2026-12-07 · The second dive longer, wider, and the Golden Core endless (NULLROOM w1, Toma)
 
 Hugo after his playtest: "Make each segment a little longer, from areas 11-15, make land overall a little wider, add

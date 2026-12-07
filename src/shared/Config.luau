@@ -2906,6 +2906,12 @@ Config.Props = {
 	-- Megalodon, Veilwyrm): with the Tanks and Breakers, 10 of 36 break props wild, about as many as in lands 1-10
 	GiantVolumeSecond = 165000,
 	WildBreaks = 1, -- 1: a wild fish that would break props does, when it is inside one and at least Herd.BreakLength long (0: only ridden fish)
+	-- the set pieces (Lane/Set: the later lands' gates over the necks and big lit heroes, both dives; Hugo's playtest,
+	-- 2026-12-07: "a lot of bigger objects aren't treated as breakable"; NULLROOM w4) are props too: they break by the
+	-- same rules (by size; a Breaker breaks all), nothing steers round them or crashes on them, and they build
+	-- themselves back. Every brick of one counts, its glow and smoke too (Shared/PropFolders). 0: solid landmarks that
+	-- never break, as built (2026-11-19). The lane's walls, ground, barrier and seabed are never props.
+	SetBreaks = 1,
 	-- what one hit takes out (the server's)
 	Reach = 2, -- boxes this near the fish's nose (past its own half width) are knocked
 	Topple = 22, -- boxes of the same prop above the lowest one knocked, and this near across, come down with it

@@ -17,6 +17,7 @@ local Dives = require(ReplicatedStorage.Shared.Dives)
 local Endless = require(ReplicatedStorage.Shared.Endless)
 local Lane = require(ReplicatedStorage.Shared.Lane)
 local Net = require(ReplicatedStorage.Shared.Net)
+local PropFolders = require(ReplicatedStorage.Shared.PropFolders)
 local Zones = require(ReplicatedStorage.Shared.Zones)
 local State = require(script.Parent.State)
 
@@ -126,11 +127,6 @@ function Course.begin()
 	if surface then
 		table.insert(list, surface)
 	end
-	local laneFolder = blockout and blockout:FindFirstChild("Lane")
-	local props = laneFolder and laneFolder:FindFirstChild("Props")
-	if props then
-		table.insert(list, props)
-	end
 	-- (the second dive's map has the same folders: Config.SecondDive)
 	local areas = workspace:FindFirstChild("PortalAreas")
 	local second = areas and areas:FindFirstChild("SecondDive")
@@ -138,10 +134,10 @@ function Course.begin()
 	if secondSurface then
 		table.insert(list, secondSurface)
 	end
-	local secondLane = second and second:FindFirstChild("Lane")
-	local secondProps = secondLane and secondLane:FindFirstChild("Props")
-	if secondProps then
-		table.insert(list, secondProps)
+	-- both dives' props, and their set pieces (Props.SetBreaks: they break as props do, so they are no wall either;
+	-- before 2026-12-07 a fish rode along a gate post or a lit tower and was lifted over it: Shared/PropFolders)
+	for _, props in (PropFolders.list()) do
+		table.insert(list, props)
 	end
 	params.FilterDescendantsInstances = list
 	lastS = nil

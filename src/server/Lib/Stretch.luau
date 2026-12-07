@@ -35,8 +35,9 @@ local function holder(loop: Endless.Loop): Holder
 					if child:IsA("Model") then
 						child:SetAttribute(Endless.Held, #unit.Parts)
 					end
-					if group.Name == "Props" and child:IsA("Model") then
-						-- (the props stay where they are: everything looks for them in that folder)
+					if (group.Name == "Props" or group.Name == "Set") and child:IsA("Model") then
+						-- (the props, and the set pieces that break as props do since 2026-12-07, stay where they are:
+						-- everything looks for them in their folder, Shared/PropFolders)
 						child.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 						table.insert(models, child)
 					else

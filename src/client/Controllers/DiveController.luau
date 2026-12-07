@@ -30,6 +30,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Creatures = require(ReplicatedStorage.Shared.Creatures)
 local Ease = require(ReplicatedStorage.Shared.Ease)
+local PropFolders = require(ReplicatedStorage.Shared.PropFolders)
 local Net = require(ReplicatedStorage.Shared.Net)
 local RideStyles = require(ReplicatedStorage.Shared.RideStyles)
 local Feel = require(script.Parent.Parent.Lib.Feel)
@@ -2173,10 +2174,7 @@ local function cameraRays()
 			table.insert(skip, player.Character)
 		end
 	end
-	local map = workspace:FindFirstChild("ClaudeBlockout")
-	local lane = map and map:FindFirstChild("Lane")
-	local props = lane and lane:FindFirstChild("Props")
-	if props then
+	for _, props in (PropFolders.list()) do
 		table.insert(skip, props)
 	end
 	cameraParams.FilterDescendantsInstances = skip
