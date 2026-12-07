@@ -190,15 +190,15 @@ if deep then
 	local need = Config.requiredOf(deep, "Normal", "")
 	local od, cd = Config.indexFirst(deep)
 	ok(
-		"a first Devourer pays a fiftieth of its need, whole (Index.FirstOxygen 0.02, x3 version B)",
-		od == math.floor(need * 0.02 + 0.5) and od % 1 == 0 and cd % 1 == 0,
+		"a first Devourer pays 1.5% of its need, whole (Index.FirstOxygen 0.015, x3 version B)",
+		od == math.floor(need * 0.015 + 0.5) and od % 1 == 0 and cd % 1 == 0,
 		`{od}, {cd}`
 	)
 end
 local lo, lc = Config.indexLand(1)
 ok(
-	"the Shallows' set pays a quarter of its commonest need (21) and 1,000 s of its coins ($2,050)",
-	lo == 21 and lc == 2050,
+	"the Shallows' set pays 0.35 times its commonest need (29) and 1,000 s of its coins ($2,050)",
+	lo == 29 and lc == 2050,
 	`{lo}, {lc}`
 )
 ok("a kind has 24 looks", Config.indexLooks() == 24, Config.indexLooks())
@@ -337,11 +337,11 @@ ok("the whole set found: its reward waits with the new kinds'", waiting == #set 
 ask(ann, "ClaimLand", 1)
 paid = last(ann, "Paid")
 ok(
-	"the Shallows' set pays 21 Oxygen and $2,050",
-	paid[3] == 21 and paid[4] == 2050 and trained[ann] == trainedBefore + 21 and coins[ann] == coinsBefore + 2050
+	"the Shallows' set pays 29 Oxygen and $2,050",
+	paid[3] == 29 and paid[4] == 2050 and trained[ann] == trainedBefore + 29 and coins[ann] == coinsBefore + 2050
 )
 ask(ann, "ClaimLand", 1)
-ok("and only once", sent[#sent][3] == "Nothing" and trained[ann] == trainedBefore + 21)
+ok("and only once", sent[#sent][3] == "Nothing" and trained[ann] == trainedBefore + 29)
 
 local owedOxygen, owedCoins, owedCount = 0, 0, 0
 for _, fish in set do
