@@ -1715,7 +1715,9 @@ end
 local function propsInWay(from: Vector3, to: Vector3): { Instance }
 	local folder = propsFolder()
 	local found: { Instance } = {}
-	if not folder then
+	-- (Spherecast errors past 1,024 studs: the camera can be at the dock while the shot still looks at a fish in the
+	-- second dive, ~16,000 studs off: m3's red-zone run, 2026-12-07. Nothing to clear then)
+	if not folder or (to - from).Magnitude > 1000 then
 		return found
 	end
 	local params = viewParams()
