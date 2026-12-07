@@ -35,7 +35,22 @@ redzone, test_rich_gate, portal gate_test, portal_sums_check, bigfade sums, stan
 - Evidence: `~/Pictures/Ride a Fish/update-2/publish-v203/` (Studio's publish log, the File menu before the click,
   full_check and portal logs).
 
-**Live smoke:** LIVE_SMOKE_PENDING
+**Live smoke: v203 seen live, with no input.** The only public servers at the publish (`006ca6f8`, `e2123ffe`) were
+running before it, so they ran v114. A new server, `3e8788b0`, came up at 19:26:48 UTC (its RCC started 19:26:08 UTC, 14 min
+after the publish, so it runs v203). Sober joined it by `gameInstanceId` at 19:26:59 UTC.
+- The dock, the HUD, the stalls (Submarine, Auras, Sell), the three boards and the HUD's Shop and Index buttons came up.
+  So did the offline-earnings window ("Your tank worked 18 min", $5.1T), which was left unclaimed.
+- The client log has **no script errors** (0 `Script '` lines).
+- **Not checked live:** the portal, the second dive, the 15 Index tabs and BigFade. Sober is a Wayland window and can't
+  be driven without Hugo's real mouse. `game.PlaceVersion` can't be read from the client log, so v203 rests on the
+  server starting after the publish. Old servers stay on v114 until they empty, unless "Migrate to Latest Update" is used.
+- Evidence: `v203-live-join.png`, `v203-join-log.txt`, `v203-client-log.txt` in the same folder.
+
+**The order in Studio, for the record:** sync, prepublish `CHECK=false` (19:06 UTC), the portal Play, `full_check.py
+all`, `hub_contract`, then **prepublish CHECK again at 19:11 UTC: READY 0/0, and Workspace has no attributes**. The
+publish followed at 19:12. `portal_check.py` reads `oxygen_before` 8.8e12 because its own helper calls
+`RideService.setMax(player, 1e13)` to keep the ride going. That isn't TestRich, which was already cleared. The same
+Play's start, read before the run, was Oxygen 100 and 0 coins. The helpers were removed before the publish.
 
 **Studio now:** Edit on the cloud place, no Play, mouse Default, camera Fixed, helpers removed. Its File menu reads
 "Publish latest version": a stray Alt+P publishes whatever is in the place. Not saved by hand (the publish is the
