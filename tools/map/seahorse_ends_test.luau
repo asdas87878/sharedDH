@@ -106,7 +106,9 @@ local function build(json)
 	return ws
 end
 
-local source = fs.readFile(ROOT .. "/tools/studio/seahorse_ends.luau")
+-- (the test builds the plots at hub.json's own x, so the loader's ORIGIN is taken out)
+local source, origins = string.gsub(fs.readFile(ROOT .. "/tools/studio/seahorse_ends.luau"), "local ORIGIN_X = 3000", "local ORIGIN_X = 0", 1)
+assert(origins == 1, "no ORIGIN_X line in seahorse_ends.luau")
 local function run(ws, check)
 	local src = if check then string.gsub(source, "local CHECK = false", "local CHECK = true", 1) else source
 	local game = {

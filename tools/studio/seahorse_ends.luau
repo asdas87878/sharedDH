@@ -33,6 +33,9 @@ local MOVES = {
 	{ "PlotPost", 83.7, -81.9, -59.1 },
 	{ "PlotBoard", 83.0, -81.9, -59.1 },
 }
+-- the hub loader puts hub.json's parts this far along x (tools/map/hub_luau.py ORIGIN: the dock is at x 3000 in the
+-- place; hub.json and this table are about x 0)
+local ORIGIN_X = 3000
 local PLOTS = { Plot6 = -1, Plot8 = 1 } -- the sign of x: Plot6 on the left (-x), Plot8 on the right
 local NEAR = 0.05
 
@@ -55,7 +58,7 @@ for plotName, sx in PLOTS do
 		continue
 	end
 	for _, m in MOVES do
-		local name, x, before, after = m[1], m[2] * sx, m[3], m[4]
+		local name, x, before, after = m[1], ORIGIN_X + m[2] * sx, m[3], m[4]
 		local thing = plot:FindFirstChild(name)
 		local at = thing and middle(thing)
 		if not at then
