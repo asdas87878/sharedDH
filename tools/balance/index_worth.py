@@ -1,6 +1,7 @@
 """What the Index is worth, land by land, to a typical free player (NULLROOM x3, 2026-12-07; docs/design/index-rewards.md).
 
 usage:  python tools/balance/index_worth.py                          lands 1-10 (the live dive)
+        python tools/balance/index_worth.py --lands live --version B --md   version B (index_versions.py), for the note
         python tools/balance/index_worth.py --lands live             lands 1-15 (the second dive as Config has it)
         python tools/balance/index_worth.py --set Index.SetOxygen=2 --set Index.FirstOxygen=0.1
                                                                      a version, for this run only (Config not changed)
@@ -49,10 +50,16 @@ def main():
     ap.add_argument("--hours", type=float, default=0)
     ap.add_argument("--profile", default="typical")
     ap.add_argument("--md", action="store_true", help="markdown tables")
+    ap.add_argument("--version", default="", help="a version of index_versions.py (live, A, B, C): its Index numbers "
+                    "and lands 11-15's LandFactor and LandIncome")
     a = ap.parse_args()
-    cfg, ex = P.load()
+    if a.version:
+        import index_versions as V
+        cfg, ex = V.configure(a.version)
+    else:
+        cfg, ex = P.load()
+        ex["AuraMults"] = list(ex["AuraMults"])[:len(cfg["AuraPrices"])]
     M.apply_sets(cfg, a.set)
-    ex["AuraMults"] = list(ex["AuraMults"])[:len(cfg["AuraPrices"])]
     ladder = None
     if a.lands:
         ladder = dict(P.LADDERS[a.lands])
