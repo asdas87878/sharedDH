@@ -184,21 +184,21 @@ print("    goals: " .. table.concat(goals, ", "))
 
 local clown = Config.FishById.Clownfish
 local o, c = Config.indexFirst(clown)
-ok("a first Clownfish pays 100 Oxygen (the least) and $200 (100 s of $2)", o == 100 and c == 200, `{o}, {c}`)
+ok("a first Clownfish pays 100 Oxygen (the least) and $100 (50 s of $2)", o == 100 and c == 100, `{o}, {c}`)
 local deep = Config.FishById.TheDevourer
 if deep then
 	local need = Config.requiredOf(deep, "Normal", "")
 	local od, cd = Config.indexFirst(deep)
 	ok(
-		"a first Devourer pays a fifth of its need, whole",
-		od == math.floor(need * 0.2 + 0.5) and od % 1 == 0 and cd % 1 == 0,
+		"a first Devourer pays a fiftieth of its need, whole (Index.FirstOxygen 0.02, x3 version B)",
+		od == math.floor(need * 0.02 + 0.5) and od % 1 == 0 and cd % 1 == 0,
 		`{od}, {cd}`
 	)
 end
 local lo, lc = Config.indexLand(1)
 ok(
-	"the Shallows' set pays 5 times its commonest need (410) and 2,500 s of its coins ($5,125)",
-	lo == 410 and lc == 5125,
+	"the Shallows' set pays a quarter of its commonest need (21) and 1,000 s of its coins ($2,050)",
+	lo == 21 and lc == 2050,
 	`{lo}, {lc}`
 )
 ok("a kind has 24 looks", Config.indexLooks() == 24, Config.indexLooks())
@@ -271,31 +271,31 @@ state[ann] = "Dock"
 ask(ann, "Claim", "Clownfish")
 local paid = last(ann, "Paid")
 ok(
-	"on the dock it pays 100 Oxygen and $200, once",
-	paid and paid[3] == 100 and paid[4] == 200 and paid[5] == 1 and trained[ann] == 100 and coins[ann] == 200
+	"on the dock it pays 100 Oxygen and $100, once",
+	paid and paid[3] == 100 and paid[4] == 100 and paid[5] == 1 and trained[ann] == 100 and coins[ann] == 100
 )
 ok("and nothing waits", ann:GetAttribute("IndexClaims") == 0 and last(ann, "State")[4].Clownfish == true)
 ask(ann, "Claim", "Clownfish")
 ok(
 	"a second claim of it pays nothing",
-	sent[#sent][2] == "Denied" and sent[#sent][3] == "Nothing" and trained[ann] == 100 and coins[ann] == 200
+	sent[#sent][2] == "Denied" and sent[#sent][3] == "Nothing" and trained[ann] == 100 and coins[ann] == 100
 )
 ask(ann, "ClaimAll")
-ok("nor does claim all", sent[#sent][3] == "Nothing" and trained[ann] == 100 and coins[ann] == 200)
+ok("nor does claim all", sent[#sent][3] == "Nothing" and trained[ann] == 100 and coins[ann] == 100)
 
 for _, bad in { "Pufferfish", "NoSuchFish", 5, true, {}, "" } do
 	ask(ann, "Claim", bad)
 end
 ask(ann, "Claim")
-ok("a kind not found, or no kind at all, pays nothing", trained[ann] == 100 and coins[ann] == 200)
+ok("a kind not found, or no kind at all, pays nothing", trained[ann] == 100 and coins[ann] == 100)
 for _, bad in { 1, 0, 11, 1.5, -1, 0 / 0, math.huge, "1", {} } do
 	ask(ann, "ClaimLand", bad)
 end
-ok("a land not finished, or no land at all, pays nothing", trained[ann] == 100 and coins[ann] == 200)
+ok("a land not finished, or no land at all, pays nothing", trained[ann] == 100 and coins[ann] == 100)
 for _, bad in { "Pay", "State", 7, {} } do
 	ask(ann, bad, "Clownfish")
 end
-ok("an ask that is none of ours does nothing", trained[ann] == 100 and coins[ann] == 200)
+ok("an ask that is none of ours does nothing", trained[ann] == 100 and coins[ann] == 100)
 
 -- two more kinds, asked for at the same moment: the second ask is dropped
 tanks[ann] =
@@ -337,11 +337,11 @@ ok("the whole set found: its reward waits with the new kinds'", waiting == #set 
 ask(ann, "ClaimLand", 1)
 paid = last(ann, "Paid")
 ok(
-	"the Shallows' set pays 410 Oxygen and $5,125",
-	paid[3] == 410 and paid[4] == 5125 and trained[ann] == trainedBefore + 410 and coins[ann] == coinsBefore + 5125
+	"the Shallows' set pays 21 Oxygen and $2,050",
+	paid[3] == 21 and paid[4] == 2050 and trained[ann] == trainedBefore + 21 and coins[ann] == coinsBefore + 2050
 )
 ask(ann, "ClaimLand", 1)
-ok("and only once", sent[#sent][3] == "Nothing" and trained[ann] == trainedBefore + 410)
+ok("and only once", sent[#sent][3] == "Nothing" and trained[ann] == trainedBefore + 21)
 
 local owedOxygen, owedCoins, owedCount = 0, 0, 0
 for _, fish in set do

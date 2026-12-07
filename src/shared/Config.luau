@@ -4739,11 +4739,15 @@ Config.SubTitles = {
 Config.Index = {
 	On = 1, -- 0: no Index: nothing is marked found and no claim is paid
 	Look = 1, -- the window: 1 the land banners and big cards (UI/IndexWindow, 2026-11-25), 0 the one before it (UI/IndexOld)
-	FirstOxygen = 0.2, -- DRAFT. A kind caught for the first time: this share of what a Normal plain one needs, in max Oxygen,
+	-- x3 version B (2026-12-07, Hugo: "people gain a lot from indexes"; docs/design/index-rewards.md): the five
+	-- rewards below were 0.2, 100, 5 and 2500, fit to an older, slower economy where the Index was the late game's
+	-- Oxygen. On the 2026-12-01 curve they took a claiming player to the Underworld at 3h 45m, not 5h. Now about 4h 46m
+	-- (claiming) and 4h 54m (never claiming); tools/balance/index_versions.py --only B
+	FirstOxygen = 0.02, -- DRAFT. A kind caught for the first time: this share of what a Normal plain one needs, in max Oxygen,
 	FirstLeast = 100, -- DRAFT. and at least this much (a new player's whole start),
-	FirstCoinSeconds = 100, -- DRAFT. and this many seconds of what a Normal plain one earns in a tank, in coins
-	SetOxygen = 5, -- DRAFT (0.5 until 2026-11-24: a whole land's set paid less than one of its rares). A land's every kind caught: this share of what the land's commonest fish needs (Config.indexGoal), in max Oxygen,
-	SetCoinSeconds = 2500, -- DRAFT (600 until then). and this many seconds of what that fish earns, in coins
+	FirstCoinSeconds = 50, -- DRAFT. and this many seconds of what a Normal plain one earns in a tank, in coins
+	SetOxygen = 0.25, -- DRAFT (0.5 until 2026-11-24, then 5 until x3). A land's every kind caught: this share of what the land's commonest fish needs (Config.indexGoal), in max Oxygen,
+	SetCoinSeconds = 1000, -- DRAFT (600, then 2500 until x3). and this many seconds of what that fish earns, in coins
 	-- OPEN (progression.md, "What the user and Hugo pick", 2): does an aura multiply the Index's Oxygen? 0: NO, the
 	-- draft's answer and the reference's (an aura multiplies the seahorse only). 1: the Oxygen of every claim is
 	-- multiplied by the player's aura (Shared/Auras, their "Aura" attribute); the draft then needs a much slower Index.
@@ -4846,14 +4850,21 @@ Config.ZoneMix = {
 -- purpose: they even out the HOURS per land (1.3 to 2.8 h), since each land's set pays 5 times its usual need and the
 -- lands have different sets. A player who never claims the Index takes far longer (the note). It was { 2, 4, 8, 16,
 -- 32 } (b1's Moderate), then { 1.85, 3.4, 6.3, 11.7, 21.7 } for the player who never claims (w5's first go)
-Config.LandFactor = { [11] = 3.4, [12] = 8.8, [13] = 23, [14] = 73.5, [15] = 147 } :: { [number]: number }
+-- x3 version B (2026-12-07; docs/design/index-rewards.md): the Index pays far less now, so the factors came down to
+-- keep land 15 about 11 h after the Underworld (+11h 06m claiming, +12h 14m never claiming; the steps searched with
+-- tools/balance/index_versions.py --search B). w5's note above is wrong on one point: past the portal it was the
+-- first catches (FirstOxygen), not the sets, that carried the hours; the sets of lands 11 and 12 were hardly ever done.
+-- Was { 3.4, 8.8, 23, 73.5, 147 } (w5)
+Config.LandFactor = { [11] = 2.3, [12] = 4.6, [13] = 8.1, [14] = 14, [15] = 23.6 } :: { [number]: number }
 
 -- What a land's fish EARN (and so sell for, and pay in the Index's coins), as a share of what their need would bring
 -- (Config.incomeOf: need x Aquarium.PerRequired x this, by the kind's Home). 1 for lands 1-10 (none listed). w5
 -- (2026-12-07, Hugo: "these fish earn way too much"): the needs climb about x2.7 a land and the earnings only x1.5
 -- (each land's fish still earn 1.5 times the land before's of the same rank, so a new catch is always worth
 -- equipping). Only a tuning dial in the one income sum: no new reward (Hugo to confirm the new name)
-Config.LandIncome = { [11] = 0.44, [12] = 0.26, [13] = 0.15, [14] = 0.069, [15] = 0.052 } :: { [number]: number }
+-- x3 version B: LandFactor x LandIncome is kept as w5 had it (1.5, 2.3, 3.45, 5.07, 7.64), so every fish of lands 11-15
+-- earns what it did under w5; only its need moved. Was { 0.44, 0.26, 0.15, 0.069, 0.052 }
+Config.LandIncome = { [11] = 0.65, [12] = 0.5, [13] = 0.43, [14] = 0.36, [15] = 0.32 } :: { [number]: number }
 
 -- The same ten tables under plain names, for the sandbox panel: MixShallows.Common is ZoneMix[1].Common, and so on.
 -- Not a second copy: the same tables, so a share changed on the panel is the share the next spawn uses.
