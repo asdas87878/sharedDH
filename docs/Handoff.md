@@ -3,6 +3,44 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · The second dive longer, wider, and the Golden Core endless (NULLROOM w1, Toma)
+
+Hugo after his playtest: "Make each segment a little longer, from areas 11-15, make land overall a little wider, add
+infinite loop to last segment." Checked offline only. **Not loaded in Studio and nothing published.** The task w6 does
+the Studio pass.
+- **The map** (`tools/map/areas.py`, regenerated):
+  - Areas 11-15 are about 20% longer: 2,900 studs of lane each, and Inside the Beast 3,200.
+  - The lane is about 19% wider (`Wide` 1.6 → 1.9), up to about 715 studs.
+  - The room, the Beast's Mouth and the portal landing are unchanged.
+  - Lands 1-10 are unchanged. "Land overall" was read as the second dive's.
+  - 52,818 boxes (39,437 before). The loader has 91 files (68 before).
+  - Load with `tools/studio/areas/second/*.luau` in order, which replaces `PortalAreas.SecondDive`.
+- **The loop:**
+  - The Golden Core's last three rooms (lane 13,537 to 15,300) repeat for 44 laps at most.
+  - Each lap is 62 studs over and 279 lower, with the same fish and Oxygen.
+  - Sizes and colours get up to 10% better, the Underworld's rule (`OddsMinute` 0.01, `OddsMost` 0.1).
+  - `greybox.py` shapes the seam (AREA only: the main map is byte for byte the same) and writes the numbers to
+    `path.json` "Loop". `Config.SecondDive.Loop` must hold the same four numbers, and
+    `tools/creatures/second_loop_check.luau` fails if it doesn't.
+  - Code: `Shared/Endless` is a class: `Endless.Main` for the Underworld, as before, and `Endless.Second`.
+    `Endless.fold` picks the loop by `Dives.of`, which now also checks `SplitZ` 100,000.
+  - Also changed: `Lib/Stretch.Second`, `EndlessController.Second` (attribute `EndlessLaps2`), Course `getLane2`, and
+    FishService's second stream (laps, slices, odds, the tail put away as `EndlessTail2`).
+- **Water:** with `SECOND=1`, `water_luau.py` now puts both dives' laps in the water's line. Without it, a far Golden
+  Core lap would have taken the Underworld's water. The committed `98_water.luau` is unchanged (it is baked without
+  SECOND).
+- **Offline:**
+  - `second_loop_check` 15 ok.
+  - `second_dive_fish_check` 317 ok.
+  - `tools/endless/loop_test` 33 ok, including "On 0 is main's game".
+  - stylua and selene clean, no new type errors.
+- **Risk:** boxes within 1,200 studs went up 16% in the Golden Core and 9% in Clockwork Deep, which already had a
+  47.6 ms frame (m3). Starfall went down 4%.
+- **Not checked:**
+  - In Studio: the seam by eye, the frame times, the portal landing, and riding into the laps.
+  - The second dive's walls are still not in Course's wall normal, and its props still don't break.
+    Both were like this before.
+
 ## 2026-12-07 · Big fish go see-through where they block the view while riding, behind `Config.BigFade.On` 0 (NULLROOM w3, Shiro)
 
 Hugo's playtest: "bigger fish such as the Ruinback, when big, completely block the view with the big stuff on their
