@@ -6,6 +6,10 @@
                                                    herd's height, looking at it; Config.Portal.On switched on for this
                                                    Play on our machine only; rides in and through; log
                                                    work/portal/check.log, frames work/portal/frames.txt)
+    python tools/studio/portal_check.py run BACK FISH SIDE 1 NET   (the same, with the pull held off all the way in
+                                                   (PortalController.block, as a let-go's wait): the net alone must
+                                                   take us through, Nets 1; NET "aloft": State.SubAloft held on
+                                                   instead, as a sub trip left it)
     python tools/studio/portal_check.py park [BACK] [UP]  (the rider held still BACK studs before the face, the camera
                                                    UP studs over the floor looking at the portal: for stills)
     python tools/studio/portal_check.py home
@@ -119,6 +123,8 @@ RS:GetAttributeChangedSignal("PTCmd"):Connect(function()
 	local back, fish, side = tonumber(parts[2]) or 900, parts[3] or "HellfinShark", tonumber(parts[4]) or 0
 	-- (film: the way through stretched this many times on our machine, so Studio's slow shots catch it)
 	local stretch = tonumber(parts[5]) or 1
+	-- (x1: "net" holds the pull off all the way in, "aloft" keeps State.SubAloft on: the net alone must take us through)
+	local net = parts[6] or ""
 	local P = Config.Portal
 	local kept = { Lead = P.Lead, Pull = P.Pull, Least = P.Least, FadeOut = P.FadeOut }
 	for k, v in kept do
@@ -132,6 +138,12 @@ RS:GetAttributeChangedSignal("PTCmd"):Connect(function()
 	end
 	local yaw = math.atan2(-F.X, -F.Z)
 	RideController.look(yaw, math.rad(-8))
+	if net == "net" then
+		PortalController.block(30)
+	end
+	local aloft = if net == "aloft" then RunService.Heartbeat:Connect(function()
+		State.SubAloft = true
+	end) else nil
 	local fishBefore = State.Fish
 	local o2Before = player:GetAttribute("Oxygen")
 	local frames = {}
@@ -202,6 +214,11 @@ RS:GetAttributeChangedSignal("PTCmd"):Connect(function()
 		task.wait(0.1)
 	end
 	step:Disconnect()
+	if aloft then
+		aloft:Disconnect()
+		State.SubAloft = false
+	end
+	PortalController.block(0)
 	local stats = PortalController.Stats
 	local built = PortalController.built()
 	local c = built and built.Count
@@ -210,6 +227,7 @@ RS:GetAttributeChangedSignal("PTCmd"):Connect(function()
 		pull_s = stats.LastPull, hold_s = stats.LastHold, cut_s = cutAt, clear_s = clearAt,
 		fade_out_s = if clearAt and cutAt then clearAt - cutAt else nil,
 		orange_at_cut = veilAtCut, carried = tostring(stats.Carried), cuts = stats.Cuts, cancels = stats.Cancels,
+		nets = stats.Nets, last_skip = stats.LastSkip, skips = stats.Skips, pulls = stats.Pulls, net_mode = net,
 		camera_most_jump_besides_cut = mostJump, camera_most_jump_at = mostJumpAt, shake_most_move = mostShake,
 		oxygen_before = o2Before, after = afterCut,
 		portal_step_ms_mean = stats.StepMean, portal_step_ms_most = stats.StepMost,
@@ -306,7 +324,7 @@ if __name__ == "__main__":
         (OUT / "film.log").write_text(head)
         print(head[:1500])
     elif verb == "run":
-        text = command("run|" + "|".join(sys.argv[2:5]), 60)
+        text = command("run|" + "|".join(sys.argv[2:7]), 60)
         head, _, frames = text.partition("#FRAMES")
         (OUT / "frames.txt").write_text(frames.strip() + "\n")
         (OUT / "check.log").write_text(head)

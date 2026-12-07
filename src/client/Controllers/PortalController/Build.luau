@@ -172,6 +172,12 @@ local PORTAL_UP = 200 -- the portal's middle over the floor
 local LIP_F = 184 -- the gold-white lip round the core, and the core just behind it
 local CORE_R = 64
 
+-- The hole's middle on the dam's face, LookVector on into the portal (Built.Centre), from the site alone: the way
+-- through measures against it before the portal is built, or when it is not in the world
+function Build.centre(site: Site): CFrame
+	return site.Base * CFrame.new(site.PX, site.FloorY + PORTAL_UP, 0)
+end
+
 export type Mover = { Part: BasePart, Rel: CFrame }
 export type Group = { Pivot: CFrame, Rate: number, Parts: { Mover }, Hub: BasePart? }
 export type Pulse = { Part: BasePart, A: Color3, B: Color3 }
@@ -602,7 +608,7 @@ function Build.build(
 			`the portal makes {count.Rate} particles a second, more than {caps.Particles}`
 		)
 	end
-	local centre = at(PX, PY, 0)
+	local centre = Build.centre(site)
 	root:SetAttribute("Centre", centre)
 	root:SetAttribute("FloorY", site.FloorY)
 	root:SetAttribute("Base", CF0)
@@ -672,13 +678,22 @@ end
 -- Whether a place is in front of the dam's face and how far (studs, along the way on: + before the face), and how far
 -- off the portal's axis it is across the face
 function Build.face(built: Built, position: Vector3): (number, number)
-	local local_ = built.Centre:PointToObjectSpace(position)
+	return Build.faceOf(built.Centre, position)
+end
+
+-- The same from the hole's middle alone (Build.centre: no build needed)
+function Build.faceOf(centre: CFrame, position: Vector3): (number, number)
+	local local_ = centre:PointToObjectSpace(position)
 	return local_.Z, Vector2.new(local_.X, local_.Y).Magnitude
 end
 
 -- Whether a place on the dam's face is inside the canyon it closes (between the cliff tops, over the ground)
 function Build.across(built: Built, position: Vector3): boolean
-	local site = built.Site
+	return Build.acrossOf(built.Site, position)
+end
+
+-- The same from the site alone
+function Build.acrossOf(site: Site, position: Vector3): boolean
 	local p = site.Base:PointToObjectSpace(position)
 	if p.X < math.min(site.RimL, site.RimR) - CELL or p.X > math.max(site.RimL, site.RimR) + CELL then
 		return false

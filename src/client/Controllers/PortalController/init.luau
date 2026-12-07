@@ -16,6 +16,9 @@
 --   Cut   the fish we ride (we hold it, and we are welded to it), or we ourselves floating, carried to where we come out,
 --         with our heading and speed, and the camera with us (RideController.carry).
 --   Out   one last shake (PortalPop) as the orange fades, over Portal.FadeOut.
+-- The net (x1, 2026-12-07, Hugo once rode straight through with nothing): whoever crosses the dam's face inside the
+-- canyon, in the water, goes through, whatever the pull's own rules missed (./Gate has the decisions, frame by frame,
+-- and why; this file measures the frame and does the orange, the shake and the cut).
 -- With the player's Reduced Motion setting on, nothing shakes; the orange is the same. Shake.Amount and the phone's
 -- share (Shake.Touch) apply as to every shake.
 -- The server is told nothing: our machine moves the fish we ride as it always does. Its speed check (Ride.SpeedSlack)
@@ -33,23 +36,17 @@ local Shake = require(script.Parent.Parent.Lib.Shake)
 local State = require(script.Parent.Parent.Lib.State)
 local RideController = require(script.Parent.RideController)
 local Build = require(script.Build)
+local Gate = require(script.Gate)
 
 local PortalController = {}
-
-type Phase = "Idle" | "Pull" | "Hold" | "Out"
 
 local built: Build.Built? = nil
 local building: thread? = nil
 local folder: Folder? = nil
 local clock0 = os.clock()
 
-local phase: Phase = "Idle"
-local began = 0 -- os.clock() the phase began
-local length = 2 -- the pull's own length, seconds
-local d0 = 1 -- how far before the face we were as it began, studs
 local shown = 0 -- how much orange is on the screen now (0 to 1)
 local fadeFrom = 0 -- the orange as the fade out began
-local forced = false -- the pull was started by a check (pullNow): by the clock only
 -- coming out: the frames just after the cut can be long (the place we come out at drawn, the map's laps moved); the
 -- orange stays whole through them, and the fade and the shake begin on the first calm frame
 local settling = false
@@ -59,24 +56,28 @@ local lastStep = os.clock()
 local cutFrame = false -- this frame carried us (left out of the step's cost)
 local CALM = 0.05 -- a frame this short or shorter is calm (a phone at 30 a second is)
 local SETTLE_MOST = 0.6 -- held whole at most this long after the cut, seconds
-local readyAt = 0 -- not again before this os.clock()
 
 local gui: ScreenGui? = nil
 local veil: Frame? = nil
 local warm: ColorCorrectionEffect? = nil
 
 -- For the checks (tools/studio/portal_check.luau): what happened, and when
--- (StepMean and StepMost: this controller's own work a frame, ms, while the portal is in the world)
+-- (StepMean and StepMost: this controller's own work a frame, ms, while the portal is in the world; Nets: cuts the
+-- net started, crossing the face with no pull running; LastSkip and Skips: why a pull did not begin in its window)
 PortalController.Stats = {
 	Pulls = 0,
 	Cuts = 0,
 	Cancels = 0,
+	Nets = 0,
 	LastPull = 0,
 	LastHold = 0,
+	LastSkip = "",
+	Skips = {} :: { [string]: number },
 	Carried = Vector3.zero,
 	StepMean = 0,
 	StepMost = 0,
 }
+local gate = Gate.new(PortalController.Stats)
 
 local function cfg()
 	return Config.Portal
@@ -139,9 +140,16 @@ local function motion(): number
 end
 
 -- The site's frame and the canyon, from the numbers (no rays: the map's parts here may stand in another lap on our
--- screen, and in a place that streams may not be here yet)
+-- screen, and in a place that streams may not be here yet); the same until the shift or the lap change
+local siteWas: Build.Site? = nil
+local siteKey = ""
 local function site(): Build.Site
-	return Build.site(Endless.shift(), cfg().Lap)
+	local shift, lap = Endless.shift(), cfg().Lap
+	local key = tostring(shift) .. "|" .. tostring(lap)
+	if not siteWas or key ~= siteKey then
+		siteWas, siteKey = Build.site(shift, lap), key
+	end
+	return siteWas :: Build.Site
 end
 
 local function lapsOk(): boolean
@@ -158,11 +166,11 @@ local function tearDown()
 		built.Model:Destroy()
 		built = nil
 	end
-	if phase ~= "Idle" then
-		phase = "Idle"
+	if gate.Phase ~= "Idle" then
 		Shake.rumble("Portal", "PortalPull", 0)
 		paint(0)
 	end
+	Gate.reset(gate)
 end
 
 local function startBuilding()
@@ -193,11 +201,6 @@ local function rider(): (PVInstance?, BasePart?)
 		return fish, fish.PrimaryPart
 	end
 	return character, root
-end
-
-local function inWater(): boolean
-	local m = State.Mode
-	return m == "Riding" or m == "Jumping" or m == "Free"
 end
 
 -- Where we come out: the move (by, turn about `at`), from a place `at` going `heading` (a flat way)
@@ -273,8 +276,6 @@ local function landed(): boolean
 end
 
 local function fadeOut(afterCut: boolean)
-	phase = "Out"
-	began = os.clock()
 	fadeFrom = shown
 	outT = 0
 	settling = afterCut
@@ -287,7 +288,7 @@ local function step()
 	-- (in Studio a check switches it on with Workspace's "PortalOn" 1, as Services/PortalService reads it: g2)
 	local on = c.On == 1 or (RunService:IsStudio() and workspace:GetAttribute("PortalOn") == 1)
 	if not on or not lapsOk() then
-		if built or building or phase ~= "Idle" then
+		if built or building or gate.Phase ~= "Idle" then
 			tearDown()
 		end
 		return
@@ -322,79 +323,56 @@ local function step()
 	local now = os.clock()
 	local dt = now - lastStep
 	lastStep = now
-	local stats = PortalController.Stats
-	if phase == "Idle" then
-		if not b or now < readyAt or not inWater() or State.dying() or State.SubAloft then
-			return
-		end
-		local _, root = rider()
-		if not root then
-			return
-		end
-		local d = Build.face(b, root.Position)
-		if d < -30 or d > 1500 or not Build.across(b, root.Position) then
-			return
-		end
-		local toward = root.AssemblyLinearVelocity:Dot(b.Centre.LookVector)
-		if d <= c.Close or (toward > 5 and d / toward <= c.Lead) then
-			phase = "Pull"
-			began = now
-			d0 = math.max(d, 1)
-			forced = false
-			length = math.clamp(if toward > 5 then d / toward else c.Pull, c.Least, c.Pull)
-			stats.Pulls += 1
-			askStream()
-		end
-	elseif phase == "Pull" then
-		local _, root = rider()
-		local u = math.clamp((now - began) / length, 0, 1)
-		if root and b and not forced then
-			local d = Build.face(b, root.Position)
-			u = math.max(u, math.clamp(1 - d / d0, 0, 1))
-			local toward = root.AssemblyLinearVelocity:Dot(b.Centre.LookVector)
-			-- turned away early: let go
-			if u < c.Turned and (toward < 0 or not Build.across(b, root.Position)) then
-				stats.Cancels += 1
-				readyAt = now + 1
-				fadeOut(false)
-				return
-			end
-		end
-		if State.dying() or State.Mode == "Dock" then
-			stats.Cancels += 1
-			readyAt = now + c.Again
-			fadeOut(false)
-			return
-		end
+
+	-- the frame: what the cut carries and we ourselves, against the dam's face (from the numbers: built or not)
+	local st = site()
+	local centre = Build.centre(st)
+	local _, root = rider()
+	local _, me = State.character()
+	local d: number?, rd: number? = nil, nil
+	if root then
+		d = (Build.faceOf(centre, root.Position))
+	end
+	if me then
+		rd = (Build.faceOf(centre, me.Position))
+	end
+	local frame: Gate.Frame = {
+		Now = now,
+		Ready = true,
+		Mode = State.Mode,
+		Dying = State.dying(),
+		Aloft = State.SubAloft,
+		D = d,
+		Across = root ~= nil and Build.acrossOf(st, root.Position),
+		Toward = if root then root.AssemblyLinearVelocity:Dot(centre.LookVector) else 0,
+		Rd = rd,
+		RAcross = me ~= nil and Build.acrossOf(st, me.Position),
+		-- (a ray: only while it is wanted)
+		Landed = gate.Phase == "Hold" and landed(),
+	}
+	local was = gate.Phase
+	local act = Gate.step(gate, frame, c)
+	if act == "Pull" or act == "Net" then
+		askStream()
+	elseif act == "Cancel" then
+		fadeOut(false)
+		return
+	elseif act == "Cut" then
+		local ok = cut()
+		Gate.cut(gate, now, ok, c)
+		fadeOut(ok)
+		return
+	end
+
+	local phase = gate.Phase
+	if phase == "Pull" then
+		local u = gate.U
 		paint(u ^ 1.6)
 		Shake.rumble("Portal", "PortalPull", (u ^ 1.5) * c.Shake * motion())
-		if u >= 1 then
-			stats.LastPull = now - began
-			phase = "Hold"
-			began = now
-		end
 	elseif phase == "Hold" then
 		paint(1)
 		Shake.rumble("Portal", "PortalPull", c.Shake * motion())
-		local held = now - began
-		if State.dying() or State.Mode == "Dock" then
-			stats.Cancels += 1
-			readyAt = now + c.Again
-			fadeOut(false)
-			return
-		end
-		local can = State.Mode == "Riding" or State.Mode == "Free"
-		if (can and landed()) or held >= c.HoldMost then
-			stats.LastHold = held
-			-- (past the most a hop may hold us: still in the hop, it is not ours to move; we let go)
-			local ok = can and cut()
-			if not ok then
-				stats.Cancels += 1
-			end
-			readyAt = now + c.Again
-			fadeOut(ok)
-		end
-	elseif phase == "Out" then
+	elseif phase == "Out" and was == "Out" then
 		if settling then
 			paint(fadeFrom)
 			if dt <= CALM or now - settleSince >= SETTLE_MOST then
@@ -409,7 +387,7 @@ local function step()
 		-- (eased: the orange lifts quickly at first, then lingers a moment as it clears)
 		paint(fadeFrom * (1 - u) ^ 1.7)
 		if u >= 1 then
-			phase = "Idle"
+			Gate.faded(gate)
 			paint(0)
 		end
 	end
@@ -417,19 +395,18 @@ end
 
 -- For the checks: start the pull now, wherever we are (the cut takes us where it would from the portal)
 function PortalController.pullNow()
-	if phase == "Idle" then
-		phase = "Pull"
-		began = os.clock()
-		d0 = 1
-		forced = true
-		length = cfg().Pull
-		PortalController.Stats.Pulls += 1
+	if Gate.force(gate, os.clock(), cfg()) then
 		askStream()
 	end
 end
 
+-- For the checks: the pull may not begin for this long (as a let-go's wait does), so a ride in shows the net alone
+function PortalController.block(seconds: number)
+	gate.ReadyAt = os.clock() + seconds
+end
+
 function PortalController.phase(): string
-	return phase
+	return gate.Phase
 end
 
 function PortalController.built(): Build.Built?

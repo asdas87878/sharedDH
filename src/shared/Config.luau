@@ -4118,7 +4118,12 @@ Config.Portal = {
 	Pull = 2, -- the most it lasts, seconds: a slow fish comes out after this long, before it reaches the face
 	Least = 1.5, -- the least it lasts: a fast fish's pull is stretched to this (it reaches the face first, all orange)
 	Turned = 0.35, -- turned away (heading off it) before this share of the pull: it fades back; after it, you go through
-	HoldMost = 1.5, -- full orange is held at most this long for a hop to land or the place you come out at to arrive
+	TurnedFor = 0.25, -- and only once turned away this long, seconds, and never within Close of the face (a hop's first frame or a fish's swing is not a turn)
+	HoldMost = 1.5, -- full orange is held at most this long for the place you come out at to arrive
+	HopMost = 3, -- and at most this long for a hop to land (the hop moves us; past it, it lets go)
+	-- the net: crossing the dam's face in the canyon, in the water, always takes you through (PortalController/Gate),
+	-- whatever the pull missed; a move of more than this many studs in one frame is a teleport, not a crossing
+	Jump = 600,
 	FadeOut = 0.8, -- the orange fades out over this long as you come out, seconds
 	Colour = Color3.fromRGB(255, 196, 140), -- the light orange
 	Tint = Color3.fromRGB(255, 210, 160), -- the world turning warm under it (Lighting's own colour correction)
