@@ -3,6 +3,36 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · Studio checks of x1 (portal) and x2 (no Index) in Hugo's place (NULLROOM u2, Haru)
+
+Cloud place 94178868733665, Hugo's PC, on the Boss's go after Hugo's playtest. **Nothing saved, nothing published.**
+Left in Edit, no Play, mouse Default, camera Fixed. The second-dive setup Hugo plays with is still in.
+- **Index:** already out before I started: `Stations.Index` is in `ServerStorage.HandMapBackup`, next to the old coral
+  backups. `remove_index_station.luau` says "already gone; stations: Auras,Earners,Fuse,Sell,Sub", and the Fuse is at
+  (2999.7, 0.5, -119.6). `hub_contract.luau`: **plots 8; ALL GOOD**.
+- **The place lacked x1's and x2's code** (Rojo serves on 34872, but the place wasn't syncing): Gate was missing, and
+  PortalController, Build, StallController and Config were old. I pushed those 5 from a `git archive HEAD` copy with
+  `push_scripts.py`. After that, `full_check.py place`: 184 of 184 script files the same bytes.
+- **Portal, 3 runs in one Play** (`portal_check.py`, Stats count from Play on; the numbers are per run):
+
+  | run | pulls | nets | cuts | skip | after | errors |
+  |---|---|---|---|---|---|---|
+  | `run 1600` | 1 | 0 | 1 | - | Riding, same fish, 3 near | 0 |
+  | `run 1600 HellfinShark 0 1 net` | 0 | 1 | 1 | again | Riding | 0 |
+  | `run 1600 HellfinShark 0 1 aloft` | 0 | 1 | 1 | aloft | Riding, same fish | 0 |
+
+  - Pull run: the pull began 362 studs before the face at 191/s, ran 1.93 s, then the cut. Orange 1 at the cut, gone
+    0.84 s later. Shake 1.03 at most, camera jump 7.9 at most besides the cut. Portal step 0.38 ms mean, 12 ms most.
+  - Net run: the net held (all orange) 3 studs past the face, then the cut. Its "SameFish false" and a 14,758-stud
+    camera jump at 0.43 s come from the check script, not the portal. The run began while still Riding run 1's fish,
+    and the reseat landed in its first frames (Free, 1,600 out, at 0.07 s). Noted in `portal_check.py`'s usage text.
+  - Aloft run: the cut 6 studs past the face; camera jump 11.5 at most besides the cut.
+- **`full_check.py all`: every step ok** (boot, seahorse, sub trip, dive, fail, no errors on server or client). It
+  exits 1 only for the 4 things kept on purpose: `Workspace.SecondDiveOn`, `PortalOn`, `TestRich` = 1 and
+  `ServerStorage.HandMapBackup`. **`TestRich` is a playtest switch: the publish path must take it off.**
+- Hugo's Play "Index" button wasn't clicked by hand. `full_check`'s boot was clean, and `ring_test` (x2) covers the
+  opener offline.
+
 ## 2026-12-07 · No Index lighthouse, for good (NULLROOM x2, Noa)
 
 Hugo: "Remove Index lighthouse". He had deleted it by hand on 2026-11-23 (the Index opens from its HUD button). w6
