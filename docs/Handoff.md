@@ -24,10 +24,15 @@ built it back today only because `hub_contract.luau` called "no station Index" B
   `Index.On` 0, a new panel's opener. A stray `Stations/Index` opens nothing (the old controller fails those 3).
   A map place given to it must have none. selene 0 errors (the 8 old warnings), 0 type errors in `StallController`.
 - **The place (Studio): not done yet, Studio not free.** The cloud place still has w6's `Stations/Index`, so until
-  it is taken out, `hub_contract` says BAD. To do in Edit: move only `ClaudeBlockout.Dock.Stations.Index` to
-  `ServerStorage.HandMapBackup` (leave Fuse where Hugo put it), run `hub_contract.luau` (ALL GOOD), then
-  `full_check.py all`, then one Play: the HUD's Index button opens the window with 15 land tabs. Don't save unless
-  Hugo says so.
+  it is taken out, `hub_contract` says BAD. That is on purpose: the fix is to delete it, **never to build it back**.
+  (`full_check.py` doesn't run `hub_contract`, so the portal's Studio check isn't held up by it.) Easiest: Hugo
+  deletes `ClaudeBlockout > Dock > Stations > Index` by hand and saves, as on 2026-11-23. Or an agent, in Edit:
+  `node ~/Projects/studio-runner/studio-run.mjs tools/studio/remove_index_station.luau` (says what it would take),
+  then again with `CHECK=false` (moves only that model to `ServerStorage.HandMapBackup`, Fuse untouched), then
+  `hub_contract.luau` (ALL GOOD), `full_check.py all`, and one Play: the HUD's Index button opens the window with
+  15 land tabs. Don't save unless Hugo says so.
+- **Notes that still describe the lighthouse** (not mine to edit): the `game-code` skill ("StallController: Sell,
+  Auras, Sub, and Index, the lighthouse, where the map has that station"), `docs/design/ui.md`, `docs/design/hub-models.md`.
 
 ## 2026-12-07 · The portal: crossing its face always takes you through (NULLROOM x1, Hana)
 
