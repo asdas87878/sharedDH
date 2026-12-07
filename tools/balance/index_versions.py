@@ -31,9 +31,11 @@ VERSIONS = {
     # A, a small trim: first catches pay half, a land's set 2 times its usual need (was 5)
     "A": {"Index": {"FirstOxygen": 0.1, "SetOxygen": 2},
           "Factor": [2.7, 6.1, 12.2, 30, 52]},
-    # B, recommended: the claiming player on the 2026-12-01 curve (the Underworld in its 4h45m-5h15m band)
-    "B": {"Index": {"FirstOxygen": 0.02, "SetOxygen": 0.25, "FirstCoinSeconds": 50, "SetCoinSeconds": 1000},
-          "Factor": [2.3, 4.6, 8.1, 14, 23.6]},
+    # B, recommended: the claiming player on the 2026-12-01 curve (the Underworld in its 4h45m-5h15m band); a set pays
+    # 23 times a first catch at the same share of need, so no set pays less than one of its own kinds (but the Shallows,
+    # whose kinds pay the 100 least)
+    "B": {"Index": {"FirstOxygen": 0.015, "SetOxygen": 0.35, "FirstCoinSeconds": 50, "SetCoinSeconds": 1000},
+          "Factor": [2.25, 4.45, 7.9, 13.4, 22.4]},
     # C, strong: the Index's Oxygen is the first-minutes bump only (100 a kind); coins a token
     "C": {"Index": {"FirstOxygen": 0, "SetOxygen": 0, "FirstCoinSeconds": 30, "SetCoinSeconds": 500},
           "Factor": [2.2, 4.2, 7.4, 11.8, 19.8]},

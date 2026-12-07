@@ -405,6 +405,12 @@ it swims in. That is the same code question as the land factor.
 
 ## Lands 11-15, retuned (w5, 2026-12-07)
 
+> **Correction and options (x3, 2026-12-07; [index-rewards](index-rewards.md)):** the hours below hang on the Index's
+> **first catches** (`Index.FirstOxygen`), not on its sets. In the sim the sets of lands 11 and 12 are hardly ever
+> done, and those of 13-15 come after land 15. The +10h 56m stands. A player who never claims needs +49 h. Version B
+> of index-rewards (branch `index-tune-b`, not merged) trims the Index and refits `LandFactor` to 2.25, 4.45, 7.9,
+> 13.4, 22.4: +10h 56m claiming, +11h 51m never claiming.
+
 Hugo after his playtest: *"Progression for fish in these areas isn't right: these fish earn way too much while not
 costing enough oxygen. Calculate for approx 10-12 hours completion time, with fish progressing in oxygen in each
 area."* NULLROOM w5, second round, after review. The change is in `Config.luau`, a DRAFT like every second-dive number,
@@ -526,7 +532,7 @@ the sim's `TRAVEL`, which is 24.4 s, the average of lands 2 to 10. Lane lengths 
 
 ### Things to know
 
-- **The hours now hang on the Index's set reward** (`Index.SetOxygen` 5, a DRAFT). If that number changes, these
+- **The hours now hang on the Index's rewards**, its first catches most (`Index.FirstOxygen` 0.2; x3's correction above). If that number changes, these
   lands' hours change with it. Re-run the sim.
 - **`Oxygen.Cap` (50B):** the Mythics of lands 11 and 12, and every fish from land 13 on, need more than the Cap. Taming is 1.5 times
   slower past it (`Tame.CapSlow`), and the sim does not model that, so the real hours may run a little longer.
