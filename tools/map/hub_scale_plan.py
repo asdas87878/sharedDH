@@ -152,7 +152,8 @@ PAD_SIZE, RING = 6, 11.5
 s_things = [(-23, -59, 19, 12, "Sell", RED), (23, -59, 19, 12, "Auras", PURPLE), (20, -108, 19, 27, "Fuse", BLUE),
             (-22, -108, 24, 9, "Index", GOLD), (66, -48, 12, 19, "Sub", TEAL), (-62, -40, 16, 5, "", GREY)]
 s_things += [(x - math.copysign(14, x), -146 + SZ, PAD_SIZE, PAD_SIZE, "", PAD) for x in BACK_AT]
-s_things += [(x, z + 14, PAD_SIZE, PAD_SIZE, "", PAD) for x in (-SIDE + 6, SIDE - 6) for z in SIDE_AT]
+s_things += [(x, z + (-14 if z == max(SIDE_AT) else 14), PAD_SIZE, PAD_SIZE, "", PAD) for x in (-SIDE + 6, SIDE - 6) for z in SIDE_AT]
+# (the front side pens' trainers on their far side: Hugo, 2026-12-07; hub_kit.pen_side)
 S_TRY = {"HUB_HALF": HALF, "HUB_BACK": BACK, "CORNER": 32, "FRONT_TURN": 8, "GATE_TURN": 17}
 assert not check("S", (-HALF, HALF, BACK, 0), (-48, 48, -32, 0), s_pens, s_things, s_gates)
 r = panel(f"S (a sketch): {2 * HALF} x {-32 - BACK}, eight pens 47 x 62",

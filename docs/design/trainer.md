@@ -8,6 +8,12 @@ the player about every 0.5 s."
 ![hop on, rock with the pops, hop off](../attachments/seahorse-trainer-1.gif)
 ![the coil and the pad](../attachments/seahorse-trainer-still.png)
 
+> **2026-12-07 (Hugo): the end pens' seahorses on their far side.** At each end of the pen row (Plot6 by the
+> leaderboards, Plot8 by the SUBMARINE stand) the seahorse stood on the outer side, in front of them. Now it stands on
+> the pen's other side, its upgrade sign beside it and the plot's sign where the sign was, so it pairs with the pen
+> behind's as Plot2's and Plot3's do (big levels move apart, `RideStyles.Trainer.Apart`). Kit: `hub_kit.pen_side`;
+> a loaded place: `tools/studio/seahorse_ends.luau` (only those two plots' parts; test `tools/map/seahorse_ends_test.luau`).
+
 > **2026-11-25 (the user): twice as often, half the value.** The level's Oxygen a second now comes in beats of
 > `Train.Every` (0.25 s since 2026-11-25, with a chance of x2 or x4 a beat: `Train.Bonus`; 0.5 s before), whole numbers, a second adding up to exactly the level's (`Config.trainGain`).
 

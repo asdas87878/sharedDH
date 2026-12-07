@@ -3,6 +3,88 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · Big fish go see-through where they block the view while riding, behind `Config.BigFade.On` 0 (NULLROOM w3, Shiro)
+
+Hugo's playtest: "bigger fish such as the Ruinback, when big, completely block the view with the big stuff on their
+back". Checked offline only. **Not seen in Studio and nothing published.**
+- **What it does** (`Controllers/BigFadeController`, sums in `Lib/BigFade`, numbers in `Config.BigFade`):
+  - It runs while you ride or hop.
+  - It looks at every big fish: the one you ride, wild ones and other players' ones.
+  - A big fish is one at least `MinLength` 45 studs long as it swims, size included.
+  - A part of it turns see-through to `FadeTo` 0.65 when it is in the way:
+    - the camera is inside the part's box or within `Near` 2 studs of it, or
+    - the part's box crosses the line from the camera to your head.
+  - The fade comes in over about `FadeIn` 0.12 s and goes back over about `FadeOut` 0.3 s. It works by time, so it is
+    the same at any frame rate.
+  - A part whose box holds your head (the part you sit on, or horns that reach back past the seat) fades only when the
+    camera is in it or near it.
+  - A part's `_Glow` and `_Clear` pieces and its pictures fade with it.
+  - It is client only (`LocalTransparencyModifier`): it never touches the server or anyone else's view.
+  - It never takes over a part that other code has already made see-through (ArriveController's fade-in, the trailer,
+    a sub's escort).
+  - On a death shot it lets go of everything at once, and FailController takes over.
+  - `Others` 0 limits it to the fish you ride.
+- **The limit of the export:** each creature's pieces are its export's parts, and the Ruinback's whole city is inside its
+  `Body` mesh (`art/creatures/TrialRuinback/voxel.py`, every `tower` and `shell` is built on `body`). So on a Ruinback
+  the whole torso fades, not only the towers. Fading only the city would need a new export and upload of the Ruinback
+  with the city as its own part. That is a creature-look job and needs Hugo's yes, because an upload is permanent.
+- **Offline proof:** `lune run tools/bigfade/sums_test.luau` uses each part's real box from the game exports
+  (`tools/bigfade/boxes.py` writes `boxes.luau`). It tests four views: rest, looking up, looking down and zoomed out.
+  Results at Normal, Huge and Colossal size:
+  - **Ruinback:** only the Body fades, at every size and view. The head and jaw ahead of you stay solid.
+  - **Deepwhale:** the Body fades at Huge and Colossal (and at Normal when you look up).
+  - **Blue Whale (land 5):** only its coral tree just behind the seat (S3) fades. The hull you sit on stays solid.
+  - **ERROR Angler:** its Head (and lure) fades.
+  - **Great Swallower:** its Head fades at Huge and Colossal.
+  - **Veilwyrm and Gut Lamprey:** a few tail pieces fade, and only when you look up.
+  - **Rune Whale:** nothing fades. Its game model is 14 studs tall, lower than the camera.
+  - **Clownfish:** never; it is under 45 studs even at Colossal.
+
+  All checks pass. stylua and selene are clean, luau-lsp finds nothing in the new files, and rojo builds.
+- **Only the sums are proven.** `BigFadeController`'s loop has never run anywhere.
+- **What the test does not settle:** it shows when a part hides you, not whether you can see the water ahead. At the
+  rest view nothing fades on a Veilwyrm, a Gut Lamprey or a Rune Whale, nor on a Normal Deepwhale. That may be right.
+  If one of them still blocks the view ahead in Studio, raise `Near` first (try 6 to 10); it needs no new code.
+- **The Studio check (for w6):**
+  - Set `Config.SecondDive.On` to 1 in the file before Play: the herd's stream is built once, at server start.
+  - Set `workspace:SetAttribute("TestSize", "Colossal")`.
+  - Ride a Ruinback in land 15 with `RideService.sandboxReset(player, nil, "Ruinback", "", place)` (its third
+    argument is a fish id; `place` is the land's start, as AdminService's "Land" finds it). This is how
+    `tools/studio/fail_eat_check.py` seats a player on a chosen kind and size (its head, and lines 192 and 1084).
+  1. With `Config.BigFade.On` 0, take a capture from the rest camera. Then set `On` 1 from the client
+     (`require(game.ReplicatedStorage.Shared.Config).BigFade.On = 1`; it is read every frame) and take a capture from
+     the same camera.
+  2. Check that the Body goes see-through within about 0.3 s, the head stays solid, and it comes back after you hop
+     off.
+  3. Do the same with a Colossal Deepwhale, and with a small fish (nothing should fade).
+  4. Record the frame time with `On` 1, and check that a wild Colossal fish passing between the camera and you fades.
+  5. Ride a Colossal Veilwyrm, Great Swallower and Gut Lamprey. Do parts that did not fade still block the view
+     ahead? If so, try `Near` 6 to 10 live.
+  6. Check whether the lock-on Highlight still draws solid over a faded fish.
+  7. Hugo's calls:
+     - Does a ghost torso still read as riding a colossus? If not, the city needs its own part in the export.
+     - With `On` 1, the land-5 Blue Whale's coral tree (S3) fades too. That changes a live land.
+- **To turn it on for good:** set `Config.BigFade.On` to 1 in the file after the Studio check.
+
+## 2026-12-07 · The two end pens' seahorses moved to their pen's far side (NULLROOM w2, Ryo): kit and a place script, offline only
+
+Hugo's playtest: at the ends of the pen row the seahorse blocked the leaderboards (Plot6, left) and the SUBMARINE stand
+(Plot8, right). **No game code changed**: every seahorse thing the game makes (the rockers, the TRAIN name, the lesson's
+bar and arrow, LessonGoal, the click areas, the upgrade sign's buttons) is placed from the plot's parts by name.
+- **Kit:** `hub_kit.pen_side` puts the trainer of the side pen nearest the start on its far side. `hub.json` and
+  `96_hub.luau` were regenerated. The diff is exactly 16 parts of Plot6 and Plot8:
+  - TrainerSpot and TrainerRide (with Toy) moved 40 studs toward the pen behind.
+  - UpgradePost/Board and PlotPost/Board traded places (22.8 each).
+  - Nothing turned and no pivot changed.
+- **New pairs:** 5/6 and 7/8 now stand like 2/3, 11 studs apart, so big rocker levels move apart (`Trainer.Apart`).
+- **Live place: not yet changed.** It needs `tools/studio/seahorse_ends.luau` run in Edit, then Ctrl+S:
+  - It moves only those 12 parts (and the Edit picture).
+  - If any of them was moved by hand, it refuses.
+  - It can be run again safely.
+  - Offline test: `tools/map/seahorse_ends_test.luau` (lune), all pass.
+  - Use this script rather than reloading the hub's models.
+- **Ships with the next publish once the place is saved.** No switch.
+
 ## 2026-12-07 · Lands 11-15 audited on main with the 36 fish's own rows: areas, portal, red zone and fail for all 36, full_check and offline with the switch off and on (NULLROOM m3, Kiri)
 
 No game code changed and **nothing published**. Checked on main `55903b28`, after Rei's `9be2d703` put in the 36 fish's

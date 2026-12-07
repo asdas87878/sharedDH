@@ -117,3 +117,10 @@ doing this kind of work carry it. Keep it up to date HERE from now on, the way C
   Id is 0 is not drawn (`ShopScreen`, Studio's `ShopPreview` excepted); bonus fish are chips on the big card. Catalog:
   `tools/robux/setup.py --only packs`. Check: `tools/robux/pack_lineup_test.luau`;
   [starter packs](../../../docs/design/starter-packs.md).
+- **Big fish see-through (2026-12-07; NULLROOM w3; OFF, `Config.BigFade.On` 0; checked offline, not seen in Studio):**
+  riding or in the hop, a part of a fish `MinLength` studs or longer that is in the way of the view fades on this machine
+  only (`Controllers/BigFadeController`, sums `Lib/BigFade`). A part counts as in the way when the camera is in or near its
+  box, or its box crosses the line from the camera to the head. Fish parts are CanQuery false, so it uses box sums, not
+  rays. A part's `_Glow` and `_Clear` pieces go with it. It never takes over a part someone else has faded, and it lets go
+  on a death. The Ruinback's city is in its Body, so the whole torso fades. Check: `tools/bigfade/sums_test.luau`
+  (lune, the real export boxes from `boxes.py`); the Studio check is in Handoff, 2026-12-07.

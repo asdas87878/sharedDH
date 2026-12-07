@@ -1050,11 +1050,16 @@ RAW = []  # the stations as drawn, before they are sized: the gate looks for fau
 
 def pen_side(g):
     """+1: the trainer stands on the kit's +x side of the gate (the right as one faces the pen); chosen so that it lies
-    toward the hub's middle (a back pen) or toward the start (a side pen), as drawn in the plan"""
-    gx, _gz, dx, dz = g
+    toward the hub's middle (a back pen) or toward the start (a side pen), as drawn in the plan. The side pen nearest the
+    start on each side (Plot6, Plot8) has it on its far side instead (Hugo, 2026-12-07: there it stood in front of the
+    leaderboards and the sub stand), so it pairs with the pen behind's, as Plot2's and Plot3's do"""
+    import hub_scale_plan as plan
+
+    gx, gz, dx, dz = g
     if dz:
         return -1 if gx > 0 else 1
-    return -1 if dx > 0 else 1
+    toward_start = -1 if dx > 0 else 1
+    return -toward_start if gz == max(plan.SIDE_AT) else toward_start
 
 
 def pen(out, index, box, g):
