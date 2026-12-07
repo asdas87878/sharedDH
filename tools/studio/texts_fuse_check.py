@@ -950,7 +950,7 @@ def walkon(ring):
 def rings():
     """Each stall's ring moved (in the playtest) under the spawn: put down on it, nothing opens; off and on again, it does"""
     log = Log("rings")
-    for name in ("Sell", "Auras", "Sub", "Index", "Fuse"):
+    for name in ("Sell", "Auras", "Sub", "Fuse"):  # (no Index station since 2026-12-07)
         got = cmd("ring", f"{name},3000,-88")
         if got.get("none"):
             log.say(f"      {name}: no ring in the place")

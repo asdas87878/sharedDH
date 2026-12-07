@@ -153,7 +153,6 @@ local wanted: { { any } } = {
 	{ "DockSpawn", 40 },
 	{ "Stations.Sell.Ring", 30 },
 	{ "Stations.Auras.Ring", 30 },
-	{ "Stations.Index.Ring", 30 },
 	{ "Stations.Fuse.Ring", 30 },
 	{ "Stations.Sub.Ring", 30 },
 }

@@ -3,7 +3,7 @@
 The generator does not know of these, so a place built from the repo lacks them and a full map load wipes them:
   art/place/HandProps.rbxm   9 early-land props moved, 5 copied (the copies have their original's name)
   the Fuse station           moved 20.4 studs along the dock
-  the Index station          taken away
+  the Index station          taken away (and out of the hub kit since 2026-12-07, so a new load has none)
   one seabed tile            recoloured (land 2)
 
 usage: python tools/studio/hand_map.py [runner|<studio_id>] [--check]

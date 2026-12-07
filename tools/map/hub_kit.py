@@ -364,34 +364,6 @@ def fuse(k):
     ring(k, 22, YELLOW)
 
 
-def index(k):
-    """a small lighthouse, and a great open book at its foot"""
-    k.box(0, 0, -4, 18, 3, 18, STONE_D)
-    k.box(0, 3, -4, 14, 2, 14, STONE)
-    k.box(0, 5, -4, 11, 10, 11, WHITE)
-    k.box(0, 15, -4, 10, 8, 10, BLUE)
-    k.box(0, 23, -4, 9, 8, 9, WHITE)
-    k.box(0, 31, -4, 13, 1.2, 13, DARK)
-    k.box(0, 32.2, -4, 6.5, 6, 6.5, (255, 240, 170), t=0.4, shadow=False)
-    k.box(0, 33, -4, 3, 4, 3, (255, 236, 140), n="Lamp", glow=True, solid=False, light={"range": 44, "bright": 1.3, "colour": [255, 232, 150]})
-    k.box(0, 38.2, -4, 9, 1.6, 9, dark(BLUE, 0.3))
-    k.box(0, 39.8, -4, 6, 1.6, 6, dark(BLUE, 0.3), solid=False)
-    k.box(0, 41.4, -4, 1.2, 3, 1.2, BRASS, solid=False)
-    k.box(0, 5, 1.6, 3.4, 6, 0.6, (58, 82, 132), solid=False)
-    k.box(0, 18, 1.1, 2, 3, 0.5, DARK, solid=False)
-    k.box(0, 26, 0.6, 2, 2.6, 0.5, DARK, solid=False)
-    k.box(0, 0, 10, 13, 3, 8, STONE)  # the book's stand
-    b = k.sub((0, 4.6, 10), pitch=20, solid=False)
-    b.box(0, -0.6, 0, 15, 0.8, 10, dark(BLUE, 0.25))
-    for sx in (-1, 1):
-        b.box(sx * 3.6, 0.2, 0, 6.8, 0.9, 9, (250, 244, 226), roll=sx * 6)
-        for j, c in enumerate(((ORANGE, TEAL), (PINK, YELLOW))[(sx + 1) // 2]):
-            b.box(sx * 3.8, 1.25 - 0.1 * j, 2 - 3.8 * j, 3, 0.3, 1.6, c, roll=sx * 6)
-    b.box(0.2, 0.9, 1.5, 0.8, 0.3, 11, RED)
-    title(k, "INDEX", 50 if OLD else 54, BLUE, 24)
-    ring(k, 26, BLUE)
-
-
 def sub(k):
     """a submarine at its mooring: a basin of water, the hatch open, a gangway up to it. Its length runs along x"""
     hull, deck = TEAL, dark(TEAL, 0.22)
@@ -1103,7 +1075,7 @@ def build(hub, feet=None):
         print("  (a trial hub: the models still stand where S has them)")
     front, gate_half = hub["Front"], hub["Gate"]
     makes = {"Sell": (sell, 90.0), "Auras": (auras_stall, -90.0), "Sub": (sub_stall, 180.0), "Fuse": (fuse, 0.0),
-             "Index": (index, 90.0), "Earners": (earners, 180.0)}
+             "Earners": (earners, 180.0)}  # (no Index lighthouse since 2026-12-07, Hugo: hub_scale_plan.py)
     del RAW[:]
     for tx, tz, tw, _td, label, _colour in plan.s_things:
         name = label or ("" if tw == plan.PAD_SIZE else "Earners")

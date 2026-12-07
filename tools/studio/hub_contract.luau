@@ -43,7 +43,10 @@ for i = 1, 8 do
 		table.insert(out, string.format("%s water %.1f x %.1f x %.1f, %.0f from the spawn", plot.Name, water.Size.X, water.Size.Y, water.Size.Z, at))
 	end
 end
-for _, n in { "Sell", "Auras", "Fuse", "Index", "Sub", "Earners" } do
+-- (No Index station: Hugo deleted the lighthouse on 2026-11-23 and asked for it gone for good on 2026-12-07; the Index
+-- opens from its HUD button only. One in the place is BAD: take it out, don't build it back. hub_scale_plan.py)
+say(not dock.Stations:FindFirstChild("Index"), "a station Index is in the place: Hugo removed it (delete Stations/Index)")
+for _, n in { "Sell", "Auras", "Fuse", "Sub", "Earners" } do
 	local s = dock.Stations:FindFirstChild(n)
 	say(s, "no station " .. n)
 	if s and n ~= "Earners" then

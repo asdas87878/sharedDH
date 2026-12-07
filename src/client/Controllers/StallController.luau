@@ -8,12 +8,10 @@
 --   the circle for the ui to pop up, closing when walking off it"). The edge to leave is a little wider than the one
 --   to come in, so standing on the line doesn't flicker. Closing one with its X keeps it shut until the player steps
 --   off and on again.
---   The Index does the same on its own ring, Dock/Stations/Index (Hugo, 2026-11-24: "Integrate ui popup when you stand
---   on index as well"), as well as by its hub button (UI.HubButtons): walking off the ring closes it however it was
---   opened. The station is the lighthouse with the open book. It was deleted by hand on 2026-11-23; Hugo's saved place
---   has it again (read offline 2026-11-25). With no ring there, nothing happens. Config.Index.On 0 stops the ring as
---   it stops the button. The ring opens whichever window gave Shop.page("Index") its opener. Walked offline by
---   tools/index/ring_test.luau.
+--   The Index has no stall: it opens from its hub button only (UI.HubButtons). Its lighthouse, Dock/Stations/Index, was
+--   deleted by hand on 2026-11-23 and taken out for good on 2026-12-07 (Hugo: "Remove Index lighthouse"), so a station
+--   of that name put back in a place opens nothing here. UI.IndexPanel is still required below: it gives
+--   Shop.page("Index") the opener the button's Shop.go("Index") calls. Walked offline by tools/index/ring_test.luau.
 --   The Fuse machine does the same on its ring, Dock/Stations/Fuse (Hugo, 2026-11-25; docs/design/fusing.md), while
 --   Config.Fuse.On is not 0. No ring in the place: nothing happens.
 --   A ring the player is put down on (a spawn, the way back from a dive: the hub kit's Fuse ring lies on the spawn)
@@ -46,7 +44,7 @@ require(script.Parent.Parent.UI.SubPanel)
 
 local StallController = {}
 
-local STALLS = { "Sell", "Auras", "Sub", "Index", "Fuse" } -- a stall's name under Dock/Stations is its window's name in Shop.go
+local STALLS = { "Sell", "Auras", "Sub", "Fuse" } -- a stall's name under Dock/Stations is its window's name in Shop.go
 local SOLD = { Oxygen = "Oxygen", Coins = "Cash" } :: { [string]: string } -- a stat row's section in the Shop
 local OUT = 2.5 -- studs past the ring's edge before walking off closes the window
 local HIGH = 14 -- how far above or below the ring still counts (as HubLife's)
@@ -77,13 +75,9 @@ local function standing(ring: BasePart, already: boolean): boolean
 	return d.X * d.X + d.Z * d.Z < reach * reach and math.abs(d.Y) < HIGH
 end
 
--- Does this stall's ring open anything (the Index's only while the Index is on, as its button; the Fuse machine's while
--- fusing is)
+-- Does this stall's ring open anything (the Fuse machine's while fusing is)
 local function live(name: string): boolean
-	if name == "Fuse" then
-		return Config.Fuse.On ~= 0
-	end
-	return name ~= "Index" or Config.Index.On ~= 0
+	return name ~= "Fuse" or Config.Fuse.On ~= 0
 end
 
 local function look()

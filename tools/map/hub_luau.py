@@ -6,7 +6,7 @@ usage: python tools/map/hub_kit.py && python tools/map/hub_luau.py
        for f in tools/studio/greybox/9?_hub.luau; do node tools/studio/run_luau.js <studio_id> "$f"; done
 
 What they build:
-  Dock/Stations/<Sell, Auras, Fuse, Index, Sub, Earners>   a Model each; PrimaryPart is Ring (the coloured ring on the
+  Dock/Stations/<Sell, Auras, Fuse, Sub, Earners>   a Model each (no Index lighthouse since 2026-12-07, Hugo); PrimaryPart is Ring (the coloured ring on the
                                     floor in front: where a player stands to use it; Earners has none); Title carries
                                     the name floating over it (a BillboardGui)
   Dock/Stations/Earners/Board       its SurfaceGui "Rows" holds Row1 ... Row5 (TextLabels) for the game to write on

@@ -289,7 +289,7 @@ V.walk = function(a)
 		if Shop.Page ~= last then
 			last = Shop.Page
 			local d = {}
-			for _, n in { "Sell", "Auras", "Sub", "Index" } do
+			for _, n in { "Sell", "Auras", "Sub" } do
 				local ring = ringOf(n)
 				if ring then
 					table.insert(d, n .. "=" .. f((flat(p) - flat(ring.Position)).Magnitude))
@@ -1384,7 +1384,7 @@ def pages(text):
 
 
 def rings():
-    note("== the stall rings: Sell, Auras, Sub, Index (the lighthouse; added 2026-11-25, k1, not yet run)")
+    note("== the stall rings: Sell, Auras, Sub (no Index lighthouse since 2026-12-07: its HUD button only)")
     stands, _me, _dock = where()
     ui = fields(do("ui"))
     expect("on the dock", ui.get("mode") == "Dock", ui.get("mode"))
@@ -1393,7 +1393,8 @@ def rings():
     for row in do("where").split("; "):
         if row.startswith("subnear"):
             near = float(row.split()[1])
-    for name in ("Sell", "Auras", "Sub", "Index"):
+    expect("no Index station in the place (Hugo removed the lighthouse)", "Index" not in stands)
+    for name in ("Sell", "Auras", "Sub"):
         if name not in stands or not stands[name]["counter"]:
             expect(f"{name}: the stand and its ring are in the place", False)
             continue

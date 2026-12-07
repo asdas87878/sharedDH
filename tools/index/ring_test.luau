@@ -1,11 +1,12 @@
 -- The stalls' floor rings, walked offline (NULLROOM task k1, Hugo 2026-11-25: "add the same circle integration as before
 -- for the index lighthouse stand"): the real StallController, UI.Shop, UI.HubButtons and UI.IndexPanel, with the rings
 -- where the saved place has them, and stand-ins for the other windows (each gives Shop.page its opener, as the real
--- ones do). It checks that all the rings (Sell, Auras, Sub, Index, Fuse) look the same and stand clear of every other, and
+-- ones do). It checks that all the rings (Sell, Auras, Sub, Fuse) look the same and stand clear of every other, and
 -- that each opens its window at its edge, closes it past its edge, stays shut after its X until stepped off and on, gives
--- way to another window, and does nothing off the dock; for the Index also its hub button, Config.Index.On 0, that
--- whatever window calls Shop.page("Index", ...) last is the one the ring opens (a redesigned panel needs nothing here),
--- and that a place without the station does nothing.
+-- way to another window, and does nothing off the dock. The Index has no station since 2026-12-07 (Hugo: "Remove Index
+-- lighthouse"; he had deleted it by hand on 2026-11-23): it opens from its hub button only. Checked: the button, Config.Index.On
+-- 0, that whatever window calls Shop.page("Index", ...) last is the one the button opens (a redesigned panel needs nothing
+-- here), that a map place has no Stations/Index, and that one put back by hand opens nothing.
 -- usage: rojo build -o /tmp/place.rbxl && lune run tools/index/ring_test.luau /tmp/place.rbxl [a COPY of the map place]
 -- With no map place the rings are stood in at the numbers of the place saved 2026-11-25 00:11 (MAP below).
 local fs = require("@lune/fs")
@@ -23,7 +24,7 @@ local gui = Gui.install(world)
 local player = gui.player
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 
-local NAMES = { "Sell", "Auras", "Sub", "Index", "Fuse" }
+local NAMES = { "Sell", "Auras", "Sub", "Fuse" }
 local OUT = 2.5 -- StallController's
 local SPEED, EVERY = 28, 0.05 -- studs a second the player walks, seconds between the controller's looks
 
@@ -35,8 +36,8 @@ local MAP: { [string]: { any } } = { -- station: its ring's middle, its size
 	Auras = { Vector3.new(3016.76, 0.55, -59), Vector3.new(11.5, 0.07, 11.5) },
 	Fuse = { Vector3.new(3019.17, 0.55, -98.92), Vector3.new(11.5, 0.066, 11.5) },
 	Sub = { Vector3.new(3066, 0.55, -54.24), Vector3.new(11.5, 0.07, 11.5) },
-	Index = { Vector3.new(2985.5, 0.53, -108), Vector3.new(11.5, 0.05, 11.5) },
 }
+local LIGHTHOUSE = { Vector3.new(2985.5, 0.53, -108), Vector3.new(11.5, 0.05, 11.5) } -- where the Index's ring stood until 2026-12-07
 
 -- A plain Instance for what StallController reads of the map
 local function node(name: string, class: string, children: { any }?, props: { [string]: any }?): any
@@ -65,7 +66,8 @@ if mapFile then
 	local dock = (place:GetService("Workspace") :: any).ClaudeBlockout.Dock
 	local looks: { [string]: string } = {}
 	local boxes: { { any } } = {}
-	for _, name in { "Sell", "Auras", "Fuse", "Sub", "Index" } do
+	ok("no Index station in the place (Hugo removed the lighthouse)", dock.Stations:FindFirstChild("Index") == nil)
+	for _, name in { "Sell", "Auras", "Fuse", "Sub" } do
 		local station = dock.Stations:FindFirstChild(name)
 		ok(
 			name .. ": its station is in the place, its PrimaryPart the ring",
@@ -109,7 +111,7 @@ if mapFile then
 			end
 		end
 	end
-	for _, name in { "Auras", "Sub", "Index" } do
+	for _, name in { "Auras", "Sub" } do
 		ok(
 			name .. ": its ring looks like Sell's (size, shape, circle, see-through, tag)",
 			looks[name] == looks.Sell,
@@ -436,62 +438,64 @@ ok("Config.Fuse.On 0: the Fuse's ring opens nothing", openNow() == "", openNow()
 Config.Fuse.On = 1
 put(3000, -88)
 
-print("the Index and its hub button")
-local at = MAP.Index[1]
+print("the Index: its hub button only")
+local at = LIGHTHOUSE[1]
 press("Index")
-ok("the button opens it away from the ring", openNow() == "Index", openNow())
+ok("the button opens it", openNow() == "Index", openNow())
 walk(2990, -80)
-ok("walking about away from the ring leaves it open", openNow() == "Index", openNow())
+ok("walking about leaves it open", openNow() == "Index", openNow())
 walk(at.X, at.Z)
-ok("walking onto the ring leaves it open", openNow() == "Index", openNow())
+ok("walking over where the lighthouse stood leaves it open", openNow() == "Index", openNow())
 walk(3000, -88)
-ok("walking off the ring closes it", openNow() == "", openNow())
-walk(at.X, at.Z)
+ok("and back to the spawn: still open", openNow() == "Index", openNow())
 press("Index")
-ok("on the ring the button closes it", openNow() == "", openNow())
+ok("the button closes it", openNow() == "", openNow())
 for _ = 1, 20 do
 	look()
 end
-ok("and it stays shut while stood on", openNow() == "", openNow())
+ok("and it stays shut", openNow() == "", openNow())
 press("Index")
 ok("and the button opens it again", openNow() == "Index", openNow())
-walk(3000, -88)
-ok("off the ring it closes", openNow() == "", openNow())
-Config.Index.On = 0
-walk(at.X, at.Z)
-ok("Config.Index.On 0: the ring opens nothing", openNow() == "", openNow())
-Config.Index.On = 1
+State.Mode = "Free"
+State.ModeChanged.Event:Fire("Free")
 look()
-ok("back to 1 while stood on: it opens", openNow() == "Index", openNow())
+ok("leaving the dock closes it", openNow() == "" and Shop.Page == nil, openNow())
+State.Mode = "Dock"
+look()
+Config.Index.On = 0
+press("Index")
+ok("Config.Index.On 0: the button opens nothing", openNow() == "", openNow())
+Config.Index.On = 1
+press("Index")
+ok("back to 1: it opens", openNow() == "Index", openNow())
+Shop.go(nil)
+
+print("a Stations/Index put back in a place by hand (or by a loader of before 2026-12-07)")
+local stray = node("Index", "Model", { node("Ring", "Part", nil, { Position = at, Size = LIGHTHOUSE[2] }) })
+table.insert(stations.Children, stray)
+walk(at.X, at.Z)
+ok("its ring opens nothing, nothing breaks", openNow() == "", openNow())
+press("Index")
+ok("the hub's button opens it on that ring", openNow() == "Index", openNow())
 walk(3000, -88)
+ok("walking off that ring doesn't close it", openNow() == "Index", openNow())
+Shop.go(nil)
+table.remove(stations.Children, table.find(stations.Children, stray))
 
 print("a new Index panel")
 local newPanel = false
 Shop.page("Index", function(on: boolean)
 	newPanel = on
 end)
-walk(at.X, at.Z)
+press("Index")
 ok(
-	'the ring opens whatever gave Shop.page("Index") its opener',
+	'the button opens whatever gave Shop.page("Index") its opener',
 	newPanel and not IndexPanel.isOpen() and Shop.Page == "Index"
 )
-walk(3000, -88)
+press("Index")
 ok("and closes it", not newPanel and Shop.Page == nil)
 Shop.page("Index", IndexPanel.open)
 
-print("a place without the Index station (the partner's, where it was deleted by hand on 2026-11-23)")
-for n, station in stations.Children do
-	if station.Name == "Index" then
-		table.remove(stations.Children, n)
-		break
-	end
-end
-walk(at.X, at.Z)
-ok("no ring: nothing opens, nothing breaks", openNow() == "", openNow())
-press("Index")
-ok("the hub's button still opens it", openNow() == "Index", openNow())
-Shop.go(nil)
-walk(3000, -88)
 blockout = nil
 look()
 ok("no map at all (streaming in): nothing breaks", openNow() == "", openNow())

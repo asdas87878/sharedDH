@@ -145,12 +145,14 @@ s_gates = [(x, -152 + SZ, 0, 1) for x in BACK_AT] + [(-SIDE, z, 1, 0) for z in S
 # what stands on the floor is at the reference's size too (2026-11-23, the user: "the hub size still aint matched up"):
 # theirs measured from run 6.0 s, 21 s and 39 s (ground.py): a stall 8.5 by 6.3 (posts) and about 9 high, its ring 11.5,
 # the fuse machine 19 wide, a trainer's pad 5. Ours were 20 by 11 by 12.6, 16, 28.6 and 12. FIT scales a station in its
-# own axes; the lighthouse and the earners board have nothing to measure against (theirs is a button and a wall board)
+# own axes; the earners board has nothing to measure against (theirs is a wall board).
+# No Index station (Hugo deleted the lighthouse by hand on 2026-11-23 and, 2026-12-07, "Remove Index lighthouse"): the
+# Index opens from its HUD button only. Don't put it back for a check that asks for it: hub_contract.luau now calls one BAD
 FIT = {"Sell": (0.64, 0.7, 0.5), "Auras": (0.64, 0.7, 0.5), "Sub": (0.5, 0.7, 0.64), "Fuse": (0.66, 0.66, 0.66),
-       "Index": (0.5, 0.5, 0.5), "Earners": (0.6, 0.6, 0.6)}
+       "Earners": (0.6, 0.6, 0.6)}
 PAD_SIZE, RING = 6, 11.5
 s_things = [(-23, -59, 19, 12, "Sell", RED), (23, -59, 19, 12, "Auras", PURPLE), (20, -108, 19, 27, "Fuse", BLUE),
-            (-22, -108, 24, 9, "Index", GOLD), (66, -48, 12, 19, "Sub", TEAL), (-62, -40, 16, 5, "", GREY)]
+            (66, -48, 12, 19, "Sub", TEAL), (-62, -40, 16, 5, "", GREY)]
 s_things += [(x - math.copysign(14, x), -146 + SZ, PAD_SIZE, PAD_SIZE, "", PAD) for x in BACK_AT]
 s_things += [(x, z + (-14 if z == max(SIDE_AT) else 14), PAD_SIZE, PAD_SIZE, "", PAD) for x in (-SIDE + 6, SIDE - 6) for z in SIDE_AT]
 # (the front side pens' trainers on their far side: Hugo, 2026-12-07; hub_kit.pen_side)

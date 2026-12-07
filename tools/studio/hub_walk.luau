@@ -75,7 +75,6 @@ local ok, err = pcall(function()
 			{ "spawn to the start strip", spawn, strip_edge },
 			{ "spawn to SELL", spawn, ring("Sell") },
 			{ "spawn to FUSE", spawn, ring("Fuse") },
-			{ "spawn to INDEX", spawn, ring("Index") },
 		}
 		for _, p in places do
 			if p[1] ~= "spawn" then
