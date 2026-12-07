@@ -54,6 +54,31 @@ pass. The diagnosis table is in [props and landmarks](design/props-and-landmarks
 - **Risk:** a hit on a mostly-glow piece takes up to `MaxLoose` 60 bricks. One Glitch Sea hit takes about 53. Every
   brick's tag replicates to every client, as for props.
 
+## 2026-12-07 · Lands 11-15 retuned: steady x1.85 steps, cheap fish dearer, every fish earns less, Golden Core at about +11 h (NULLROOM w5, Lio)
+
+Hugo: "these fish earn way too much while not costing enough oxygen. Calculate for approx 10-12 hours completion time".
+The change is in Config only and is off with `SecondDive.On`. Nothing was published. Lands 1-10 are unchanged.
+- **Config:**
+  - `LandFactor` x2 a land → x1.85 a land (1.85, 3.4, 6.3, 11.7, 21.7).
+  - New dial `Config.LandIncome` (0.81, 0.66, 0.54, 0.43, 0.35) inside `incomeOf`, and `indexLand`'s coins. With it,
+    earnings rise x1.5 a land, not x2.
+  - Rare bases 1B → 1.34B to 1.40B. Epic bases → 880M to 930M. Each land's cheapest fish now needs x1.35 the land
+    before's usual, where before it needed x1.05.
+- **Pacing (typical free player):** land 15 at +11h 21m after the Underworld, 16h 15m in all. Before it was +13h 22m.
+  The last buy is now 2 h before land 15, where before it was 6 h. With every Index claim taken it is only +1h 41m:
+  Hugo's call.
+- **Costs less, honestly:** each land's usual fish and its Mythics now need less than before, 7% less in land 11 down
+  to 32% less in land 15 (Ruinback 624B → 423B). Past the portal, Oxygen tops out at seahorse 12 x aura 12, about
+  16B an hour, so about 110B is the most land 15 can ask and still come inside 12 h. Auras 13/14 don't change that
+  (try-out in the note).
+- **Tools:**
+  - `pacing_sim.py --lands live` reads the real 36 kinds and counts travel in w1's riding seconds.
+  - `model.need_of` applies `LandFactor`.
+  - The old ladders (`--lands moderate` / `long`) give b1's numbers again.
+- **Offline:** index_test 109, redzone check 642, new_fish_rows 154 and second_dive_fish_check 317, all passing. A Luau
+  cross-check found no two kinds' Normal plain needs equal.
+- **Where:** tables in [progression-2](design/progression-2.md), "Lands 11-15, retuned".
+
 ## 2026-12-07 · The second dive longer, wider, and the Golden Core endless (NULLROOM w1, Toma)
 
 Hugo after his playtest: "Make each segment a little longer, from areas 11-15, make land overall a little wider, add

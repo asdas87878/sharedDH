@@ -117,6 +117,10 @@ doing this kind of work carry it. Keep it up to date HERE from now on, the way C
   Id is 0 is not drawn (`ShopScreen`, Studio's `ShopPreview` excepted); bonus fish are chips on the big card. Catalog:
   `tools/robux/setup.py --only packs`. Check: `tools/robux/pack_lineup_test.luau`;
   [starter packs](../../../docs/design/starter-packs.md).
+- **Lands 11-15's economy (2026-12-07; NULLROOM w5; off with `SecondDive.On`):** a kind's need is x `Config.LandFactor`
+  and its earnings (`incomeOf`, so sale and Index coins too) x `Config.LandIncome`, both by its Home; 1 for lands 1-10.
+  Numbers, hours and the Index caveat: [progression-2](docs/design/progression-2.md), "Lands 11-15, retuned"; re-run with
+  `python tools/balance/pacing_sim.py --lands live`.
 - **Big fish see-through (2026-12-07; NULLROOM w3; OFF, `Config.BigFade.On` 0; checked offline, not seen in Studio):**
   riding or in the hop, a part of a fish `MinLength` studs or longer that is in the way of the view fades on this machine
   only (`Controllers/BigFadeController`, sums `Lib/BigFade`). A part counts as in the way when the camera is in or near its

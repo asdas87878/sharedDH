@@ -146,6 +146,11 @@ def read_config():
     auras = re.search(r"\bPrices\s*=\s*\{([^}]*)\}", src.split("Config.Aura =", 1)[-1])
     cfg["AuraPrices"] = [float(x) for x in re.findall(r"[\d.]+(?:e\d+)?", auras.group(1))] if auras else []
     cfg["LandPace"] = list_in(block(src, r"Config\.LandPace\s*="))
+    # the land factor (lands 11-15, NULLROOM m1): what a kind needs (and so earns) is x this for its Home; and the land
+    # income (w5): what it earns and sells for is x this as well, for its Home (Config.incomeOf); 1 where not listed
+    for name in ("LandFactor", "LandIncome"):
+        body = block(src, rf"Config\.{name}\s*=", must=False)
+        cfg[name] = {int(k): float(v) for k, v in re.findall(r"\[(\d+)\]\s*=\s*([\d.e]+)", body or "")}
     cfg["ReachWeight"] = list_in(block(src, r"Config\.ReachWeight\s*="))
     cfg["ZoneMix"] = []
     for row in re.findall(r"\{([^{}]*)\}", block(src, r"Config\.ZoneMix\s*=")):
@@ -271,9 +276,11 @@ def tier_step(cfg, tier):
 
 
 def need_of(cfg, fish, size="Normal", colour=""):
-    """Config.requiredOf (task e1): what one fish needs, by its kind, rarity, size and colour; never by land."""
+    """Config.requiredOf (task e1): what one fish needs, by its kind, rarity, size and colour, x its Home's land factor
+    (Config.LandFactor, lands 11-15); never by where it is caught."""
     need = (cfg["OxygenBase"].get(fish["Id"], 1) * cfg["RarityOxygen"].get(fish["Tier"], 1)
-            * cfg["SizeOxygen"].get(size, 1) * (cfg["VariantOxygen"].get(colour, 1) if colour else 1))
+            * cfg["SizeOxygen"].get(size, 1) * (cfg["VariantOxygen"].get(colour, 1) if colour else 1)
+            * cfg.get("LandFactor", {}).get(int(fish["Home"]), 1))
     return max(1, math.ceil(need - 1e-6))
 
 
