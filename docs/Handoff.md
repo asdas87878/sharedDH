@@ -3,6 +3,59 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · Studio pass of w1-w5, two fixes, and the place set up for Hugo's next playtest (NULLROOM w6, Hoshi)
+
+Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictures/Ride a Fish/playtest-fixes/`.
+- **Fix 1, the endless Golden Core (`68263708`):**
+  - **The bug:** FishService passed `SecondDive.Dive` (what `Zones.secondFolder()` returns) to `putTailAway` and
+    `holdStretch`. Neither found a `Lane` there, so the old end's two `EndWall`s and its `EndBarrier` stayed in the
+    water, and every ride stopped dead about 500 studs into lap 1.
+  - **The fix:** both now get the map (`folder.Parent`). `EndlessTail2` then holds 1,343 pieces.
+  - **After the fix:** `second_dive_check.py through 330` rode land 11 → 15 and then **25 laps in 330 s** (about 10 s a
+    lap). It was Riding all the way, with no jumps at a join, no errors, 4-11 wild fish near on every lap, and down to
+    11,177 m. `EndlessLaps2` is 44.
+  - Frame times: a mean of 16.6 ms in every land. The worst frame was 37.5 ms in land 14 (one frame over 33 ms; m3 had
+    47.6 ms) and 22-24 ms elsewhere.
+  - `through` now builds the lane with the laps (as Course's `getLane2` does) and logs each lap.
+- **Fix 2, `seahorse_ends.luau` (`995e19f7`):**
+  - **The bug:** it refused all 12 parts, because it left out the hub loader's ORIGIN x 3000 (hub.json is about x 0).
+  - **The fix:** the script adds the origin, and the offline test takes it out again; still all pass.
+  - **In the place:** it moved 12 parts and 2 Edit pictures. `trainer_edit` and `hub_contract` were run after.
+    `hub_contract`'s only BAD is "no station Index", from Hugo's own deletion on 2026-11-23, not from this.
+  - In Play, Plot6's and Plot8's seahorses stand at z -90 with the signs swapped.
+  - Stills 01-04 are before and after, from the same Edit cameras: TOP EARNERS and SUBMARINE are clear now.
+- **Map (w1):**
+  - `PortalAreas` was deleted and the 91 files loaded: 52,824 parts, as expected, and one copy. `99_check` still fails
+    on `root.Dock`.
+  - The water is the `SECOND=1` bake from a scratch copy, not committed: 103,730 characters.
+  - Still 06 is the first lap join, seen from just before it.
+- **Big fish fade (w3):**
+  - **Not done:** a Colossal Ruinback ride. A test seat on a named kind falls through for every kind now (Ruinback,
+    Hellfin Shark, Gold Flake Fish, in both dives): the spawned fish is parked or gone at once, and the rider drops onto
+    whatever fish is near. This only affects the sandbox and checks; the herd itself is fine.
+  - **Tested instead:** a Colossal Mainspring Nautilus (178 studs) with `BigFade.On` set live on the client. Its `Shell`
+    and the shell's glow went to 0.64 (FadeTo), with 0 errors.
+  - Frames over 6 s: on, a mean of 16.6 ms, worst 29.6 ms; off, 16.7 ms, worst 40.8 ms.
+  - Stills 07 and 08 don't compare by eye (the fish moved between them). `BigFade.On` is still 0 in the file.
+- **Breakables (w4), all with non-Breakers (the seat can't pick a Breaker):**
+  - Second dive Set_40 (Missing Mosasaur): stunned (speed down to 16), then through at full speed, not broken.
+  - Gate Set_11 (Manta Ray): stunned on each pass, then through.
+  - Lit piece Set_15 (Giant Squid): one stun, then on at 126+, no Crash.
+  - **One open point:** one Crash came in 3 passes, at the gate at the same moment as a stun, and one more 2 s after
+    Set_40. It may be the lane wall that my aim was pushing into.
+  - Second-dive set pieces did break during the rides (Set_23, Set_56, Set_62 got `BreakAt`).
+  - **Not done:** steps 2, 3, 5, 6, 7 (they need a Breaker) and 8.
+- **Progression (w5):** in the running game, `Config.requiredOf` and `incomeOf` give w5's table exactly (Gold Flake
+  Fish 492B, $640M/s; Ruinback 2.87T, $3.73B/s; Gut Lamprey 11.7B, and so on).
+  - A land-15 tag reads "LEGENDARY 854,437,500,000" (still 05).
+  - The Index opens with all 15 land tabs (still 10).
+- **`full_check.py all` with the map and switches in: every step ok, 0 errors.** The place items are the expected
+  ones: the three switches, the scratch water, `HandMapBackup` and Rojo's lock.
+- **The place now:** Edit mode, the new map and the combined water in, Workspace `SecondDiveOn`, `PortalOn` and
+  `TestRich` all 1, no ZZ helpers, mouse and camera reset. **Not saved** (an agent's Ctrl+S doesn't work).
+  - Before any publish, as before: delete `PortalAreas`, run `98_water.luau`, clear the three attributes, and
+    disconnect Rojo.
+
 ## 2026-12-07 · Big objects break as props: the set pieces of both dives and the second dive's props (NULLROOM w4, Oki)
 
 Hugo after his playtest: "a lot of bigger objects aren't treated as breakable; make sure, the same way other objects
