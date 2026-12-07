@@ -24,8 +24,10 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
     `hub_contract` then had one BAD, "no station Index". **Round 2: the Index station is back in the place.** Only
     `Stations/Index` was built (`HUB_ONLY=Stations/Index python tools/map/hub_luau.py`, run from a scratch copy; the
     rest of the hub untouched): 25 parts at its kit place (2985.5, 0.5, -108), its ring 3 studs clear of Fuse's ring
-    (Hugo moved Fuse there by hand), nothing solid overlapping. `hub_contract` now says ALL GOOD. In Play, standing on
-    its ring opens the Index (15 tabs) and walking off closes it. Stills 11 (Edit) and 12 (opened by the ring).
+    (Hugo moved Fuse there by hand), nothing solid overlapping. `hub_contract` now says ALL GOOD. In Play, the
+    character pivoted onto its ring opens the Index (15 tabs) and walking off closes it. Stills 11 (Edit) and 12 (opened
+    by the ring). (StallController's "put down" rule is about a new character on the dock, a spawn or the way back
+    from a dive; the same character moved onto a ring counts as stepping on, for every stall.) Not walked on from the edge.
   - In Play, Plot6's and Plot8's seahorses stand at z -90 with the signs swapped.
   - Stills 01-04 are before and after, from the same Edit cameras: TOP EARNERS and SUBMARINE are clear now.
   - **Not played (w2):** sitting on a moved seahorse, the lesson bar and arrow pointing at it, the buttons on the moved
@@ -43,16 +45,19 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - **No regression (corrected, round 2):** the "seat by kind fails" of round 1 was my own helper's bug: it passed
     the kind as the wrong field, so `sandboxReset` got no kind and seated the nearest fish, as it should. With the
     kind passed, a Colossal Ruinback is made at `At` and ridden 1.65 s later; a Manta Ray in land 5 the same.
-    The "740 studs behind" trace was some other Manta Ray. `spawnTest`, the admin land buttons and TrailerService are fine.
+    The "740 studs behind" trace was some other Manta Ray. `spawnTest` works, and so does the admin land button
+    (land 15, below). TrailerService uses the same `sandboxReset` path; it was not run.
   - **Round 2, the Colossal Ruinback ride (land 15):** seated on a Colossal Ruinback (199 studs, Breaker), `BigFade.On`
-    set live on the client: its `Body` and `Body_Glow` (the city) went to 0.65, 0 errors. Stills 13 (off) and 14 (on),
-    0.5 s apart from the same camera: in 13 the grey body fills half the view, in 14 it is see-through.
+    set live on the client: its `Body` and `Body_Glow` (the city) went to 0.65 (the probe's numbers, the evidence),
+    0 errors. Stills 13 (off) and 14 (on) are not one view: the fish turned at a smash between them (SMASH! shows in
+    14), so read them as the look, not as a before and after.
   - Round 1: a Colossal Mainspring Nautilus, `Shell` and its glow at 0.64; frames on 16.6 ms mean, worst 29.6; off
     16.7, worst 40.8. `BigFade.On` is still 0 in the file.
 - **Breakables (w4).** Seats checked by kind this time (`aim.py` stops if the seated fish is not the one asked for).
   - **Step 2, lands 5-10, Hellmaw (Breaker, Normal):** gate Set_12, aimed at its post: smashed (`BreakAt`, 11 of 21
     bricks out), 0 stuns, 0 Crash, speed 222-273 all through. Lit piece Set_21 (a giant jelly): smashed, 4 of 49 out,
-    all 4 glow bricks (the glow comes down with it), 0 stuns, 0 Crash.
+    all 4 glow bricks (the glow comes down with it), 0 stuns, 0 Crash. Oxygen paid for a smash was not measured; the
+    only sign is the "SMASH! +4% air" popup in still 14.
   - **Step 3, lands 11-15, Ruinback (Breaker, Normal):** gear stand 1732 (land 14) 27 of 27 out; flesh mound 469 (land
     11) 14 of 14 out; set piece Set_30 (Glitch Sea, 390 bricks) 91 out, then 120 in the next Play. 0 stuns, 0 Crash.
   - **Step 5:** after riding away, all four pieces were back (0 out), every glow brick `CanCollide` false again.
@@ -63,9 +68,18 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - **Step 8:** a Viperfish (small, no archetype) put 25 studs before one tentacle segment of the jelly Set_22 and let
     swim into it: 1 stun, speed 80 → 4, back to 77 within a second, no Crash. Steering alone never got closer than 38
     studs to a 4-stud tentacle, so the fish was placed there by the server. Whether it feels right is Hugo's call.
-  - Round 1, non-Breakers: Set_40 (Missing Mosasaur), gate Set_11 (Manta Ray), Set_15 (Giant Squid) stunned, then
-    through, not broken. **Open:** one Crash at the gate together with a stun in 3 passes, and one 2 s after Set_40
-    (maybe the lane wall my aim pushed into); none in round 2's 9 rides.
+  - **Steps 1 and 4, non-Breakers (round 2's last Play):** a Viperfish (Normal, no archetype) put by the server 30
+    studs before a piece's biggest solid brick, heading at it (`$TMPDIR/place.py`, scratch):
+    - Step 1, Vents chimney Set_34 (16 solid bricks; main Set_21-32 are all jellies with 2 solid bricks, Set_11-19
+      gates): 1 stun, speed 3 → 82, see-through while inside, out the far side, 0 Crash, not broken.
+    - Step 4, second-dive prop flesh mound 469 (`Lane/Props`): the same, 1 stun, through, 0 Crash, not broken.
+    - Gate Set_12, 3 passes from 30 studs: 1 stun each, 0 Crash. One from 150 studs, at 82 studs/s into the gate:
+      stun only (82 → 4 → 76). Its one Crash came at the placing, about 160 studs before the gate: the fish was put into
+      `Lane.Seabed` (the post's foot brick is on the seabed). So no Crash from a gate in 5 passes; round 1's one Crash
+      with a stun at a gate (Set_11) is not reproduced, and may have been the seabed or wall as well.
+    - Round 1 (steered, not placed): Set_40 (Missing Mosasaur, second dive `Lane/Set`), gate Set_11 (Manta Ray), gate
+      Set_15 (Giant Squid) stunned, then through, not broken; one Crash 2 s after Set_40 (maybe the lane wall my aim
+      pushed into).
 - **Progression (w5):** in the running game, `Config.requiredOf` and `incomeOf` give w5's table exactly (Gold Flake
   Fish 492B, $640M/s; Ruinback 2.87T, $3.73B/s; Gut Lamprey 11.7B, and so on).
   - A land-15 tag reads "LEGENDARY 854,437,500,000" (still 09; still 05 is the lap-1 stop before fix 1).
