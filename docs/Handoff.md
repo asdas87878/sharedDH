@@ -34,6 +34,12 @@ the Studio pass.
   - `second_dive_fish_check` 317 ok.
   - `tools/endless/loop_test` 33 ok, including "On 0 is main's game".
   - stylua and selene clean, no new type errors.
+  - The seam at box level, top-down: `tools/endless/loop.py`'s sampler on the new boxes, the stretch's end beside lap 1's
+    start. No holes in the lane, and 75 steps over 6 studs (the biggest 32.9), against 271 and 546 (the biggest 144) at
+    two places inside the built map.
+  - Hugo's open Studio with the old map and this code: the loop finds no crossing and is off (0 laps), and the dive
+    ends as it did.
+  - Place count after a load: 52,824 parts, which is 52,818 boxes and 6 land markers (39,443 before).
 - **Risk:** boxes within 1,200 studs went up 16% in the Golden Core and 9% in Clockwork Deep, which already had a
   47.6 ms frame (m3). Starfall went down 4%.
 - **Not checked:**

@@ -566,8 +566,8 @@ local function takeOut()
 				and now - t <= FRESH
 			then
 				if #pieces < p.MaxDebris and (part.Position - eye).Magnitude <= p.DebrisRange then
-					-- (the server's BreakAt is in the map as built; ours stands a lap or more on in the endless Underworld)
-					at = Endless.beside(at, part.Position)
+					-- (the server's BreakAt is in the map as built; ours stands a lap or more on in an endless land, either dive's)
+					at = Endless.of(part.Position):beside(at, part.Position)
 					local copy = throw(part, at, velocity)
 					if bubbled[model] ~= t then
 						-- once for each hit of a prop: the bubbles and the crunch
