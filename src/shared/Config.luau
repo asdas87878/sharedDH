@@ -3005,9 +3005,10 @@ Config.Props = {
 -- when it is not (BigFadeController; sums Lib/BigFade, checked offline by tools/bigfade/sums_test.luau). In the way:
 -- the camera in the part's box or within Near of it, or the box across the line from the camera to our head. A part
 -- is a whole piece of the export (the Ruinback's city is in its Body: the whole torso fades).
--- NOT SEEN IN STUDIO: On is 0 until a ride on a Colossal Ruinback has been looked at (the Studio check in the handoff).
+-- NOT SEEN IN STUDIO: On was 0 until a ride on a Colossal Ruinback had been looked at (the Studio check in the handoff);
+-- Hugo turned it on for Update 2 on 2026-12-07 before that check: look at it in the pre-publish Studio try.
 Config.BigFade = {
-	On = 0, -- 1: on; 0: off, every fish as before
+	On = 1, -- 1: on; 0: off, every fish as before (1 for Update 2: Hugo, 2026-12-07, "BigFade ON live")
 	MinLength = 45, -- only fish this long or more, studs (the model's longest side as it swims, size included)
 	Others = 1, -- 1: wild fish and other players' too; 0: only the fish we ride
 	FadeTo = 0.65, -- how see-through: Roblox Transparency (0.65: Props.FadeTo, Hugo's pick for props)
@@ -4749,10 +4750,10 @@ Config.SubTitles = {
 Config.Index = {
 	On = 1, -- 0: no Index: nothing is marked found and no claim is paid
 	Look = 1, -- the window: 1 the land banners and big cards (UI/IndexWindow, 2026-11-25), 0 the one before it (UI/IndexOld)
-	FirstOxygen = 0.2, -- DRAFT. A kind caught for the first time: this share of what a Normal plain one needs, in max Oxygen,
+	FirstOxygen = 0.1, -- Hugo's version A (2026-12-07, docs/design/index-rewards.md; 0.2 until then). DRAFT. A kind caught for the first time: this share of what a Normal plain one needs, in max Oxygen,
 	FirstLeast = 100, -- DRAFT. and at least this much (a new player's whole start),
 	FirstCoinSeconds = 100, -- DRAFT. and this many seconds of what a Normal plain one earns in a tank, in coins
-	SetOxygen = 5, -- DRAFT (0.5 until 2026-11-24: a whole land's set paid less than one of its rares). A land's every kind caught: this share of what the land's commonest fish needs (Config.indexGoal), in max Oxygen,
+	SetOxygen = 2, -- Hugo's version A (2026-12-07; 5 until then). DRAFT (0.5 until 2026-11-24: a whole land's set paid less than one of its rares). A land's every kind caught: this share of what the land's commonest fish needs (Config.indexGoal), in max Oxygen,
 	SetCoinSeconds = 2500, -- DRAFT (600 until then). and this many seconds of what that fish earns, in coins
 	-- OPEN (progression.md, "What the user and Hugo pick", 2): does an aura multiply the Index's Oxygen? 0: NO, the
 	-- draft's answer and the reference's (an aura multiplies the seahorse only). 1: the Oxygen of every claim is
@@ -4856,14 +4857,17 @@ Config.ZoneMix = {
 -- purpose: they even out the HOURS per land (1.3 to 2.8 h), since each land's set pays 5 times its usual need and the
 -- lands have different sets. A player who never claims the Index takes far longer (the note). It was { 2, 4, 8, 16,
 -- 32 } (b1's Moderate), then { 1.85, 3.4, 6.3, 11.7, 21.7 } for the player who never claims (w5's first go)
-Config.LandFactor = { [11] = 3.4, [12] = 8.8, [13] = 23, [14] = 73.5, [15] = 147 } :: { [number]: number }
+-- Hugo's version A of the Index (2026-12-07, docs/design/index-rewards.md, "Three versions"): the Index pays less, so
+-- the needs come down to keep land 15 at about +11 h (w5's were 3.4, 8.8, 23, 73.5, 147); LandFactor x LandIncome is w5's
+Config.LandFactor = { [11] = 2.7, [12] = 6.1, [13] = 12.2, [14] = 30, [15] = 52 } :: { [number]: number }
 
 -- What a land's fish EARN (and so sell for, and pay in the Index's coins), as a share of what their need would bring
 -- (Config.incomeOf: need x Aquarium.PerRequired x this, by the kind's Home). 1 for lands 1-10 (none listed). w5
 -- (2026-12-07, Hugo: "these fish earn way too much"): the needs climb about x2.7 a land and the earnings only x1.5
 -- (each land's fish still earn 1.5 times the land before's of the same rank, so a new catch is always worth
 -- equipping). Only a tuning dial in the one income sum: no new reward (Hugo to confirm the new name)
-Config.LandIncome = { [11] = 0.44, [12] = 0.26, [13] = 0.15, [14] = 0.069, [15] = 0.052 } :: { [number]: number }
+-- (version A, with LandFactor above; w5's were 0.44, 0.26, 0.15, 0.069, 0.052)
+Config.LandIncome = { [11] = 0.554, [12] = 0.375, [13] = 0.283, [14] = 0.169, [15] = 0.147 } :: { [number]: number }
 
 -- The same ten tables under plain names, for the sandbox panel: MixShallows.Common is ZoneMix[1].Common, and so on.
 -- Not a second copy: the same tables, so a share changed on the panel is the share the next spawn uses.
