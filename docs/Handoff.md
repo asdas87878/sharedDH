@@ -3,6 +3,86 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · Update 2 (The Second Dive, lands 11-15, Portal B): the release branch and the publish runbook (NULLROOM u1, Sora)
+
+> **MERGE FIRST: u3 merges `update2-release` into `main` BEFORE the publish, so main = live.** Every step below runs from
+> that checkout (main after the merge, the same tree as the branch). Never publish a place synced from a checkout
+> where `Config.SecondDive.On` / `Config.Portal.On` are 0: that is main before the merge, and the second dive would ship dead.
+
+Hugo, 2026-12-07: "push update" = publish Update 2; "remove playtest stuff before publishing -> admin panel and money +
+oxygen". **Live now: v114 (`1de7d84d`). Rollback: v114.** Branch `update2-release`, pushed, not merged (u3 merges).
+
+**What the branch changes on top of main `69717ca0`:**
+- `Config.SecondDive.On` 1 and `Config.Portal.On` 1 **in the file**: a live server has the second dive and the portal with
+  no Workspace attribute. The Studio switches (`SecondDiveOn`, `PortalOn`) change nothing with 1 in the file.
+- Hugo's decisions of 2026-12-07 evening: **Index version A** (`FirstOxygen` 0.1, `SetOxygen` 2, `LandFactor` 2.7, 6.1,
+  12.2, 30, 52, `LandIncome` 0.554, 0.375, 0.283, 0.169, 0.147: docs/design/index-rewards.md; sims: Underworld at 4h 08m,
+  land 15 +10h 54m, as the note), **`BigFade.On` 1**, `Aura.More` 0, set pieces break (`Props.SetBreaks` 1).
+- **The playtest things are off live:** `Admin.On` 0, `Admin.Users` empty; TestRich (1e13 Oxygen, 1e15 coins, every sub)
+  opens only in Studio, with `TestRich` 1 and no `SaveReal`. No admin remote is made, no player is hooked; the only callers
+  of the grants (`RideService.setMax`, `SubService.unlockAll`) are AdminService and the Studio-only TrailerService.
+  Checked by `tools/studio/release_gate.luau` (offline, 40 of 40 on the branch; main fails 13: its switches are 0).
+- **The portal can't be skipped by a client** (the Boss's spoofing item): `BestService` counts the second dive's depth
+  (best depth, `BestMetres`, so the depth board) only after the server itself saw the player in the water within
+  `Config.Portal.SeenNear` (1400) of Portal B's hole in lap 2 this session, or Studio's admin land button sent them
+  (`BestService.pass`). Not saved: a rejoin rides through again. `PortalService` takes `PortalStream` only at the portal or
+  from inside the second dive, once per 6 s. `Config.Portal.Site` is the client's `Build.centre` (the test checks they
+  agree). `tools/portal/pass_test.luau`: a client teleport to x -12,000 moves nothing; with the gate taken out the same test
+  fails (best 115 → 4,299).
+- **The Index with 15 lands:** the land tabs keep their ten-land size (55 px and more on every phone in panel_test) and
+  the row scrolls sideways; the shown land's tab is scrolled into view. Lands 11-15's pictures are their plain colours
+  (no painted banner yet).
+- The combined water in `tools/studio/greybox/98_water.luau` (`SECOND=1 python tools/map/water_luau.py`: both dives'
+  water; main's is the main dive's only).
+- `tools/studio/prepublish.luau` (new): the place's pre-publish clean-up, CHECK by default. Its offline test
+  `prepublish_test.luau` stages the place as w6 left it.
+- Tests moved to the decisions: `index_test` reads A from Config; `saddle_test` and `panel_test` count the ten lands that
+  have a saddle.
+
+**Supersedes the old pre-publish step** (f3, m3, t1, w6: "delete `PortalAreas`, run `98_water.luau`, clear the three
+attributes"). **Do NOT delete `Workspace.PortalAreas` any more**: it IS Update 2's map. `prepublish.luau` calls a missing
+or doubled map a PROBLEM.
+
+**The runbook** (Studio, Edit, the cloud place 94178868733665, from the merged main checkout):
+1. **Sync:** `rojo serve` from the checkout, connect, let it sync `src/`. Check `Config.SecondDive.On` and `Portal.On` read
+   1 in the place's Config.
+2. **The second dive's map:** if `Workspace.PortalAreas.SecondDive` is missing (or not exactly one copy), load
+   `tools/studio/areas/second/00_start.luau` and then every `*_parts.luau` in order (w6: 52,824 parts, one copy).
+3. **The water:** run the checkout's `tools/studio/greybox/98_water.luau` (the combined bake; its zones have `{ 999000,`).
+4. **The clean-up:** run `tools/studio/prepublish.luau` (CHECK: it only says what it would do), read it, then again with
+   `CHECK=false` (`node ~/Projects/studio-runner/studio-run.mjs tools/studio/prepublish.luau CHECK=false`), then CHECK
+   once more. It keeps PortalAreas and the water, clears every attribute on Workspace, ReplicatedStorage, ServerStorage
+   and ServerScriptService (`SecondDiveOn`, `PortalOn`, `TestRich`, `Sandbox`, `M3Cmd` ...), destroys `ZZ*` helpers, moves
+   `Stations/Index` (x2: Hugo removed it) into `ServerStorage.HandMapBackup`, keeps HandMapBackup, and checks the admin
+   panel can't open. While Rojo is connected it says NOT READY for `__Rojo_SessionLock`: expected.
+5. **Disconnect Rojo**, then `prepublish.luau` CHECK: `PREPUBLISH READY: 0 problem(s), 0 change(s)`.
+6. `python tools/studio/full_check.py place` from the checkout: every script the same bytes. Only
+   `ServerStorage.HandMapBackup` may be flagged (it was in v54, v94, v114).
+7. `python tools/studio/full_check.py all`: every step passes (the known pen mesh-path line excepted), no errors.
+8. **The portal in the engine (u2, Haru):** `python tools/studio/portal_check.py install`, Play; `run 1600` (cuts 1);
+   `run 1600 HellfinShark 0 1 net` (nets 1, cuts 1, pulls 0); `run 1600 HellfinShark 0 1 aloft`; `remove`. With the
+   spoof fix the best depth must still rise past the portal (`BestMetres` above 2,654 after the cut).
+9. **By hand:** two clients (Studio's Test > 2 players) and the phone emulator: ride through the portal, the Index's 15
+   tabs scroll, a big fish fades (BigFade, not seen in Studio before: Hugo's call to ship it on).
+10. Hugo saves, then **File > Publish** (not Publish As). Write the version number here.
+11. **Live smoke:** join the new server, the 36 meshes load, the dock, HUD, stalls and boards come up, no script errors.
+12. **Rollback: v114** is data-safe: its SaveParts sets unknown fish aside and keeps them, IndexService keeps unknown
+    looks and lands, and a worn saddle past its lands becomes 0. Nobody loses a land 11-15 fish by a rollback.
+
+**Known issues shipping:**
+- **No saddles for lands 11-15** (Hugo: ship without). Claiming one of those lands pays its set, gives no saddle.
+- **The HUD's land strip shows ten tiles**: in lands 11-15 its marker stays on the Underworld's tile. The land banner
+  ("LAND 12 OF 15") and the depth gauge are right. Not fixed: a 15-tile strip changes its width, atlas and best line
+  with no way to look at it (no Studio in this task).
+- Lands 11-15 have no painted Index pictures: plain colour tiles.
+- The escort clips through things now and then (cosmetic).
+- `Aura.More` 0: tiers 13 and 14 not for sale.
+- The portal net (x1) is checked offline only until step 8 runs.
+- Phones and two players not tried in the engine until step 9.
+- `robux/pending_test` (2) and `robux/upgrade_test` (3) fail as on main and live (old, not Update 2's).
+
+**Offline, on the branch's last commit** (lune 0.11 on a `rojo build`, Hugo's PC): every suite passes: Index 78/78, its panel 191/191 (phones included), ring 105, saddles 109, boards 92 and 98, fuse 174 and 102, offline 131 and 186, auras 66 and 135, slots 55 and 14, packs 26, plots 52, `second_dive_fish_check` 317, `second_loop_check` 15, redzone 642 and 154, `test_rich_gate` 8, **`portal/pass_test` 25**, **`release_gate` 40**, **`prepublish_test` 23**, portal `gate_test` and `portal_sums_check` all good, `bigfade/sums_test` all passed, `stand_sub_check` ALL OK; `robux/pending_test` 2 and `upgrade_test` 3 fail as on main. selene 0 errors (the 8 old warnings), stylua clean, luau-lsp 0 new errors in the changed files. Nothing ran in Studio (not this task's).
+
 ## 2026-12-07 · No Index lighthouse, for good (NULLROOM x2, Noa)
 
 Hugo: "Remove Index lighthouse". He had deleted it by hand on 2026-11-23 (the Index opens from its HUD button). w6
