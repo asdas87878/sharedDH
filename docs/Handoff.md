@@ -21,9 +21,13 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - **The bug:** it refused all 12 parts, because it left out the hub loader's ORIGIN x 3000 (hub.json is about x 0).
   - **The fix:** the script adds the origin, and the offline test takes it out again; still all pass.
   - **In the place:** it moved 12 parts and 2 Edit pictures. `trainer_edit` and `hub_contract` were run after.
-    `hub_contract`'s only BAD is "no station Index", from Hugo's own deletion on 2026-11-23, not from this.
+    `hub_contract`'s only BAD is "no station Index". **The place has no `Dock.Stations.Index` at all** (only Sub,
+    Earners, Auras, Sell, Fuse), though Decisions 2026-11-25 put the lighthouse and its ring back. Cause unknown; it
+    was missing before w6 touched the place. So the ring that opens the Index is not in the place (I opened it by code).
   - In Play, Plot6's and Plot8's seahorses stand at z -90 with the signs swapped.
   - Stills 01-04 are before and after, from the same Edit cameras: TOP EARNERS and SUBMARINE are clear now.
+  - **Not played (w2):** sitting on a moved seahorse, the lesson bar and arrow pointing at it, the buttons on the moved
+    signs, whether 5/6 and 7/8 still overlap seen from the top, and hopping off.
 - **Map (w1):**
   - `PortalAreas` was deleted and the 91 files loaded: 52,824 parts, as expected, and one copy. `99_check` still fails
     on `root.Dock`.
@@ -33,6 +37,13 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - **Not done:** a Colossal Ruinback ride. A test seat on a named kind falls through for every kind now (Ruinback,
     Hellfin Shark, Gold Flake Fish, in both dives): the spawned fish is parked or gone at once, and the rider drops onto
     whatever fish is near. This only affects the sandbox and checks; the herd itself is fine.
+  - **A regression, still open:** it fails even as the first seat of a fresh Play with nothing else run. Ruinback asked,
+    Mainspring Nautilus seated (land 15); Manta Ray asked at main (2284,-607,9406), Electric Ray seated (land 5). The
+    server trace: the test Manta Ray is made at once but **parked** (`ParkedFish`) at (2378,-510,8666), about 740 studs
+    behind `At`, and only unparked into `Fish` 2.1 s later, too late for the seat. Look at
+    `RideService.sandboxReset` → `FishService.spawnTest` (placement through `St.project(at)` or the stream parking a
+    fish far from the player); FishService changed 133 lines since 55903b28. Breaks the sandbox's "ride a kind" and
+    every check that seats by kind.
   - **Tested instead:** a Colossal Mainspring Nautilus (178 studs) with `BigFade.On` set live on the client. Its `Shell`
     and the shell's glow went to 0.64 (FadeTo), with 0 errors.
   - Frames over 6 s: on, a mean of 16.6 ms, worst 29.6 ms; off, 16.7 ms, worst 40.8 ms.
@@ -42,13 +53,15 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - Gate Set_11 (Manta Ray): stunned on each pass, then through.
   - Lit piece Set_15 (Giant Squid): one stun, then on at 126+, no Crash.
   - **One open point:** one Crash came in 3 passes, at the gate at the same moment as a stun, and one more 2 s after
-    Set_40. It may be the lane wall that my aim was pushing into.
+    Set_40. It may be the lane wall that my aim was pushing into; if not, a gate can both stun and crash a non-Breaker
+    on one pass. Worth a look by eye in Hugo's playtest.
   - Second-dive set pieces did break during the rides (Set_23, Set_56, Set_62 got `BreakAt`).
   - **Not done:** steps 2, 3, 5, 6, 7 (they need a Breaker) and 8.
 - **Progression (w5):** in the running game, `Config.requiredOf` and `incomeOf` give w5's table exactly (Gold Flake
   Fish 492B, $640M/s; Ruinback 2.87T, $3.73B/s; Gut Lamprey 11.7B, and so on).
   - A land-15 tag reads "LEGENDARY 854,437,500,000" (still 05).
-  - The Index opens with all 15 land tabs (still 10).
+  - The Index opens with all 15 land tabs (still 10), opened by code (see the missing station above).
+  - Rich start in Play: `MaxOxygen` 1e13, coins 1.01e15. **Not played:** the admin land 11-15 buttons.
 - **`full_check.py all` with the map and switches in: every step ok, 0 errors.** The place items are the expected
   ones: the three switches, the scratch water, `HandMapBackup` and Rojo's lock.
 - **The place now:** Edit mode, the new map and the combined water in, Workspace `SecondDiveOn`, `PortalOn` and
