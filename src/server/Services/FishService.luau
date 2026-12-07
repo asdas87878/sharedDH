@@ -2757,8 +2757,10 @@ function FishService.Init()
 			local from2, length2 = Stream.loop(s2, long2, loop2)
 			if from2 and length2 then
 				l2, loopAt2, lapLength2 = long2, OFFSET + from2, length2
-				putTailAway(folder, loop2)
-				holdStretch(folder, Stretch.Second)
+				-- (the map, not its Dive folder: the Lane is the map's. With the Dive folder neither found a Lane, so
+				-- the old end's walls and barrier stood in lap 1 and every ride stopped there: NULLROOM w6)
+				putTailAway(folder.Parent, loop2)
+				holdStretch(folder.Parent, Stretch.Second)
 				print(
 					string.format(
 						"[FishService] the Golden Core goes on: %d laps of %.0f studs from %.0f down its stream",
