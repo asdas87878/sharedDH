@@ -4100,8 +4100,10 @@ Config.Endless = {
 -- The Underworld's end portal, B (Hugo's pick, 2026-12-06: the coral and bone arch round a deep swirl of orange and
 -- blue-purple), and the way through it (Controllers/PortalController; docs/design/portal.md). All on the player's own
 -- machine: built, moved and drawn there, nothing on the server. OFF until the lands past it are in (NULLROOM g2).
+-- On is 1 on branch update2-release (NULLROOM u1, 2026-12-07: Update 2, The Second Dive, Hugo's "push update"): on for
+-- the live game in the file, not by Studio's PortalOn. A publish from main (0) turns it off for everyone again
 Config.Portal = {
-	On = 0, -- 1: the portal stands at the end of lap Lap's first neck and riding into it takes you through; 0: nothing
+	On = 1, -- 1: the portal stands at the end of lap Lap's first neck and riding into it takes you through; 0: nothing
 	Lap = 2, -- it stands in this lap's copy of the Underworld's first neck (Config.Endless)
 	Near = 1400, -- drawn only while the camera is nearer than this, studs (the Underworld's fog is whole at 1,200)
 	Leave = 150, -- and taken out only once the camera is this much further than Near (a camera hovering at Near would re-add ~870 parts a frame)
@@ -4145,8 +4147,10 @@ Config.Portal = {
 -- Offset (Shared/Dives), the lands are published after the main ten (each Zone has its Dive), the HUD, the best depth
 -- and the client's Course pick the dive by where you are. OFF (0) on main: nothing is read, built or published, and
 -- the game is the one dive as before. Read when a server starts (and by the clients when they read the lands).
+-- On is 1 on branch update2-release (NULLROOM u1, 2026-12-07: Update 2 live; the place must hold Workspace.PortalAreas
+-- and the combined water: tools/studio/prepublish.luau checks). A publish from main (0) turns lands 11-15 off again
 Config.SecondDive = {
-	On = 0, -- 1: the second dive is read off the map (if it is there) and swum, its lands 11-15; 0: off, today's game
+	On = 1, -- 1: the second dive is read off the map (if it is there) and swum, its lands 11-15; 0: off, today's game
 	Offset = 1000000, -- its stream's s (and its lane's) start here: far past the main stream with every endless lap
 	SplitX = -6000, -- a place further toward -x than this is in the second dive (the main map is x -1,000 to 7,000)
 	FirstLand = 11, -- its first land's number: its lands follow the main dive's ten
@@ -4199,7 +4203,8 @@ Config.SecondDive = {
 		OddsMost = 0.1,
 	},
 }
--- (Studio only: Workspace's "SecondDiveOn" 1 switches it on for a test, nothing changed here; never in a live game)
+-- (Studio only: Workspace's "SecondDiveOn" 1 switches it on for a test, nothing changed here; never in a live game.
+-- With On 1 in the file, as on update2-release, it changes nothing)
 -- (pcall'd: the offline Lune checks load this file with a RunService and a workspace that have neither)
 local studioOn = pcall(function()
 	assert(
