@@ -467,6 +467,10 @@ stunned and goes through, and they build themselves back after `RegenDelay`. Two
 - **Every brick of a set piece counts,** its glow and smoke too: Midnight's lights are 2 solid bricks of 49, and the
   Glitch Sea's pieces 2 of 268. A brick that is out carries the tag, and that is what says so.
 - **The rebuild gives each brick the solidity it had,** so glow and smoke never come back solid.
+- **A set piece with bricks but no solid one is no prop** (the second dive's comets and falling stars, all glow in open
+  water): the server marks it `PropGhost` when it first reads the folder, so it never stuns or breaks, as before.
+  Because the glow counts, a small fish brushing only a Midnight jelly's glowing tentacles is stunned (w6 to show
+  Hugo).
 
 The gates break too: they are things standing in the lane, not the necks' walls. The lane's walls, ground, barrier and
 seabed never break. In a streaming place the endless loop keeps the set pieces in their folder, as it keeps the props
@@ -476,7 +480,7 @@ seabed never break. In a streaming place the endless loop keeps the set pieces i
 cube root of the box). A fish at Normal size is 8 (Clownfish) to 59 (Blue Whale), up to about 3 times that at
 Colossal. So nearly only Breakers break them. Every other fish is stunned for 0.4 s at the touch and then goes through.
 
-**Checked offline:** `tools/props/set_break_test.luau` (50 ok). **Not seen in Studio:** w6's steps are in
+**Checked offline:** `tools/props/set_break_test.luau` (55 ok). **Not seen in Studio:** w6's steps are in
 [Handoff](../Handoff.md), 2026-12-07 (w4).
 **Left as it was:** the herd's stream still steers wild fish round the set pieces (`Lib/Stream`). The server's hook
 check ("Blocked") still counts a prop between the rider and the fish. The crash ray's `boundary()` doesn't know the

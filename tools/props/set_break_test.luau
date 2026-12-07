@@ -111,7 +111,10 @@ for _, f in list do
 end
 ok("SetBreaks 1: four folders", #list == 4, #list)
 ok("both dives' Props and Set", has[main.Props] and has[main.Set] and has[second.Props] and has[second.Set])
-ok("no Walls, Ground, Barrier or Seabed", not (has[main.Walls] or has[main.Ground] or has[main.Barrier] or has[main.Seabed]))
+ok(
+	"no Walls, Ground, Barrier or Seabed",
+	not (has[main.Walls] or has[main.Ground] or has[main.Barrier] or has[main.Seabed])
+)
 ok("a main prop's brick", PropFolders.propOf(coralBrick) == coral)
 ok("a second-dive prop's brick", PropFolders.propOf(moundBrick) == mound)
 ok("a main set piece's brick", PropFolders.propOf(towerBrick) == tower)
@@ -127,12 +130,33 @@ stretch.Parent = main.Set
 tower.Parent = stretch
 ok("a set piece inside the loop's Stretch is still one", PropFolders.propOf(towerBrick) == tower)
 tower.Parent = main.Set
+stretch:Destroy()
+-- (a set piece with no solid brick: the second dive's comets, Set_5638 to Set_5642; marked by the server, no prop)
+local comet, cometBrick = model(second.Set, "Set_5642")
+cometBrick.CanCollide = false
+local glowOnly = Instance.new("Part")
+glowOnly.CanCollide = false
+glowOnly.Parent = tower -- (a mixed piece: one glow brick beside its stone)
+local marked = PropFolders.markGhosts(second.Set:GetChildren()) + PropFolders.markGhosts(main.Set:GetChildren())
+ok("only the all-glow piece is marked", marked == 1 and comet:GetAttribute(PropFolders.Ghost) == true, marked)
+ok("an all-glow piece is no prop", PropFolders.propOf(cometBrick) == nil)
+ok("a mixed piece's glow brick is its prop's", PropFolders.propOf(glowOnly) == tower)
+ok("marking twice marks nothing more", PropFolders.markGhosts(second.Set:GetChildren()) == 0)
+local realComet = readModel("tools/studio/areas/second", "Set_5642")
+local cometSolid = 0
+for _, b in realComet do
+	cometSolid += if b.Solid then 1 else 0
+end
+ok("the real Set_5642 has no solid brick (" .. #realComet .. " bricks)", #realComet > 0 and cometSolid == 0)
 local _, before = PropFolders.list()
 Config.Props.SetBreaks = 0
 local off, after = PropFolders.list()
 ok("SetBreaks 0: only the two Props folders", #off == 2, #off)
 ok("the version changes with the list", after ~= before)
-ok("SetBreaks 0: a set piece is no prop", PropFolders.propOf(towerBrick) == nil and PropFolders.propOf(gateBrick) == nil)
+ok(
+	"SetBreaks 0: a set piece is no prop",
+	PropFolders.propOf(towerBrick) == nil and PropFolders.propOf(gateBrick) == nil
+)
 ok("SetBreaks 0: props still are", PropFolders.propOf(coralBrick) == coral and PropFolders.propOf(moundBrick) == mound)
 Config.Props.SetBreaks = 1
 mainMap.Parent = nil
@@ -231,7 +255,10 @@ local function strike(label: string, dir: string, key: string)
 		setGlow
 	)
 	ok(label .. ": no fewer than as a prop", #asSet >= #asProp)
-	ok(label .. ": MaxLoose holds", #PropBricks.pick(bricks, touch(true), lowest, at, p.Topple, p.MaxLoose, true, isOut) <= p.MaxLoose)
+	ok(
+		label .. ": MaxLoose holds",
+		#PropBricks.pick(bricks, touch(true), lowest, at, p.Topple, p.MaxLoose, true, isOut) <= p.MaxLoose
+	)
 	-- out, as PropService does: not solid, tagged, how solid it was kept
 	local was: { [any]: boolean } = {}
 	for _, b in asSet do

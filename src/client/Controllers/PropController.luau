@@ -303,6 +303,10 @@ local function look(body: Body?)
 	local seen: { [Instance]: boolean } = {}
 	local function find(at: Vector3, radius: number)
 		for _, part in workspace:GetPartBoundsInRadius(at, radius, overlap) do
+			local parent = part.Parent
+			if parent and seen[parent] then -- (most bricks are of a prop already seen this look)
+				continue
+			end
 			local model = PropFolders.propOf(part)
 			if model and not seen[model] then
 				seen[model] = true
@@ -684,6 +688,7 @@ end
 
 -- A box of a prop, and not one of our own flying copies
 local function ofProp(part: Instance): boolean
+	props()
 	return part:IsA("BasePart") and PropFolders.propOf(part) ~= nil
 end
 

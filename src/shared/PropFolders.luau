@@ -103,19 +103,58 @@ end
 
 -- The folder of the lane a prop's Model is in, if it is one of ours (a Model the endless loop's Stretch, or a
 -- streaming chunk, has taken in counts as in its folder: Endless.folder)
+-- (asked for every brick a query finds, so the common case is one lookup; the callers have asked list() already)
 function PropFolders.folderOf(model: Instance): Instance?
-	PropFolders.list()
+	local parent = model.Parent
+	if parent and member[parent] then
+		return parent
+	end
 	local folder = Endless.folder(model)
 	return if folder and member[folder] then folder else nil
 end
 
--- The prop (its Model) a brick belongs to, or nil if the brick is not a prop's
+-- A set piece with no solid brick at all (the second dive's comets and falling stars, all glow, in open water): it
+-- never stopped anything, so it is no prop either (no stun, no break). The server marks them with this attribute when
+-- it first readies the folder, before anything is broken (PropFolders.markGhosts)
+PropFolders.Ghost = "PropGhost"
+
+-- The prop (its Model) a brick belongs to, or nil if the brick is not a prop's (call list() first, once a frame or a
+-- query: the folders are what it found)
 function PropFolders.propOf(part: Instance): Instance?
 	local model = part.Parent
-	if model and model:IsA("Model") and PropFolders.folderOf(model) then
-		return model
+	if not model or not model:IsA("Model") then
+		return nil
 	end
-	return nil
+	local folder = PropFolders.folderOf(model)
+	if not folder or (folder.Name == "Set" and model:GetAttribute(PropFolders.Ghost) == true) then
+		return nil
+	end
+	return model
+end
+
+-- Server, once a folder: marks the set pieces that have bricks but no solid one (PropFolders.Ghost). `models`: the folder's models
+-- (a Stretch holder's taken out). Returns how many it marked.
+function PropFolders.markGhosts(models: { Instance }): number
+	local marked = 0
+	for _, model in models do
+		if model:IsA("Model") and model:GetAttribute(PropFolders.Ghost) == nil then
+			local any, solid = false, false
+			for _, brick in model:GetChildren() do
+				if brick:IsA("BasePart") then
+					any = true
+					if brick.CanCollide then
+						solid = true
+						break
+					end
+				end
+			end
+			if any and not solid then
+				model:SetAttribute(PropFolders.Ghost, true)
+				marked += 1
+			end
+		end
+	end
+	return marked
 end
 
 -- Whether every brick of a prop counts, not only its solid ones: a set piece's (Lane/Set)

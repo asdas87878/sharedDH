@@ -96,14 +96,22 @@ local function props(): { Instance }
 					d.CollisionGroup = "Props"
 				end
 			end
+			local models: { Instance } = {}
 			for _, model in folder:GetChildren() do
 				if model.Name == Endless.Stretch then -- (the endless loop's holder in a streaming place: its models)
 					for _, inner in model:GetChildren() do
-						PropService.sizeOf(inner)
+						table.insert(models, inner)
 					end
 				else
-					PropService.sizeOf(model)
+					table.insert(models, model)
 				end
+			end
+			for _, model in models do
+				PropService.sizeOf(model)
+			end
+			-- (a set piece with no solid brick, all glow in open water, never stopped anything: no prop either)
+			if folder.Name == "Set" then
+				PropFolders.markGhosts(models)
 			end
 		end
 	end

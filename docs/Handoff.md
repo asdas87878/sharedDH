@@ -24,10 +24,14 @@ pass. The diagnosis table is in [props and landmarks](design/props-and-landmarks
     (`server/Lib/PropBricks`). The rebuild gives each brick back the solidity it had.
   - `server/Lib/Stretch` keeps `Set` models in their folder, as it keeps props.
   - The gates break too. Walls, ground, barrier and seabed don't.
+  - A set piece with bricks but no solid one (the second dive's comets and falling stars, all glow in open water, e.g.
+    second Set_5638-5642) is marked `PropGhost` when the server first reads the folder: no stun, no break, as before.
+  - `PropFolders.propOf` is one table lookup for the usual brick (its model straight in a folder), so the per-brick
+    queries cost what they did.
 - **By the existing size rule** (unchanged): set pieces are 60-211 across and fish 8-59 at Normal (up to about 3 times
   that at Colossal). So nearly only Breakers break them; everyone else is stunned 0.4 s, then goes through.
 - **Offline:**
-  - `lune run tools/props/set_break_test.luau <place>`: 50 ok. It checks the four folders and a set piece inside the
+  - `lune run tools/props/set_break_test.luau <place>`: 55 ok (with the ghost marks). It checks the four folders and a set piece inside the
     loop's Stretch. It runs one hit on real set pieces read from the loaders (main Set_21 and Set_0, second Set_27 and
     Set_52): glow is taken with the stone, no brick is taken twice, and each brick comes back as solid as it was.
   - `tools/endless/loop_test` 33 ok with main's build (census from `ride-a-fish-final-hosted.rbxl`).
@@ -44,6 +48,9 @@ pass. The diagnosis table is in [props and landmarks](design/props-and-landmarks
      should be false again.
   6. A hop and a float through a set piece: no bounce.
   7. Frame time while a 390-brick piece (Glitch Sea, second Set_30) breaks.
+  8. A small fish brushing only a Midnight jelly's glowing tentacles: it is stunned 0.4 s (the glow counts for a set
+     piece). Hugo judges whether that feels right.
+  9. Hugo's call: the gates break now. To keep them solid, the generator has to mark gates and the map be reloaded.
 - **Risk:** a hit on a mostly-glow piece takes up to `MaxLoose` 60 bricks. One Glitch Sea hit takes about 53. Every
   brick's tag replicates to every client, as for props.
 
