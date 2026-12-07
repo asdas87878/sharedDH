@@ -4,7 +4,7 @@ Hugo, 2026-12-07: *"progression is slightly messed up already, people gain a lot
 lines up with progression and that everything is fine tuned right."*
 
 NULLROOM x3. A model of what each Index reward is worth, and three versions to pick from (A, B, C). Per Hugo's rule,
-nothing is in the game until he picks: **version B is ready on the branch `index-tune-b` (`64ac1b30`), not merged.**
+nothing is in the game until he picks: **version B is ready on the branch `index-tune-b` (`9aaa2475`), not merged.**
 Lands 1-10 use the live numbers (v114, the same as main). Lands 11-15 use w5's new numbers
 ([progression-2](progression-2.md), "Lands 11-15, retuned"). The second dive is still off (`SecondDive.On` 0).
 
@@ -98,8 +98,8 @@ Each version changes only `Config.Index`'s five reward numbers for lands 1-10. F
 +11 h. The factors were searched per version (`tools/balance/index_versions.py --search X`): each land's hours were
 set in turn to 1.5, 2.0, 2.3, 2.5 and 2.7.
 
-`Config.LandIncome` moves with them so that **LandFactor x LandIncome stays w5's** (within 0.2% after rounding). Every fish of lands 11-15
-then earns what it does under w5 (earnings x1.5 a land). Only its need moves.
+`Config.LandIncome` moves with them so that **LandFactor x LandIncome stays w5's** (within 0.2% after rounding).
+Every fish of lands 11-15 then earns what it does under w5 (earnings x1.5 a land). Only its need moves.
 
 ### The numbers
 
@@ -110,6 +110,7 @@ then earns what it does under w5 (earnings x1.5 a land). Only its need moves.
 | `Index.FirstCoinSeconds` | 100 | 100 | **50** | 30 |
 | `Index.SetOxygen` | 5 | 2 | **0.35** | 0 |
 | `Index.SetCoinSeconds` | 2,500 | 2,500 | **1,000** | 500 |
+| `Index.SetLeast` (new: a set pays at least this a kind) | (none) | (none) | **100** | (none) |
 | `LandFactor` 11-15 | 3.4, 8.8, 23, 73.5, 147 | 2.7, 6.1, 12.2, 30, 52 | **2.25, 4.45, 7.9, 13.4, 22.4** | 2.2, 4.2, 7.4, 11.8, 19.8 |
 | `LandIncome` 11-15 | 0.44, 0.26, 0.15, 0.069, 0.052 | 0.554, 0.375, 0.283, 0.169, 0.147 | **0.665, 0.514, 0.437, 0.378, 0.341** | 0.68, 0.545, 0.466, 0.430, 0.386 |
 | Usual need, lands 11-15 | 16.3B, 42.2B, 109B, 353B, 684B | 13.0B, 29.3B, 57.6B, 144B, 242B | **10.8B, 21.4B, 37.3B, 64.3B, 104B** | 10.6B, 20.2B, 35.0B, 56.6B, 92.1B |
@@ -149,6 +150,46 @@ start max is 100, and it brings the Kelp Forest 2 minutes earlier. It costs noth
 | The whole game to land 15, typical claiming | 14h 41m | 15h 02m | **15h 42m** | 15h 50m |
 | A buy every (Underworld to land 15, median) | 85 min | 100 min | **112 min** | 115 min |
 
+### B's needs against the ones Hugo played
+
+Hugo's playtest of lands 11-15 was before w5: the land factors were b1's 2, 4, 8, 16, 32 (`21834c33`), and he
+said those fish were *"not costing enough oxygen"*. **B's raw needs for lands 13-15 are at or below those.** That
+looks like going back, so here is the comparison, with the Index as each build pays it (B's own Index for B, the
+live Index for the other two). Needs are a Normal plain fish, in billions; "max on arrival" is the typical player's
+max Oxygen at the first quarter hour after arriving, over the land's usual need.
+
+| Land | b1, played: usual / cheapest / dearest | w5 (live) | **B** | Reached after the Underworld: b1 / w5 / **B** | Max on arrival, x usual need: b1 / w5 / **B** |
+|---|---|---|---|---|---|
+| 11 Inside the Beast | 9.6 / 5.0 / 39 | 16.3 / 11.7 / 66 | **10.8 / 7.8 / 44** | +7 min / +1h 21m / **+1h 28m** | 1.6 / 1.6 / **1.1** |
+| 12 Starfall Trench | 19.2 / 10.0 / 76 | 42.2 / 30.6 / 167 | **21.4 / 15.5 / 85** | +50 min / +3h 25m / **+3h 29m** | 1.6 / 1.6 / **1.1** |
+| 13 Glitch Sea | 37.8 / 20.0 / 152 | 109 / 78 / 437 | **37.3 / 26.9 / 150** | +1h 56m / +6h 10m / **+5h 46m** | 1.8 / 1.8 / **1.1** |
+| 14 Clockwork Deep | 76.8 / 40.0 / 312 | 353 / 257 / 1,433 | **64.3 / 46.9 / 261** | +2h 12m / +8h 31m / **+8h 14m** | 1.6 / 1.6 / **1.06** |
+| 15 The Golden Core | 149 / 80 / 624 | 684 / 492 / 2,866 | **104 / 75 / 437** | +3h 34m / +10h 56m / **+10h 56m** | 1.25 / 1.4 / **1.06** |
+
+**Why the hours matter now, not the raw need:**
+- What Hugo felt in b1 was the *live* Index paying out. A claiming player went through all five lands in 3.5 hours,
+  and reached land 11 seven minutes after the Underworld. They arrived in each land already holding 1.6 to 1.8 times
+  its usual fish, so most of its fish were tameable the moment they got there. That is "not costing enough oxygen".
+- w5 answered by multiplying the needs about 4.6 times. That kept pace with the big Index but did not change the
+  feel on arrival: still 1.6 to 1.8 times.
+- B takes the big Index away. The player's max past the portal now comes almost only from the seahorse, so a
+  lower need is still a long way off. Each land takes the same hours as w5 (+10h 56m to land 15, against b1's
+  +3h 34m). And the player arrives just holding the land's usual fish (1.06 to 1.1 times): its dearest fish need
+  about 4 times their max.
+- So in B every fish costs **more** of the player's Oxygen at the moment they meet it than in b1 or w5. The raw
+  number is lower only because the player's own number is lower.
+
+**What Hugo should look for if he plays B:**
+- **On a fresh save, or with the admin panel set to land X's usual need x 1.1** (for example 41B for the Glitch Sea),
+  he should be able to tame the land's usual fish and the ones below it, and find its dearest fish far out of reach
+  (about 4 times). If most of the land's fish are tameable at that max, the needs are too low: raise `LandFactor`
+  and re-run the search.
+- **Skipping ahead with lots of Oxygen will feel cheap in any build.** The admin land button, or a save with a big max
+  from before B, makes the second dive feel as cheap as b1 did. The fish are tuned for the max a player has when they
+  get there.
+- **Time:** about 1.5 hours in Inside the Beast, then 2 to 2.7 hours per land, with a buy about every two hours
+  (median 112 minutes).
+
 ### What a claim is worth at the moment (typical; minutes of their own seahorse, all of a land's claims)
 
 | Land | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
@@ -167,8 +208,12 @@ start max is 100, and it brings the Kelp Forest 2 minutes earlier. It costs noth
   12-01 times may slip by about 15%.
 - **B, recommended.** A new kind pays 1.5% of its need, about 1.5% of your max when you catch it. A set pays 0.35
   times the land's usual need: 23 times a first catch's share, so a land's set never pays less than one of its own
-  kinds (the Shallows aside: its kinds pay the 100 least, its set 29). That was why `SetOxygen` was raised from 0.5 on
-  2026-11-24; a first try at B (0.02 and 0.25) broke it for Open Blue and Twilight. Coins are about halved.
+  kinds. That was why `SetOxygen` was raised from 0.5 on 2026-11-24; a first try at B (0.02 and 0.25) broke it for
+  Open Blue and Twilight. Coins are about halved.
+  - **A set pays at least 100 a kind** (`Index.SetLeast`, new, and the one line of code in B: `Config.indexLand`
+    takes the bigger of the two). Without it the Shallows' whole set paid 29 Oxygen while each of its kinds pays the
+    100 least, so on the panel a full set looked worth less than one fish. It changes only the Shallows (29 to
+    1,000) and the Coral Reef (206 to 700). No time moves: those sets are hardly ever done in the first minutes.
   - The claiming player sits on the 12-01 curve: from Twilight on, every land within 5% of the 12-01 tune as built
     (the never-claiming column), the Underworld in the band, and a buy every 12.9 min. Only the Kelp Forest comes 2
     minutes early, from the 100-a-kind bump.
@@ -176,9 +221,9 @@ start max is 100, and it brings the Kelp Forest 2 minutes earlier. It costs noth
     players claiming, an assumption nobody has tested.
   - In B the Index is a collection with a nice extra (saddles, coins, a little Oxygen), not a second seahorse. It is
     still the 100-a-kind bump in the first minutes.
-- **C, strong.** The Index pays no Oxygen past the first minutes (only the 100 a kind) and token coins. Claiming
-  makes no difference to pacing. The cleanest numbers, but a claim of a land deep in the game says "+600 Oxygen",
-  which looks broken next to a 4.65B need. Not recommended for that reason alone.
+- **C, strong.** A land's set pays no Oxygen, and each new kind only the 100 least, plus token coins. Claiming
+  makes no difference to pacing. The cleanest numbers, but deep in the game a land's set claim says "+0 Oxygen"
+  and a new kind "+100", next to a 4.65B need. That looks broken. Not recommended for that reason alone.
 
 **Why B over A:** Hugo's 12-01 curve had no room in it for an Index bonus. Any version that keeps the Index big
 (A) is a version where the 12-01 times are wrong for everyone who claims. If Hugo wants the Index to stay a big
@@ -205,8 +250,10 @@ wider retune, of the numbers he already approved, and is not done here.
 6. **Oxygen.Cap 50B.** In B only lands 14 and 15's usual fish and the Mythics from land 12 on need more than the cap
    (in w5 it was from land 13 on). Past the cap taming is x1.5 slower (`Tame.CapSlow`), which the sim does not
    model, so the real hours run a little longer. B is less affected than live.
-7. **B's needs still climb land to land,** as Hugo asked ("fish progressing in oxygen in each area"). Each land's
-   cheapest fish needs about 1.2 to 1.7 times the land before's usual fish (in w5 it was 1.4 to 2.5).
+7. **B's needs still climb land to land** ("fish progressing in oxygen in each area"). Each land's cheapest fish
+   needs about 1.2 to 1.7 times the land before's usual fish (in w5 it was 1.4 to 2.5). But lands 13-15's raw needs
+   are at or below the b1 ones Hugo called too cheap. See "B's needs against the ones Hugo played" above: the player
+   meets them with far less Oxygen, so they cost more.
 8. **The model is a model.** It claims every reward the moment it is earned (the game: on the dock, a few minutes
    later). It never goes back for a set. Nothing here has been played.
 
@@ -225,8 +272,9 @@ On the branch `index-tune-b`, `pacing_sim.py --lands live --index` reads B from 
 
 ## For Hugo
 
-Pick **A**, **B** or **C**, or say "B, but ..." with any number. B is on the branch `index-tune-b`. It touches only
-`Config.Index`, `Config.LandFactor`, `Config.LandIncome` and the Index's test. Offline checks pass: index 109,
+Pick **A**, **B** or **C**, or say "B, but ..." with any number. B is on the branch `index-tune-b`. It touches
+`Config.Index` (with the new `SetLeast`), the set sum in `Config.indexLand`, `Config.LandFactor`,
+`Config.LandIncome`, the Index's test and the sims. Offline checks pass: index 109,
 panel 190, ring 128, saddles 104, second-dive fish 317, second-dive loop 15. Old saves keep the Oxygen they already
 claimed (claims are saved only as "claimed", nothing to move). The branch starts from main at `c1d21d1a`: if
 Config moves on main before the pick, its lines are rebased by hand. The saddles' parity check (`saddle_parity.luau`)

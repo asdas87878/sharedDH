@@ -32,9 +32,10 @@ VERSIONS = {
     "A": {"Index": {"FirstOxygen": 0.1, "SetOxygen": 2},
           "Factor": [2.7, 6.1, 12.2, 30, 52]},
     # B, recommended: the claiming player on the 2026-12-01 curve (the Underworld in its 4h45m-5h15m band); a set pays
-    # 23 times a first catch at the same share of need, so no set pays less than one of its own kinds (but the Shallows,
-    # whose kinds pay the 100 least)
-    "B": {"Index": {"FirstOxygen": 0.015, "SetOxygen": 0.35, "FirstCoinSeconds": 50, "SetCoinSeconds": 1000},
+    # 23 times a first catch at the same share of need, so no set pays less than one of its own kinds; and at least 100
+    # a kind (Index.SetLeast, new in B: the Shallows' and the Coral Reef's sets, under their kinds' 100 least without it)
+    "B": {"Index": {"FirstOxygen": 0.015, "SetOxygen": 0.35, "FirstCoinSeconds": 50, "SetCoinSeconds": 1000,
+                    "SetLeast": 100},
           "Factor": [2.25, 4.45, 7.9, 13.4, 22.4]},
     # C, strong: the Index's Oxygen is the first-minutes bump only (100 a kind); coins a token
     "C": {"Index": {"FirstOxygen": 0, "SetOxygen": 0, "FirstCoinSeconds": 30, "SetCoinSeconds": 500},

@@ -308,7 +308,7 @@ def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, un
                 if home not in sets and home_set[home] <= caught:
                     sets.add(home)
                     # (Config.indexLand: the land's usual need x SetOxygen; coins x LandIncome too, as incomeOf)
-                    o = ix.get("SetOxygen", 5) * W.goal[home]
+                    o = max(ix.get("SetOxygen", 5) * W.goal[home], ix.get("SetLeast", 0) * len(home_set[home]))
                     c = (W.goal[home] * W.per * cfg.get("LandIncome", {}).get(home + 1, 1)
                          * ix.get("SetCoinSeconds", 2500))
                     if claims is not None:

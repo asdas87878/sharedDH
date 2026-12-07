@@ -77,7 +77,7 @@ def main():
         kinds = [f for f in cfg["Fish"] if f["Home"] == z + 1 and f["Reach"] >= 0 and f["Tier"] != "Secret"]
         fo = sum(max(ix.get("FirstLeast", 100), round(M.need_of(cfg, f) * ix.get("FirstOxygen", 0.2))) for f in kinds)
         fc = sum(W.income(f) * ix.get("FirstCoinSeconds", 100) for f in kinds)
-        so = ix.get("SetOxygen", 5) * W.goal[z]
+        so = max(ix.get("SetOxygen", 5) * W.goal[z], ix.get("SetLeast", 0) * len(kinds))
         sc = W.goal[z] * W.per * cfg.get("LandIncome", {}).get(z + 1, 1) * ix.get("SetCoinSeconds", 2500)
         static.append((len(kinds), fo, fc, so, sc))
 
