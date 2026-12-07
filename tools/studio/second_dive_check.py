@@ -71,6 +71,7 @@ local Controllers = Client:WaitForChild("Controllers")
 local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local Lane = require(RS.Shared:WaitForChild("Lane"))
 local Zones = require(RS.Shared:WaitForChild("Zones"))
+local Dives = require(RS.Shared:WaitForChild("Dives"))
 local Net = require(RS.Shared:WaitForChild("Net"))
 local State = require(Client:WaitForChild("Lib"):WaitForChild("State"))
 local RideController = require(Controllers:WaitForChild("RideController"))
@@ -123,7 +124,12 @@ RS:GetAttributeChangedSignal("SDCmd"):Connect(function()
 			report(HttpService:JSONEncode({ error = "no second dive published" }))
 			return
 		end
-		local l = Lane.build(second, json)
+		-- (with the Golden Core's laps, the lane goes on through them as Course's getLane2 builds it)
+		local Endless = require(RS.Shared:WaitForChild("Endless"))
+		local laps2 = Net.Folder:GetAttribute("EndlessLaps2")
+		Endless.Second:begin(if type(laps2) == "number" then laps2 else 0)
+		local l = Endless.Second:lane(Lane.build(second, json))
+		local lastLap = 0
 		local s0 = (l.ZoneStart[1] or 0) + 80
 		local centre, along = Lane.at(l, s0)
 		ask:FireServer("ride", centre + Vector3.new(0, Config.Herd.RideHeight + 12, 0), Vector3.new(along.X, 0, along.Z).Unit, fish)
@@ -134,7 +140,7 @@ RS:GetAttributeChangedSignal("SDCmd"):Connect(function()
 		while State.Mode ~= "Riding" and os.clock() - t0 < 10 do
 			task.wait(0.1)
 		end
-		local out = { lane_length = l.Length, seated_s = os.clock() - t0, events = {}, lands = {} }
+		local out = { lane_length = l.Length, laps2 = Endless.Second:laps(), seated_s = os.clock() - t0, events = {}, lands = {} }
 		local dts, over = {}, 0
 		local conn = RunService.RenderStepped:Connect(function(dt)
 			table.insert(dts, dt)
@@ -174,6 +180,12 @@ RS:GetAttributeChangedSignal("SDCmd"):Connect(function()
 					table.insert(out.events, string.format("t=%.1f land %s %s s=%.0f %.0fm near=%d mode=%s", t, tostring(land),
 						zone and zone.Name or "-", s, metres, near(r), State.Mode))
 					lastLand = land
+				end
+				local lap = Endless.Second:lapOf(r.Position.Z)
+				if lap ~= lastLap and Dives.of(r.Position) == 2 then
+					table.insert(out.events, string.format("t=%.1f lap %d s=%.0f %s near=%d mode=%s", t, lap, s, where(r),
+						near(r), State.Mode))
+					lastLap = lap
 				end
 				if lastPos and (r.Position - lastPos).Magnitude > 150 then
 					table.insert(out.events, string.format("t=%.1f MOVED %.0f studs in a step to %s mode=%s", t,
