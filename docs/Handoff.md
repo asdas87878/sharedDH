@@ -3,6 +3,25 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · The two end pens' seahorses moved to their pen's far side (NULLROOM w2, Ryo): kit and a place script, offline only
+
+Hugo's playtest: at the ends of the pen row the seahorse blocked the leaderboards (Plot6, left) and the SUBMARINE stand
+(Plot8, right). **No game code changed**: every seahorse thing the game makes (the rockers, the TRAIN name, the lesson's
+bar and arrow, LessonGoal, the click areas, the upgrade sign's buttons) is placed from the plot's parts by name.
+- **Kit:** `hub_kit.pen_side` puts the trainer of the side pen nearest the start on its far side. `hub.json` and
+  `96_hub.luau` were regenerated. The diff is exactly 16 parts of Plot6 and Plot8:
+  - TrainerSpot and TrainerRide (with Toy) moved 40 studs toward the pen behind.
+  - UpgradePost/Board and PlotPost/Board traded places (22.8 each).
+  - Nothing turned and no pivot changed.
+- **New pairs:** 5/6 and 7/8 now stand like 2/3, 11 studs apart, so big rocker levels move apart (`Trainer.Apart`).
+- **Live place: not yet changed.** It needs `tools/studio/seahorse_ends.luau` run in Edit, then Ctrl+S:
+  - It moves only those 12 parts (and the Edit picture).
+  - If any of them was moved by hand, it refuses.
+  - It can be run again safely.
+  - Offline test: `tools/map/seahorse_ends_test.luau` (lune), all pass.
+  - Use this script rather than reloading the hub's models.
+- **Ships with the next publish once the place is saved.** No switch.
+
 ## 2026-12-07 · Lands 11-15 audited on main with the 36 fish's own rows: areas, portal, red zone and fail for all 36, full_check and offline with the switch off and on (NULLROOM m3, Kiri)
 
 No game code changed and **nothing published**. Checked on main `55903b28`, after Rei's `9be2d703` put in the 36 fish's
