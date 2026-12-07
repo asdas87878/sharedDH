@@ -26,9 +26,9 @@ it has there.
 4. **The portal site:** the Underworld's first neck, as it stands in lap 2. It is **474 studs wall to wall** (469 at
    the narrowest point), the walls stand **about 415 to 490 studs over the floor**, and the floor is at **2,668 m**.
    The closing barrier behind the portal must reach the surface height (y 14), the same as the side barriers.
-5. **Lands 11-15, retuned (w5, 2026-12-07):** x1.85 a land in need, x1.5 in earnings, land 15 at **+11h 21m** on top
-   of the Underworld (16h 15m in all) for a typical free player. See the section of that name. The original b1 text
-   follows.
+5. **Lands 11-15, retuned (w5, 2026-12-07):** needs x3.4, 2.6, 2.6, 3.2, 2.0 a land (land 15's usual fish 684B, was
+   149B), earnings x1.5 a land, land 15 at **+10h 56m** on top of the Underworld (14h 41m in all) for a typical free
+   player who claims the Index. See the section of that name. The original b1 text follows.
    **Lands 11-15** (task b1, its own section below): the Underworld's fish, reused past the portal, with each land's fish
    needing and paying a land factor more. There are two options. **Moderate** (x2 a land, subs 10 to 14) puts land 15
    at **17h 55m** for a typical free player, **+13 h** on top of the Underworld. **Long** (x3 a land, plus seahorse 13
@@ -407,119 +407,101 @@ it swims in. That is the same code question as the land factor.
 
 Hugo after his playtest: *"Progression for fish in these areas isn't right: these fish earn way too much while not
 costing enough oxygen. Calculate for approx 10-12 hours completion time, with fish progressing in oxygen in each
-area."* NULLROOM w5. This is in `Config.luau`, a DRAFT like every second-dive number. It is off with
-`Config.SecondDive.On`, so nothing live moves. Lands 1 to 10 are unchanged: the Underworld is still at 4h 54m, and
-seahorse 12 is still at 13h 34m without the new lands.
+area."* NULLROOM w5, second round, after review. The change is in `Config.luau`, a DRAFT like every second-dive number,
+and it is off with `Config.SecondDive.On`, so nothing live moves. Lands 1 to 10 are unchanged.
 
 **How "10-12 h" was read:** from reaching the Underworld (the portal is at its end) to reaching land 15. That is a
-typical free player: no Robux, no Index claims, no offline pay. **Result: +11h 21m.** The whole game to land 15 is
-**16h 15m**. If Hugo meant the whole game in 10-12 h, see "The other reading" below.
+typical free player who **claims the Index**: the Index is on (`Config.Index.On` 1), and its set rewards are the main
+Oxygen past the portal. A land's whole set pays 5 times its usual fish's need. **Result: +10h 56m.** The whole game
+to land 15 is **14h 41m**. If Hugo meant the whole game in 10-12 h, say so, and the factors come down.
 
 "Reaching" a land is the sim's gate: you hold its usual fish (the median Normal plain need of its commonest rarity,
-here a Legendary) and have caught two of its own fish. The Golden Core goes on for ever, so "finishing" it can only be
-reaching it. Holding its dearest fish is a separate column.
+here a Legendary) and have caught two of its own fish. The Golden Core goes on for ever, so "finishing" it can only
+mean reaching it. Holding its dearest fish is a separate column.
 
-### What changed (Config only, existing formula)
+(The first round, pushed as `1175807d`, aimed at a player who never claims the Index. With claims it gave +1h 41m,
+and it lowered the needs. The review sent it back.)
 
-| | Before (b1's Moderate) | Now |
+### What changed (Config only)
+
+| | Before (b1's Moderate, on main until w5) | Now |
 |---|---|---|
-| `Config.LandFactor` (what a land's fish need) | x2 a land: 2, 4, 8, 16, 32 | **x1.85 a land: 1.85, 3.4, 6.3, 11.7, 21.7** |
-| `Config.LandIncome` (what they earn, a share of what the need would bring) | (none: 1) | **0.81, 0.66, 0.54, 0.43, 0.35**: earnings x1.5 a land |
-| Rare bases (`OxygenBase`), share of the land's usual need | 1B each: 0.52 | 1.34B to 1.40B: **about 0.72** |
-| Epic bases, share of the land's usual need | 780M to 820M: 0.73 to 0.78 | 880M to 930M: **about 0.84 to 0.89** |
-| Each land's cheapest fish vs the land before's usual | x1.04 to x1.08 | **x1.34 to x1.37** (lands 7 and 8: x1.39 and x1.26) |
-| Land 15 reached (typical, free) | 18h 16m (+13h 22m) | **16h 15m (+11h 21m)** |
-| The last thing to buy (seahorse 12) | +7h 06m: 6 h before land 15 with nothing to buy | **+9h 07m**: about 2 h before land 15 |
+| `Config.LandFactor` (what a land's fish need) | 2, 4, 8, 16, 32 | **3.4, 8.8, 23, 73.5, 147** (steps x3.4, 2.6, 2.6, 3.2, 2.0) |
+| `Config.LandIncome` (what they earn, as a share of what the need would bring) | (none: 1) | **0.44, 0.26, 0.15, 0.069, 0.052**: earnings x1.5 a land |
+| Rare bases (`OxygenBase`), as a share of the land's usual need | 1B each: 0.52 | 1.34B to 1.40B: **about 0.72** |
+| Epic bases, as a share of the land's usual need | 780M to 820M: 0.73 to 0.78 | 880M to 930M: **about 0.84 to 0.89** |
+| Land 15's usual fish needs | 149B | **684B** (x4.6) |
+| Ruinback (land 15's dearest) needs | 624B | **2.87T** |
+| Land 15 reached, typical, claiming the Index | 7h 19m (+3h 34m) | **14h 41m (+10h 56m)** |
+| Land 15 reached, typical, never claiming | 18h 16m (+13h 22m) | 54h 08m (+49h 14m) |
 
-- **`LandIncome` is the one new name.** It is a tuning dial in the one income sum (`Config.incomeOf`), not a new
+- **Every fish of lands 11 to 15 now needs more than before,** from about x1.7 in land 11 up to x4.6 in land 15. Each
+  land's cheapest fish needs 1.4 to 2.5 times the land before's usual fish. Before, it was 1.04 to 1.08.
+- **Why the steps are uneven:** each land's set pays 5 times its usual need, and the lands' sets differ: land 13 has
+  9 kinds and one Mythic, land 14 has 6. The steps were searched (coordinate search, `--index`, earnings x1.5) so
+  that the **hours** per land come out even and land 15 comes at about +11 h. Equal steps (x2.8 a land) gave land
+  14 in 1h 22m and land 15 in 4 h.
+- **Earnings:** each land's fish earn 1.5 times the land before's fish of the same rank (before: 2 times), against
+  needs about 2.7 times. So every fish earns far less for what it needs. Land 15's usual fish earns $889M/s for a
+  684B need; before, $3.72B/s for 149B.
+- **`LandIncome` is the one new name.** It is a tuning dial inside the one income sum (`Config.incomeOf`), not a new
   reward. Income was need x `PerRequired` for every fish, so no existing number could lower these lands' earnings
-  without lowering their needs too. Sale prices, the tank, the HUD and the Index's first-catch coins all go through
-  `incomeOf`. The Index's set coins (`Config.indexLand`) take it too.
-- **Each land's fish still earn 1.5 times the land before's of the same rank,** so a new catch is always worth
-  equipping. Before, they earned 2 times.
-- **The Mythics stay about 4 times their land's usual fish,** the same as lands 9 and 10. The Legendaries and Mythics
-  keep their bases.
+  without lowering their needs too. Sale prices, the tank, the HUD and the Index's coins (first catch and set) all go
+  through it. **Hugo to confirm** this against his "tune existing variables" rule.
 
-### Why land 15 needs less than before, not more
+### Hours to reach each land (claiming the Index)
 
-Past the portal the only Oxygen is the seahorse (level 12, 1.6M a second) times the aura (tier 12, x12). Nothing new
-is sold there. At most that is about 16B an hour of play (20% of the time on the seahorse, with the beats' bonus). In
-the sim a typical player holds about **94B at +11 h and 110B at +12 h**. So a land 15 that needs more than about 110B
-cannot be reached in 12 h. The old 149B took 13h 22m.
-
-**What costs more and what costs less.** Compared with before:
-- **More:** each land's Rares and Epics, its cheap fish (Gut Lamprey 5B → 6.38B).
-- **Less:** each land's usual fish and its Mythics, the more so the deeper the land:
-
-  | Land | Usual fish before | Usual fish now | Change |
-  |---|---|---|---|
-  | 11 | 9.6B | 8.88B | −7% |
-  | 12 | 19.2B | 16.3B | −15% |
-  | 13 | 37.8B | 29.8B | −21% |
-  | 14 | 76.8B | 56.2B | −27% |
-  | 15 | 149B | 101B | −32% |
-
-  The Ruinback goes from 624B to 423B.
-- **Steadier:** every land takes the same x1.85 step.
-- **Earns less for its need, every fish:** each land is x0.81 to x0.35 of what its need would bring.
-
-**The auras-13-and-14 try-out** (`--more-auras 14:120e12,16:400e12`; nothing changed in Config):
-
-| | Land 15 needs | Land 15 reached (typical) | Aura 13 bought | Aura 14 bought |
-|---|---|---|---|---|
-| This change, auras 13 and 14 on sale | 101B | +11h 21m | +11h 39m | +17h 28m |
-| x1.95 a land, earnings x1.5, auras on sale | 131B | +13h 22m | +12h 21m | +18h 17m |
-| x2 a land, earnings x2 as before, auras on sale | 149B | +12h 39m | +8h 44m | +11h 54m |
-
-With the lower earnings, the two auras come after land 15 and change nothing. Only with earnings as they were (x2 a
-land) do they bring the old 149B down to 12h 39m, still over 12 h. So no existing number makes land 15 need more than
-about 110B and still be reached inside 12 h. A cheaper aura 13/14, or more seahorse levels (b1's "long" option), would.
-
-### Hours to reach each land
-
-Median of 24 runs, with no Index and no offline pay. *Paid* means a typical player who buys that pack at the start.
+Median of 24 runs, with every Index reward claimed at once, no offline pay and no Robux. *Paid* means a typical
+player who buys that pack at the start.
 
 | Land | Needs (usual fish) | typical | learning | quick | Starter (paid) | Devourer (paid) |
 |---|---|---|---|---|---|---|
-| 10 The Underworld | 4.65B | 4h 54m | 6h 17m | 4h 07m | 3h 54m | 38 min |
-| 11 Inside the Beast | 8.88B | 5h 59m | 7h 49m | 4h 59m | 5h 00m | 1h 04m |
-| 12 Starfall Trench | 16.3B | 7h 43m | 10h 03m | 6h 23m | 6h 42m | 1h 44m |
-| 13 Glitch Sea | 29.8B | 10h 02m | 12h 56m | 8h 18m | 9h 00m | 3h 02m |
-| 14 Clockwork Deep | 56.2B | 13h 00m | 16h 56m | 10h 51m | 12h 00m | 5h 26m |
-| 15 The Golden Core | 101B | **16h 15m** | 21h 00m | 13h 39m | 15h 15m | 8h 18m |
-| *Land 15, on top of the Underworld* | | **+11h 21m** | +14h 43m | +9h 32m | +11h 20m | +7h 40m |
+| 10 The Underworld | 4.65B | 3h 45m | 4h 55m | 3h 01m | 2h 44m | 32 min |
+| 11 Inside the Beast | 16.3B | 5h 06m | 6h 57m | 4h 09m | 4h 10m | 1h 12m |
+| 12 Starfall Trench | 42.2B | 7h 10m | 9h 40m | 5h 52m | 6h 07m | 2h 07m |
+| 13 Glitch Sea | 109B | 9h 55m | 13h 32m | 8h 08m | 9h 07m | 4h 45m |
+| 14 Clockwork Deep | 353B | 12h 16m | 16h 11m | 9h 50m | 11h 20m | 6h 41m |
+| 15 The Golden Core | 684B | **14h 41m** | 19h 51m | 11h 44m | 14h 06m | 8h 42m |
+| *Land 15, on top of the Underworld* | | **+10h 56m** | +14h 56m | +8h 43m | +11h 23m | +8h 10m |
 
-Hours per land on top of the land before (typical): 1h 05m, 1h 44m, 2h 19m, 2h 58m, 3h 15m.
+Each land on top of the land before (typical): 1h 20m, 2h 04m, 2h 45m, 2h 21m, 2h 25m.
 
-### Each land's fish (Normal plain)
+**A player who never claims the Index** (the sim's old "free" player) is much slower: land 11 at +2h 47m, 12 at
++6h 50m, 13 at +12h 44m, 14 at +28h 16m and 15 at **+49h 14m** (54h 08m in all). Past the portal the seahorse and
+the aura give at most about 16B an hour, and the Index's sets give far more. The Index's claim is free and the game
+points at it, so the claiming player is the target here.
 
-"Earns" is coins a second in the tank. "Held" means the typical player first holds that fish's need (a 60 h run).
+### Each land's fish (Normal plain, claiming the Index)
+
+"Earns" is coins a second in the tank. "Held" is when the typical player first holds that fish's need.
 
 | Land | Cheapest | Needs | Earns | Usual fish needs | Dearest | Needs | Earns | Held (typical) |
 |---|---|---|---|---|---|---|---|---|
-| 10 The Underworld | Cinder Ray (Legendary) | 3.45B | $86M/s | 4.65B | Totality (Mythic) | 19.0B | $475M/s | 8h 15m |
-| 11 Inside the Beast | Gut Lamprey (Rare) | 6.38B | $129M/s | 8.88B | Deepwhale (Mythic) | 36.1B | $731M/s | 10h 45m |
-| 12 Starfall Trench | Star Minnow (Rare) | 11.8B | $195M/s | 16.3B | Tidemare (Mythic) | 64.6B | $1.07B/s | 14h 00m |
-| 13 Glitch Sea | Pixel Fish (Rare) | 21.4B | $289M/s | 29.8B | Missing Whale (Mythic) | 120B | $1.62B/s | 17h 30m |
-| 14 Clockwork Deep | Wind-up Minnow (Rare) | 41.0B | $440M/s | 56.2B | Maelstrom (Mythic) | 228B | $2.45B/s | 24h 30m |
-| 15 The Golden Core | Gold Flake Fish (Rare) | 72.7B | $636M/s | 101B | Ruinback (Mythic) | 423B | $3.70B/s | 36h 45m |
+| 10 The Underworld | Cinder Ray (Legendary) | 3.45B | $86M/s | 4.65B | Totality (Mythic) | 19.0B | $475M/s | 5h 15m |
+| 11 Inside the Beast | Gut Lamprey (Rare) | 11.7B | $129M/s | 16.3B | Deepwhale (Mythic) | 66.3B | $729M/s | 7h 30m |
+| 12 Starfall Trench | Star Minnow (Rare) | 30.6B | $199M/s | 42.2B | Tidemare (Mythic) | 167B | $1.09B/s | 10h 00m |
+| 13 Glitch Sea | Pixel Fish (Rare) | 78.2B | $293M/s | 109B | Missing Whale (Mythic) | 437B | $1.64B/s | 12h 22m |
+| 14 Clockwork Deep | Wind-up Minnow (Rare) | 257B | $444M/s | 353B | Maelstrom (Mythic) | 1.43T | $2.47B/s | 30h 30m |
+| 15 The Golden Core | Gold Flake Fish (Rare) | 492B | $640M/s | 684B | Ruinback (Mythic) | 2.87T | $3.73B/s | after 40 h |
 
-Before this change, land 11's cheapest fish needed 5B and earned $125M/s. Land 15's needed 80B and earned $2B/s, and
-its Ruinback earned $15.6B/s.
+Before this change, land 11's cheapest fish needed 5B and earned $125M/s. Land 15's cheapest needed 80B and earned
+$2B/s. Land 15's Ruinback needed 624B and earned $15.6B/s.
 
-### What gets bought after the Underworld (typical)
+The Mythics of lands 14 and 15 are held long after the land is reached. They are the Golden Core's long tail, as its
+loop is.
 
-| Buy | Before | Now |
-|---|---|---|
-| sub 9 | 5h 26m | 5h 26m |
-| seahorse 10 | 6h 34m | 6h 37m |
-| aura 11 | 7h 29m | 7h 45m |
-| seahorse 11 | 9h 08m | 9h 51m |
-| aura 12 | 10h 34m | 11h 45m |
-| seahorse 12 | 11h 58m | 14h 01m |
+### What gets bought after the Underworld (typical, claiming the Index)
 
-The median wait between buys from the Underworld to land 15 is now 112 minutes (82 before). There are only five things
-left to buy, and they are now spread over the stretch instead of all done by +7 h.
+| Buy | Time |
+|---|---|
+| sub 9 | 4h 22m |
+| seahorse 10 | 5h 22m |
+| aura 11 | 6h 17m |
+| seahorse 11 | 8h 14m |
+| aura 12 | 9h 57m |
+| seahorse 12 | 11h 50m |
+
+The last buy is about 3 h before land 15. The median wait between buys from the Underworld to land 15 is 85 minutes.
 
 ### Riding times (w1's longer lands)
 
@@ -539,37 +521,22 @@ the sim's `TRAVEL`, which is 24.4 s, the average of lands 2 to 10. Lane lengths 
 
 ### Things to know
 
-- **The Index changes everything here.** A land's whole set pays 5 times its usual fish's need in max Oxygen
-  (`Index.SetOxygen`, a DRAFT, and the Index is on). A player who claims everything at once reaches land 15
-  **+1h 41m** after the Underworld, against 11h 21m without. On main before this change it was +3h 34m. The sim's
-  "free" player never claims, which is the convention this sim was calibrated on. Claiming players do claim, though.
-  If the second dive should take 10-12 h for them too, the set reward needs to be smaller past the portal. That is
-  Hugo's call: it is an existing number, and it changes lands 1 to 10 too unless only the new lands get less.
-- `Oxygen.Cap` (50B): lands 14 and 15 need more than the Cap (the same as before). Taming is 1.5 times slower past it,
-  and the sim does not model that, so the real hours there may run a little longer.
-- Some second-dive kinds share a base with another kind (for example Hellfin Shark and ERROR Angler, both 310M). That
-  is from m2 and is unchanged here. Their Normal plain needs all differ, because the land factor differs. This was
-  checked over all 119 kinds in Luau.
-- This is a pacing sim, not play.
-
-### The other reading: the whole game in 10-12 h
-
-Land 15 would then have to come about 5 to 7 h after the Underworld. With the same x1.5 a land earnings:
-
-| Land factor per land | Land 15 needs | Land 15 reached (typical) |
-|---|---|---|
-| x1.55 (1.55, 2.4, 3.7, 5.8, 8.9) | 41.6B | 11h 08m (+6h 14m) |
-| x1.6 (1.6, 2.56, 4.1, 6.55, 10.5) | 48.8B | 11h 55m (+7h 01m) |
-
-Only `Config.LandFactor` and `LandIncome` would change: `LandIncome` = 1.5^n / the factor, at most 1.
+- **The hours now hang on the Index's set reward** (`Index.SetOxygen` 5, a DRAFT). If that number changes, these
+  lands' hours change with it. Re-run the sim.
+- **`Oxygen.Cap` (50B):** the Mythics of lands 11 and 12, and every fish from land 13 on, need more than the Cap. Taming is 1.5 times
+  slower past it (`Tame.CapSlow`), and the sim does not model that, so the real hours may run a little longer.
+- **Shared bases:** some second-dive kinds share a base with another kind (for example Hellfin Shark and ERROR
+  Angler, both 310M). That is from m2 and unchanged. Their Normal plain needs all differ, because the land factor
+  differs, and the Luau cross-check found no two of the 119 kinds alike.
+- **A pacing sim, not play.** The sim assumes every Index reward is claimed the moment it is earned.
 
 ### How to make these numbers again
 
 ```
-python tools/balance/pacing_sim.py --hours 30 --buys --lands live
-python tools/balance/pacing_sim.py --hours 30 --lands live --index --packs ""
-python tools/balance/pacing_sim.py --hours 30 --lands live --rev 21834c33        # before this change
-python tools/balance/pacing_sim.py --hours 30 --lands live --factor 1.55,2.4,3.7,5.8,8.9   # other factors (LandIncome stays Config's)
+python tools/balance/pacing_sim.py --hours 40 --buys --lands live --index    # the target: claiming the Index
+python tools/balance/pacing_sim.py --hours 120 --buys --lands live           # never claiming
+python tools/balance/pacing_sim.py --hours 40 --lands live --index --rev 21834c33   # before w5
+python tools/balance/pacing_sim.py --hours 40 --lands live --index --factor 2.8,7.84,22,61.5,172   # other factors (LandIncome stays Config's)
 ```
 
 `--lands live` reads the second dive from Config as it stands:
@@ -579,8 +546,7 @@ python tools/balance/pacing_sim.py --hours 30 --lands live --factor 1.55,2.4,3.7
 - the subs, seahorse levels and auras that are actually sold;
 - travel past the portal in riding seconds.
 
-`model.need_of` now applies `LandFactor`, as `Config.requiredOf` does. Lands 1 to 10 have no factor, so nothing else
-moves.
+`model.need_of` applies `LandFactor`, as `Config.requiredOf` does.
 
 ## Not known
 

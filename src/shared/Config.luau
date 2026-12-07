@@ -832,8 +832,8 @@ Config.OxygenBase = {
 	-- (a Rare's and an Epic's base are higher than the Legendaries' here: x2.5 and x4.5 against x15). Since w5
 	-- (2026-12-07, Hugo: "these fish earn way too much while not costing enough oxygen"; docs/design/progression-2.md,
 	-- "Lands 11-15, retuned") the Rares are about 0.72 of their land's usual fish and the Epics about 0.85 (they were
-	-- 0.52 and 0.75), so each land's CHEAPEST fish needs about 1.35 times the land before's usual (it was 1.05; lands
-	-- 7 and 8 have 1.4 and 1.3). The Mythics stay about 4 times the usual, as in lands 9 and 10
+	-- 0.52 and 0.75), so each land's CHEAPEST fish needs more than the land before's usual (1.4 to 2.5 times; it was
+	-- 1.05; lands 7 and 8 have 1.4 and 1.3). The Mythics stay about 4 times the usual, as in lands 9 and 10
 	-- land 11 (Inside the Beast)
 	GutLamprey = 1380000000, -- Rare
 	Hallucigenia = 900000000, -- Epic
@@ -4840,19 +4840,20 @@ Config.ZoneMix = {
 -- sells for and pays in the Index, is its base x this for the land it lives in (its Home). 1 for lands 1-10 (none
 -- listed). Lands 11-15 in the second dive's order (Beast, Starfall, Glitch, Clockwork, Golden Core), by land NUMBER.
 -- A DRAFT. w5 (2026-12-07, Hugo: "Calculate for approx 10-12 hours completion time, with fish progressing in oxygen in
--- each area"; progression-2, "Lands 11-15, retuned"): x1.85 a land, the same step every land, so a typical free player
--- (tools/balance/pacing_sim.py --lands live) reaches the Golden Core about 11.4 h after the Underworld. Past the portal
--- the only Oxygen is seahorse 12 x aura 12 (about 16B an hour of play at most), so a steeper climb does not fit 10-12
--- h without more Oxygen to buy (Config.Aura.More). It was { 2, 4, 8, 16, 32 } (b1's Moderate: land 15 at +13.4 h).
-Config.LandFactor = { [11] = 1.85, [12] = 3.4, [13] = 6.3, [14] = 11.7, [15] = 21.7 } :: { [number]: number }
+-- each area"; progression-2, "Lands 11-15, retuned"): a typical free player who claims the Index (it is on, and its
+-- set rewards, Index.SetOxygen, are the main Oxygen past the portal) reaches the Golden Core about 11 h after the
+-- Underworld (tools/balance/pacing_sim.py --lands live --index). The steps (x3.4, 2.6, 2.6, 3.2, 2.0) are uneven on
+-- purpose: they even out the HOURS per land (1.3 to 2.8 h), since each land's set pays 5 times its usual need and the
+-- lands have different sets. A player who never claims the Index takes far longer (the note). It was { 2, 4, 8, 16,
+-- 32 } (b1's Moderate), then { 1.85, 3.4, 6.3, 11.7, 21.7 } for the player who never claims (w5's first go)
+Config.LandFactor = { [11] = 3.4, [12] = 8.8, [13] = 23, [14] = 73.5, [15] = 147 } :: { [number]: number }
 
 -- What a land's fish EARN (and so sell for, and pay in the Index's coins), as a share of what their need would bring
 -- (Config.incomeOf: need x Aquarium.PerRequired x this, by the kind's Home). 1 for lands 1-10 (none listed). w5
--- (2026-12-07, Hugo: "these fish earn way too much"): the needs climb x1.85 a land and the earnings only x1.5 (each
--- land's fish still earn 1.5 times the land before's of the same rank, so a new catch is always worth equipping), so
--- the endgame buys (seahorse 10 to 12, auras 11 and 12) last until about 2 h before the Golden Core instead of 6 h.
--- Only a tuning dial in the one income sum: no new reward
-Config.LandIncome = { [11] = 0.81, [12] = 0.66, [13] = 0.54, [14] = 0.43, [15] = 0.35 } :: { [number]: number }
+-- (2026-12-07, Hugo: "these fish earn way too much"): the needs climb about x2.7 a land and the earnings only x1.5
+-- (each land's fish still earn 1.5 times the land before's of the same rank, so a new catch is always worth
+-- equipping). Only a tuning dial in the one income sum: no new reward (Hugo to confirm the new name)
+Config.LandIncome = { [11] = 0.44, [12] = 0.26, [13] = 0.15, [14] = 0.069, [15] = 0.052 } :: { [number]: number }
 
 -- The same ten tables under plain names, for the sandbox panel: MixShallows.Common is ZoneMix[1].Common, and so on.
 -- Not a second copy: the same tables, so a share changed on the panel is the share the next spawn uses.
