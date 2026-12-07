@@ -17,7 +17,7 @@
 --   Riding: Ride: a ridden fish's speed-up, steering, banking, seat height and startle
 --   The jump, hook and lock: Jump, Wild, Stride, Long, Hook, Lock: the hop, the stride, the hook and the lock-on
 --   The herd, shakes and wakes: Herd, Pace, SizePace, LandPace, Layer, Shake, Wake, FishPace: wild fish, trails
---   Crashes, walls, props and landings: Crash, Wall, Props, Switch, Burst: bumps, the wall ride, breaking props
+--   Crashes, walls, props and landings: Crash, Wall, Props, BigFade, Switch, Burst: bumps, the wall ride, breaking props, big fish see-through
 --   Drowning and failing: Death, Fail: running out of Oxygen, the drown, and what each fish does at zero
 --   The sandbox and admin: FeelLog, Sandbox, Admin: the Studio test tools and the playtest admin panel
 --   Server leeway: Net: how much lag and reach the server allows when it judges a grab or a landing
@@ -2988,6 +2988,25 @@ Config.Props = {
 	-- slowed and paid Oxygen for each (Archetype.Breaker)
 	WildEvery = 0.3, -- seconds between a wild fish's checks while it is inside a big thing's circle
 	WildNear = 300, -- a wild fish breaks a prop only with a player within this many studs (RegenRadius: farther, it is rebuilt unseen); 0: anywhere, as before 2026-12-01
+}
+
+-- Seeing through big fish (Hugo's playtest, 2026-12-07: "bigger fish such as the Ruinback, when big, completely block
+-- the view with the big stuff on their back"; NULLROOM w3). Riding or in the hop, a part of a big fish (ours, wild or
+-- someone else's) that is in the way of the view turns see-through on our own screen only, smoothly, and comes back
+-- when it is not (BigFadeController; sums Lib/BigFade, checked offline by tools/bigfade/sums_test.luau). In the way:
+-- the camera in the part's box or within Near of it, or the box across the line from the camera to our head. A part
+-- is a whole piece of the export (the Ruinback's city is in its Body: the whole torso fades).
+-- NOT SEEN IN STUDIO: On is 0 until a ride on a Colossal Ruinback has been looked at (the Studio check in the handoff).
+Config.BigFade = {
+	On = 0, -- 1: on; 0: off, every fish as before
+	MinLength = 45, -- only fish this long or more, studs (the model's longest side as it swims, size included)
+	Others = 1, -- 1: wild fish and other players' too; 0: only the fish we ride
+	FadeTo = 0.65, -- how see-through: Roblox Transparency (0.65: Props.FadeTo, Hugo's pick for props)
+	FadeIn = 0.12, -- seconds for most of the fade in (about 63%; it never jumps)
+	FadeOut = 0.3, -- and back out
+	Near = 2, -- the camera this near a part's box (or in it) puts it in the way, studs
+	Inset = 0.5, -- each box taken this much smaller each side, studs (a mesh's box reaches a little past what shows)
+	Short = 2.5, -- the line from the camera stops this far before our head, studs (the part we sit on is not in the way)
 }
 
 Config.Switch = {

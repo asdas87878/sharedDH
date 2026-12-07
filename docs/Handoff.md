@@ -3,6 +3,57 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · Big fish go see-through where they block the view while riding, behind `Config.BigFade.On` 0 (NULLROOM w3, Shiro)
+
+Hugo's playtest: "bigger fish such as the Ruinback, when big, completely block the view with the big stuff on their
+back". Checked offline only. **Not seen in Studio and nothing published.**
+- **What it does** (`Controllers/BigFadeController`, sums in `Lib/BigFade`, numbers in `Config.BigFade`):
+  - It runs while you ride or hop.
+  - It looks at every big fish: the one you ride, wild ones and other players' ones.
+  - A big fish is one at least `MinLength` 45 studs long as it swims, size included.
+  - A part of it turns see-through to `FadeTo` 0.65 when it is in the way:
+    - the camera is inside the part's box or within `Near` 2 studs of it, or
+    - the part's box crosses the line from the camera to your head.
+  - The fade comes in over about `FadeIn` 0.12 s and goes back over about `FadeOut` 0.3 s. It works by time, so it is
+    the same at any frame rate.
+  - A part whose box holds your head (the part you sit on, or horns that reach back past the seat) fades only when the
+    camera is in it or near it.
+  - A part's `_Glow` and `_Clear` pieces and its pictures fade with it.
+  - It is client only (`LocalTransparencyModifier`): it never touches the server or anyone else's view.
+  - It never takes over a part that other code has already made see-through (ArriveController's fade-in, the trailer,
+    a sub's escort).
+  - On a death shot it lets go of everything at once, and FailController takes over.
+  - `Others` 0 limits it to the fish you ride.
+- **The limit of the export:** each creature's pieces are its export's parts, and the Ruinback's whole city is inside its
+  `Body` mesh (`art/creatures/TrialRuinback/voxel.py`, every `tower` and `shell` is built on `body`). So on a Ruinback
+  the whole torso fades, not only the towers. Fading only the city would need a new export and upload of the Ruinback
+  with the city as its own part. That is a creature-look job and needs Hugo's yes, because an upload is permanent.
+- **Offline proof:** `lune run tools/bigfade/sums_test.luau` uses each part's real box from the game exports
+  (`tools/bigfade/boxes.py` writes `boxes.luau`). It tests four views: rest, looking up, looking down and zoomed out.
+  Results at Normal, Huge and Colossal size:
+  - **Ruinback:** only the Body fades, at every size and view. The head and jaw ahead of you stay solid.
+  - **Deepwhale:** the Body fades at Huge and Colossal (and at Normal when you look up).
+  - **Blue Whale (land 5):** only its coral tree just behind the seat (S3) fades. The hull you sit on stays solid.
+  - **ERROR Angler:** its Head (and lure) fades.
+  - **Great Swallower:** its Head fades at Huge and Colossal.
+  - **Veilwyrm and Gut Lamprey:** a few tail pieces fade, and only when you look up.
+  - **Rune Whale:** nothing fades. Its game model is 14 studs tall, lower than the camera.
+  - **Clownfish:** never; it is under 45 studs even at Colossal.
+
+  All checks pass. stylua and selene are clean, luau-lsp finds nothing in the new files, and rojo builds.
+- **The Studio check (for w6):** with `Config.SecondDive.On` 1, set `workspace:SetAttribute("TestSize", "Colossal")`.
+  Ride a Ruinback in land 15 (the admin "Land" reset, `RideService.sandboxReset(player, nil, "Ruinback", "", place)`).
+  1. With `Config.BigFade.On` 0, take a capture from the rest camera. Then set `On` 1 from the client
+     (`require(game.ReplicatedStorage.Shared.Config).BigFade.On = 1`; it is read every frame) and take a capture from
+     the same camera.
+  2. Check that the Body goes see-through within about 0.3 s, the head stays solid, and it comes back after you hop
+     off.
+  3. Do the same with a Colossal Deepwhale, and with a small fish (nothing should fade).
+  4. Record the frame time with `On` 1, and check that a wild Colossal fish passing between the camera and you fades.
+  5. Hugo's call: does a ghost torso still read as riding a colossus? If not, the city needs its own part in the
+     export.
+- **To turn it on for good:** set `Config.BigFade.On` to 1 in the file after the Studio check.
+
 ## 2026-12-07 · The two end pens' seahorses moved to their pen's far side (NULLROOM w2, Ryo): kit and a place script, offline only
 
 Hugo's playtest: at the ends of the pen row the seahorse blocked the leaderboards (Plot6, left) and the SUBMARINE stand
