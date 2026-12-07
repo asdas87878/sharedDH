@@ -197,8 +197,8 @@ if deep then
 end
 local lo, lc = Config.indexLand(1)
 ok(
-	"the Shallows' set pays 0.35 times its commonest need (29) and 1,000 s of its coins ($2,050)",
-	lo == 29 and lc == 2050,
+	"the Shallows' set pays its floor, 100 a kind (1,000; 0.35 times its commonest need is 29) and 1,000 s of its coins ($2,050)",
+	lo == 100 * #Config.indexSet(1) and lo == 1000 and lc == 2050,
 	`{lo}, {lc}`
 )
 ok("a kind has 24 looks", Config.indexLooks() == 24, Config.indexLooks())
@@ -337,11 +337,11 @@ ok("the whole set found: its reward waits with the new kinds'", waiting == #set 
 ask(ann, "ClaimLand", 1)
 paid = last(ann, "Paid")
 ok(
-	"the Shallows' set pays 29 Oxygen and $2,050",
-	paid[3] == 29 and paid[4] == 2050 and trained[ann] == trainedBefore + 29 and coins[ann] == coinsBefore + 2050
+	"the Shallows' set pays 1,000 Oxygen and $2,050",
+	paid[3] == 1000 and paid[4] == 2050 and trained[ann] == trainedBefore + 1000 and coins[ann] == coinsBefore + 2050
 )
 ask(ann, "ClaimLand", 1)
-ok("and only once", sent[#sent][3] == "Nothing" and trained[ann] == trainedBefore + 29)
+ok("and only once", sent[#sent][3] == "Nothing" and trained[ann] == trainedBefore + 1000)
 
 local owedOxygen, owedCoins, owedCount = 0, 0, 0
 for _, fish in set do

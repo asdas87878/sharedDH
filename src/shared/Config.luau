@@ -4748,6 +4748,10 @@ Config.Index = {
 	FirstCoinSeconds = 50, -- DRAFT. and this many seconds of what a Normal plain one earns in a tank, in coins
 	SetOxygen = 0.35, -- DRAFT (0.5 until 2026-11-24, then 5 until x3; 0.35 is 23 times a first catch's share, so a set never pays less than one of its own kinds, but in the Shallows, whose kinds pay the 100 least). A land's every kind caught: this share of what the land's commonest fish needs (Config.indexGoal), in max Oxygen,
 	SetCoinSeconds = 1000, -- DRAFT (600, then 2500 until x3). and this many seconds of what that fish earns, in coins
+	-- and at least this much max Oxygen a kind in the set (x3 B, 2026-12-07; 0: no floor): the first catches' least
+	-- (FirstLeast), so a whole set never shows less than one of its own fish. Only the Shallows (29 -> 1,000) and the
+	-- Coral Reef (206 -> 700) reach it
+	SetLeast = 100,
 	-- OPEN (progression.md, "What the user and Hugo pick", 2): does an aura multiply the Index's Oxygen? 0: NO, the
 	-- draft's answer and the reference's (an aura multiplies the seahorse only). 1: the Oxygen of every claim is
 	-- multiplied by the player's aura (Shared/Auras, their "Aura" attribute); the draft then needs a much slower Index.
@@ -4843,6 +4847,7 @@ Config.ZoneMix = {
 -- The land factor (b1, docs/design/progression-2.md "Lands 11-15"; NULLROOM m1): what a kind needs, and so earns,
 -- sells for and pays in the Index, is its base x this for the land it lives in (its Home). 1 for lands 1-10 (none
 -- listed). Lands 11-15 in the second dive's order (Beast, Starfall, Glitch, Clockwork, Golden Core), by land NUMBER.
+-- (SUPERSEDED in part by x3's note below: where this says the sets carry the hours, it was the first catches.)
 -- A DRAFT. w5 (2026-12-07, Hugo: "Calculate for approx 10-12 hours completion time, with fish progressing in oxygen in
 -- each area"; progression-2, "Lands 11-15, retuned"): a typical free player who claims the Index (it is on, and its
 -- set rewards, Index.SetOxygen, are the main Oxygen past the portal) reaches the Golden Core about 11 h after the
@@ -5657,7 +5662,7 @@ end
 function Config.indexLand(land: number): (number, number)
 	local c = Config.Index
 	local goal = Config.indexGoal(land)
-	local oxygen = math.floor(goal * c.SetOxygen + 0.5)
+	local oxygen = math.max(math.floor(goal * c.SetOxygen + 0.5), (c.SetLeast or 0) * #Config.indexSet(land))
 	local coins =
 		math.floor(goal * Config.Aquarium.PerRequired * (Config.LandIncome[land] or 1) * c.SetCoinSeconds + 0.5)
 	return oxygen, coins
