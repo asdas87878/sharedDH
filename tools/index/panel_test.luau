@@ -311,7 +311,22 @@ for _, child in lands:GetChildren() do
 		tabs += 1
 	end
 end
-ok("a tab for each of the ten lands", tabs == 10 and Config.indexLands() == 10, tabs)
+ok("a tab for each land (15 with the second dive, Update 2)", tabs == Config.indexLands(), tabs)
+-- (more lands than the ten the tabs are sized for: the row scrolls sideways, every tab inside it; NULLROOM u1)
+do
+	local right = 0
+	for land = 1, Config.indexLands() do
+		local tab = find(lands, "Land" .. land)
+		right = math.max(right, tab.Position.X.Offset + tab.Size.X.Offset)
+	end
+	ok(
+		"the tabs' row scrolls sideways and holds every tab",
+		lands:IsA("ScrollingFrame")
+			and lands.ScrollingDirection == Enum.ScrollingDirection.X
+			and lands.CanvasSize.X.Offset >= right,
+		`{lands.CanvasSize.X.Offset} for {right}`
+	)
+end
 ok("the first tab says Shallows", words(find(lands, "Land1")) == "Shallows", words(find(lands, "Land1")))
 ok("the Shallows' tab has a reward's mark", find(lands, "Land1", "Waiting").Visible)
 ok("and the Reef's has none", not find(lands, "Land2", "Waiting").Visible)
@@ -869,7 +884,8 @@ if new then
 			cards += 1
 		end
 	end
-	ok("a card with its picture for every land", cards == Config.indexLands(), cards)
+	-- (lands 11-15 ship without saddles in Update 2: Hugo, 2026-12-07; a card for each of the ten that have one)
+	ok("a card with its picture for every land with a saddle", cards == #Config.Saddles.Land, cards)
 	ok("1 of 10", find(page(), "Count").Text == "1 / 10", find(page(), "Count").Text)
 	ok(
 		"theirs says WEAR",

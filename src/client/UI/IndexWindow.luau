@@ -590,9 +590,30 @@ local function firstOwed(land: number): string?
 	return nil
 end
 
+-- The tab row's sums (buildTabs, below, says why it scrolls)
+local TAB_FIT = 10 -- lands the tabs are sized for, over all the rows
+local TAB_PAD = 10 -- the scrolling row reaches this far round the tabs, so their edges and "!" marks are not cut off
+local tabRow: ScrollingFrame? = nil
+local tabStep, tabEach, tabSeen = 0, 0, 0 -- a column's step, a tab's width, the row's width (the window's points)
+
+local function revealTab(land: number)
+	local row = tabRow
+	if not row or row.CanvasSize.X.Offset <= tabSeen then
+		return
+	end
+	local across = math.max(math.ceil(#lands / shape.TabRows), 1)
+	local x = TAB_PAD + ((land - 1) % across) * tabStep
+	local most = row.CanvasSize.X.Offset - tabSeen
+	local from = row.CanvasPosition.X
+	if x < from + TAB_PAD or x + tabEach > from + tabSeen - TAB_PAD then
+		row.CanvasPosition = Vector2.new(math.clamp(x - (tabSeen - tabEach) / 2, 0, most), 0)
+	end
+end
+
 -- Shows a land's cards (built again each time: only the shown land's pictures exist)
 local function showLand(land: number)
 	shownLand = math.clamp(land, 1, math.max(#lands, 1))
+	revealTab(shownLand)
 	for _, card in cards do
 		card.Root:Destroy()
 	end
@@ -801,17 +822,30 @@ end
 ----------------------------------------------------------------------------------------------------------------------
 -- Building it
 
--- The lands, a tab each: a slice of the painting under the land's short name
+-- The lands, a tab each: a slice of the painting under the land's short name. The tabs keep the size they had for
+-- the ten lands (TAB_FIT a row's worth, a 55 px finger's target on a phone); with more lands (the second dive's 11-15,
+-- Update 2) the row scrolls sideways, and the shown land's tab is scrolled into view (revealTab). NULLROOM u1, 2026-12-07.
 local function buildTabs(body: Frame, wide: number, high: number)
-	local row: Frame = Kit.new("Frame", {
-		Name = "Lands",
-		Size = UDim2.new(1, 0, 0, high),
-		BackgroundTransparency = 1,
-		ZIndex = 3,
-	}, body)
 	local gap = 7
 	local across = math.max(math.ceil(#lands / shape.TabRows), 1)
-	local each = (wide - gap * (across - 1)) / across
+	local fit = math.max(math.ceil(TAB_FIT / shape.TabRows), 1)
+	local each = (wide - gap * (fit - 1)) / fit
+	local row: ScrollingFrame = Kit.new("ScrollingFrame", {
+		Name = "Lands",
+		Position = UDim2.fromOffset(-TAB_PAD, -TAB_PAD),
+		Size = UDim2.new(1, TAB_PAD * 2, 0, high + TAB_PAD * 2),
+		CanvasSize = UDim2.fromOffset(math.max(across * (each + gap) - gap, wide) + TAB_PAD * 2, 0),
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = if across > fit then 5 else 0,
+		ScrollBarImageColor3 = Kit.White,
+		ScrollBarImageTransparency = 0.3,
+		HorizontalScrollBarInset = Enum.ScrollBarInset.None,
+		ElasticBehavior = Enum.ElasticBehavior.Never,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	}, body)
+	tabRow, tabStep, tabEach, tabSeen = row, each + gap, each, wide + TAB_PAD * 2
 	for land = 1, #lands do
 		local column, line = (land - 1) % across, (land - 1) // across
 		local b = Shop.button(row, {
@@ -819,7 +853,7 @@ local function buildTabs(body: Frame, wide: number, high: number)
 			Text = Kit.LandShort[land] or tostring(land),
 			Kind = "Off",
 			TextSize = shape.TabText,
-			Position = UDim2.fromOffset(column * (each + gap), line * (shape.TabHigh + gap)),
+			Position = UDim2.fromOffset(TAB_PAD + column * (each + gap), TAB_PAD + line * (shape.TabHigh + gap)),
 			Size = UDim2.fromOffset(each, shape.TabHigh),
 		})
 		b.Root.ZIndex = 3
