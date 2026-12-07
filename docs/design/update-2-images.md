@@ -22,6 +22,8 @@ an Event / Update image, a social square and an icon.
 **My pick:** **A** for the thumbnail and icon, because they read best small (look at the 400 px and 150 px copies in
 the overview). **C's "COLLECT ALL 36"** for the event image: Roblox advises an event image unlike the game-page
 thumbnails, and C's is. **B** is the strongest single picture but the weakest small: its type disappears at 400 px.
+**Icon:** A's and D's icons carry a "2", so they are for the update only and need swapping back later. **B's Great
+Swallower** has no text and reads best of the four at 100 px: the pick if the icon should stay after the update.
 Roblox can rotate several home-page thumbnails (personalization, 2 to 5 active), so A, C and D's thumbnails can all
 run together and Roblox will learn which wins.
 
@@ -32,7 +34,8 @@ run together and Roblox will learn which wins.
 **Cosmic variants:** `<Style>_thumbnail_cosmic.png` adds a "+ COSMIC TIER" tag. **Use them only if update 2 really
 ships a Cosmic (or Exotic) tier.** Today none exists in the code, and all 36 new fish are Rare to Mythic
 ([Handoff](../Handoff.md), the 36's rarities). Roblox's event rules ask for images that are "complete, accurate, and
-aligned" with the event, so the plain files make no tier claim.
+aligned" with the event, so the plain files make no tier claim. p3's monetisation note (pushed tonight) agrees: "Cosmic is still a draft rarity
+... nothing is built", and the Portal Pack's hero is a Mythic.
 
 ## Roblox's rules, as checked (2026-12-07)
 From Roblox's Creator Hub docs (read from Roblox's own `creator-docs` repo: `production/publishing/thumbnails.md`,
