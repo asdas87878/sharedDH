@@ -11,43 +11,54 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dives = require(ReplicatedStorage.Shared.Dives)
 local Lane = require(ReplicatedStorage.Shared.Lane)
 
 local Endless = {}
 
-local most = 0 -- how many laps there are past lap 0 (0: off)
+-- A loop: one dive's last stretch going on (2026-12-07, Hugo: the second dive's last segment loops too). The main
+-- dive's is Config.Endless, and every Endless.x below is its; the second dive's is Config.SecondDive.Loop, Endless.Second
+-- (its own laps, its own lines, the same sums). Both have the same fields.
+type Settings = typeof(Config.Endless)
+local Loop = {}
+Loop.__index = Loop
+export type Loop = typeof(setmetatable({} :: { Get: () -> Settings, Most: number, Dive: number }, Loop))
+
+function Loop.new(get: () -> Settings, dive: number): Loop
+	return setmetatable({ Get = get, Most = 0, Dive = dive }, Loop)
+end
 
 -- How many laps there are. The server works it out (Endless.count) and puts it on Net.Folder ("EndlessLaps"); the
 -- clients read it there.
-function Endless.begin(laps: number)
-	most = math.max(0, math.floor(laps))
+function Loop.begin(self: Loop, laps: number)
+	self.Most = math.max(0, math.floor(laps))
 end
 
-function Endless.laps(): number
-	return most
+function Loop.laps(self: Loop): number
+	return self.Most
 end
 
 -- What a place moves by from one lap to the next
-function Endless.shift(): Vector3
-	local e = Config.Endless
+function Loop.shift(self: Loop): Vector3
+	local e = self.Get()
 	return Vector3.new(e.ShiftX, e.ShiftY, e.To - e.From)
 end
 
 -- The lap a place is in, by how far down the map it is
-function Endless.lapOf(z: number): number
-	if most == 0 then
+function Loop.lapOf(self: Loop, z: number): number
+	if self.Most == 0 then
 		return 0
 	end
-	local e = Config.Endless
-	return math.clamp(math.floor((z - e.From) / (e.To - e.From)), 0, most)
+	local e = self.Get()
+	return math.clamp(math.floor((z - e.From) / (e.To - e.From)), 0, self.Most)
 end
 
 -- A thing's place in the map (x and z) in each of the laps from 1 to `upTo`: rows like the one given, moved
-function Endless.copies(row: { number }, upTo: number): { { number } }
-	local e = Config.Endless
+function Loop.copies(self: Loop, row: { number }, upTo: number): { { number } }
+	local e = self.Get()
 	local out = {}
 	if row[2] >= e.From and row[2] < e.To then
-		for lap = 1, math.min(most, upTo) do
+		for lap = 1, math.min(self.Most, upTo) do
 			local copy = table.clone(row)
 			copy[1] += e.ShiftX * lap
 			copy[2] += (e.To - e.From) * lap
@@ -58,32 +69,32 @@ function Endless.copies(row: { number }, upTo: number): { { number } }
 end
 
 -- The same place in lap 0, where the server's own map stands, and what to add to come back from there
-function Endless.fold(position: Vector3): (Vector3, Vector3)
-	local lap = Endless.lapOf(position.Z)
+function Loop.fold(self: Loop, position: Vector3): (Vector3, Vector3)
+	local lap = self:lapOf(position.Z)
 	if lap == 0 then
 		return position, Vector3.zero
 	end
-	local off = Endless.shift() * lap
+	local off = self:shift() * lap
 	return position - off, off
 end
 
 -- A place in lap 0, in whichever lap puts it nearest `near` down the map
-function Endless.beside(position: Vector3, near: Vector3): Vector3
-	local e = Config.Endless
-	if most == 0 then
+function Loop.beside(self: Loop, position: Vector3, near: Vector3): Vector3
+	local e = self.Get()
+	if self.Most == 0 then
 		return position
 	end
-	local lap = math.clamp(math.floor((near.Z - position.Z) / (e.To - e.From) + 0.5), 0, most)
-	return if lap == 0 then position else position + Endless.shift() * lap
+	local lap = math.clamp(math.floor((near.Z - position.Z) / (e.To - e.From) + 0.5), 0, self.Most)
+	return if lap == 0 then position else position + self:shift() * lap
 end
 
 -- The lap something standing at z in the built map is shown in, for a camera at `eye` down the map: the lap that puts it
 -- nearest. `phase` and `step`: only the laps phase, phase + step, phase + 2 step and so on (a long part is shown twice,
 -- by itself in the even laps and by a copy in the odd ones, so neither end of it changes near the camera).
-function Endless.nearest(eye: number, z: number, phase: number, step: number): number
-	local e = Config.Endless
+function Loop.nearest(self: Loop, eye: number, z: number, phase: number, step: number): number
+	local e = self.Get()
 	local length = (e.To - e.From) * step
-	local last = (most - phase) // step -- (how many of those laps there are, past the first)
+	local last = (self.Most - phase) // step -- (how many of those laps there are, past the first)
 	if last < 0 then
 		return 0
 	end
@@ -93,8 +104,8 @@ end
 
 -- How much better than in the map itself the sizes' and the colours' odds are, for a fish `past` studs beyond where the
 -- built map ends (1: the same). A hair: OddsMinute for each minute of riding at OddsPace, OddsMost in all.
-function Endless.odds(past: number): number
-	local e = Config.Endless
+function Loop.odds(self: Loop, past: number): number
+	local e = self.Get()
 	if past <= 0 or e.OddsPace <= 0 then
 		return 1
 	end
@@ -121,8 +132,8 @@ end
 -- How many laps this lane can have: none unless its end is the one the numbers were made for, and no more than end
 -- `Spare` studs above `floor` (Workspace.FallenPartsDestroyHeight: whatever goes under it is gone). The second result
 -- says why, when there are none.
-function Endless.count(lane: Lane.Lane, floor: number): (number, string?)
-	local e = Config.Endless
+function Loop.count(self: Loop, lane: Lane.Lane, floor: number): (number, string?)
+	local e = self.Get()
 	if e.On == 0 then
 		return 0, nil
 	end
@@ -131,7 +142,7 @@ function Endless.count(lane: Lane.Lane, floor: number): (number, string?)
 	if not a or not b then
 		return 0, "the lane does not cross the loop's two lines"
 	end
-	local off = b - (a + Endless.shift())
+	local off = b - (a + self:shift())
 	if math.abs(off.X) > e.Near or math.abs(off.Y) > e.Near or math.abs(wb - wa) > e.Near * 2 then
 		return 0, string.format("the loop's end is %.0f, %.0f studs off its start (Near %d)", off.X, off.Y, e.Near)
 	end
@@ -152,12 +163,12 @@ end
 -- built one, as it is. Every zone still ends where it did, the last one at the cut. Without laps the lane comes back as
 -- it was. (The server's and the clients' are the same: both make it from the same LanePath with the same laps.)
 -- `upTo`: no more than this many of them (what the herd's stream is built on).
-function Endless.lane(lane: Lane.Lane, upTo: number?): Lane.Lane
-	local laps = math.min(most, upTo or most)
+function Loop.lane(self: Loop, lane: Lane.Lane, upTo: number?): Lane.Lane
+	local laps = math.min(self.Most, upTo or self.Most)
 	if laps == 0 then
 		return lane
 	end
-	local e = Config.Endless
+	local e = self.Get()
 	local a, wa, ca, sa, ia = crossing(lane, e.From)
 	local b, wb, cb, sb, ib = crossing(lane, e.To)
 	if not a or not b then
@@ -180,7 +191,7 @@ function Endless.lane(lane: Lane.Lane, upTo: number?): Lane.Lane
 	table.insert(lapPoints, b)
 	table.insert(lapWidths, wb)
 	table.insert(lapClear, cb)
-	local shift = Endless.shift()
+	local shift = self:shift()
 	local over = b - (a + shift)
 	local wider = wb - wa
 	local S = table.clone(lane.S)
@@ -218,8 +229,8 @@ end
 -- Whether a thing of the map standing at z (its middle down the map) belongs to the stretch that is shown again, by its
 -- folder under ClaudeBlockout.Lane and its name; and whether it is past it, the map's tail, put away while the loop is
 -- on. (tools/endless/loop.py says the same of the saved place's parts, and counts them.)
-function Endless.belongs(folder: string, name: string, z: number): boolean
-	local e = Config.Endless
+function Loop.belongs(self: Loop, folder: string, name: string, z: number): boolean
+	local e = self.Get()
 	local before, after = 0, 0
 	local over = e.Over[folder]
 	if name == "Flag" or name == "FlagLine" or name == "FlagPost" then
@@ -230,8 +241,66 @@ function Endless.belongs(folder: string, name: string, z: number): boolean
 	return z >= e.From - before and z < e.To + after
 end
 
+function Loop.tail(self: Loop, folder: string, name: string, z: number): boolean
+	return z >= self.Get().To and not self:belongs(folder, name, z)
+end
+
+local Main = Loop.new(function()
+	return Config.Endless
+end, 1)
+-- the second dive's (Config.SecondDive.Loop): its laps stand at its own z, far to the side of the main dive's
+Endless.Second = Loop.new(function()
+	return Config.SecondDive.Loop
+end, 2)
+Endless.Main = Main
+
+-- The main dive's loop, as before (Config.Endless)
+function Endless.begin(laps: number)
+	Main:begin(laps)
+end
+function Endless.laps(): number
+	return Main:laps()
+end
+function Endless.shift(): Vector3
+	return Main:shift()
+end
+function Endless.lapOf(z: number): number
+	return Main:lapOf(z)
+end
+function Endless.copies(row: { number }, upTo: number): { { number } }
+	return Main:copies(row, upTo)
+end
+function Endless.beside(position: Vector3, near: Vector3): Vector3
+	return Main:beside(position, near)
+end
+function Endless.nearest(eye: number, z: number, phase: number, step: number): number
+	return Main:nearest(eye, z, phase, step)
+end
+function Endless.odds(past: number): number
+	return Main:odds(past)
+end
+function Endless.count(lane: Lane.Lane, floor: number): (number, string?)
+	return Main:count(lane, floor)
+end
+function Endless.lane(lane: Lane.Lane, upTo: number?): Lane.Lane
+	return Main:lane(lane, upTo)
+end
+function Endless.belongs(folder: string, name: string, z: number): boolean
+	return Main:belongs(folder, name, z)
+end
 function Endless.tail(folder: string, name: string, z: number): boolean
-	return z >= Config.Endless.To and not Endless.belongs(folder, name, z)
+	return Main:tail(folder, name, z)
+end
+
+-- The loop of the dive a place is in (Shared/Dives)
+function Endless.of(position: Vector3): Loop
+	return if Dives.of(position) == 2 then Endless.Second else Main
+end
+
+-- The same place in lap 0 of its own dive's loop, where the built map stands, and what to add to come back from there
+-- (the main dive's laps by the main loop, the second dive's by its own; with the second dive off, the main one's)
+function Endless.fold(position: Vector3): (Vector3, Vector3)
+	return Endless.of(position):fold(position)
 end
 
 -- A part's reach down the map either side of its middle

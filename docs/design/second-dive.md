@@ -29,7 +29,8 @@ it was (the Zones attribute is byte for byte the same: a zone's `Dive` is only w
 - **Client:** Course keeps a second lane from the server's `LanePath2` and picks by `Dives.of`; the HUD, land banner and
   strip read lands 11-15 (names, colours in `Kit.Lands`/`LandShort`/`LandGlows`, "LAND n OF 15").
 - **Water:** `SECOND=1 python tools/map/water_luau.py` bakes the dive's water into the water script (each area's haze,
-  its glow as the specks); without SECOND the bake is byte for byte the main one.
+  its glow as the specks); without SECOND the bake is byte for byte the main one. With SECOND both dives' endless
+  laps are in its line too (w1), so a lap gets its own land's water, never the other dive's.
 - **Portal:** with On 1, `Config.Portal.To` is `SecondDive.Landing`, (-12000, -24, 50) facing +z: the ridden fish's
   root in the water just past the room's strip (the room's PortalLanding marker is on its dry floor, a spot on foot).
   When the pull begins the client asks "PortalStream" and `Services/PortalService` streams that place to the player
@@ -49,8 +50,10 @@ it was (the Zones attribute is byte for byte the same: a zone's `Dive` is only w
    Not measured on a phone.
 5. Ridden in one go (2026-12-06, `second_dive_check.py through 150`, a quiet Studio, endless air, HellfinShark):
    11 to 15 with no fail, each join crossed Riding (15 s, 14 s, 13 s, 14 s a land; 2,670 m to 4,152 m), worst frame
-   26 ms, none over 33 ms, no errors. At the dive's end (s 15,034 of 15,092) the fish stops and holds there,
-   still Riding, 7 or 8 wild fish near. What the end should be (a wall, a way home, the Core's prize) is open.
+   26 ms, none over 33 ms, no errors. At the dive's end (s 15,034 of 15,092) the fish stopped and held there,
+   still Riding, 7 or 8 wild fish near. Since w1 (2026-12-07) the Golden Core goes on endlessly instead
+   ([portal areas](portal-areas.md), "The endless Golden Core"), and the five areas are longer and wider: this ride
+   was on the old map.
    Not looked at: the banner and the water blend at a join (numbers only).
 6. With the portal on, a client can ask "PortalStream" every `Config.Portal.Again` and keep the second dive stocked
    without going: `PortalService` should check the player is near Portal B first.

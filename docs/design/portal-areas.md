@@ -15,19 +15,38 @@ seperated by portals. they are just distinct. But its one large area they are co
   marks each area's start. The dive ends in a closed canyon end.
 - **Where:** from **x −12,000** (the room at (−12000, 0, 0)), running toward +z: 5,000 studs clear of the main map's cliffs
   (x −1,000 to 7,000), so neither shows in the other's fog or streams to a player in the other. About 13,000 studs of +z
-  are free: the five areas as planned (3,100 + 4 × 2,400 = 12,700 of lane) fit, so keep the later areas at about 2,400.
-- **Size (all five built, 2026-12-06):** room 240 wide, 200 deep; lane 96 wide at the room, growing to about 600 and
-  narrowing to about 260 at the end; 12,700 studs of lane, about 1,540 deep, reaching z about 12,440; 39,437 boxes;
-  25 necks. Loader: 68 files (start, 66 of parts, a check), about 4.9 MB.
+  were thought free (no reason found written down): since w1 the built dive reaches z 15,470 and its laps go on to
+  z 91,000 (below SplitZ, 100,000), drifting 62 studs toward −x a lap, away from the main map; the Underworld's laps
+  (x 3,000 − 224 a lap, from z 20,600) never come near.
+- **Size (w1, 2026-12-07, after Hugo's playtest: "Make each segment a little longer, from areas 11-15, make land overall
+  a little wider, add infinite loop to last segment"):** areas 11-15 each 2,900 of lane (Inside the Beast 3,200), about
+  20% longer than the 2,400 (2,600) before; the lane about 19% wider (`Wide` 1.6 → 1.9 in `tools/map/areas.py`: 96 at
+  the room, as before, so the portal's landing is unchanged, growing to about 715 where it was 600); 15,300 studs of lane
+  to the loop's end and 478 more built past it (the tail), about 1,925 deep, reaching z about 15,470; 52,818 boxes
+  (39,437 before); 30 necks. Loader: 91 files, about 6.6 MB. Lands 1-10 are unchanged ("land overall" read as the
+  second dive's). Boxes within 1,200 studs, the most anywhere in each land, before → after: Beast's Mouth 4,125 → 4,370,
+  Inside the Beast 7,011 → 7,811, Starfall 8,221 → 7,891, Glitch Sea 8,308 → 8,592, Clockwork Deep 7,869 → 8,560,
+  Golden Core 7,208 → 8,336 (Clockwork Deep had frames over 33 ms before: m3).
 
 | Land | Area | Lane (studs) | Slope |
 |---|---|---|---|
 | Beast's Mouth | Inside the Beast | 0 to 500 | 2.5° |
-| Inside the Beast | Inside the Beast | 500 to 3,100 | 4.5° |
-| Starfall Trench | Starfall Trench | 3,100 to 5,500 | 6° |
-| Glitch Sea | Glitch Sea | 5,500 to 7,900 | 7° |
-| Clockwork Deep | Clockwork Deep | 7,900 to 10,300 | 8° |
-| The Golden Core | The Golden Core | 10,300 to 12,700 | 9° |
+| Inside the Beast | Inside the Beast | 500 to 3,700 | 4.5° |
+| Starfall Trench | Starfall Trench | 3,700 to 6,600 | 6° |
+| Glitch Sea | Glitch Sea | 6,600 to 9,500 | 7° |
+| Clockwork Deep | Clockwork Deep | 9,500 to 12,400 | 8° |
+| The Golden Core | The Golden Core | 12,400 on, endless from 13,537 | 9° |
+
+- **The endless Golden Core (w1, 2026-12-07; Hugo's Endless rules, as the Underworld's: seamless, no teleport, the
+  cheapest, the same fish and Oxygen, sizes and colours a little better the further):** the Core's last three rooms
+  (lane 13,537 to 15,300) are the stretch, shown again lap after lap (44 at most, `Config.SecondDive.Loop`), each lap
+  62 studs over and 279 lower. The generator makes the seam: the stretch's rooms turn so it heads −3° on average,
+  both sides pinch at its start and end, its sides and the river wander repeat exactly, and the far sun stands in its
+  last room, so it is there every lap. `path.json` "Loop" holds the numbers Config must have; one more room is built
+  past the stretch (the tail: the server puts it away). The game: `Shared/Endless` is a class, `Endless.Second` beside
+  the Underworld's `Endless.Main`, picked by `Dives.of` (`Endless.of`, `Endless.fold`); `Lib/Stretch.Second`,
+  `EndlessController.Second` (attribute `EndlessLaps2`), Course's `getLane2`, FishService's second stream. Offline:
+  `lune run tools/creatures/second_loop_check.luau <place>`. Not seen in Studio yet (w6).
 
 ## The areas built
 - **Inside the Beast (card 3B):** pink flesh floor, deep red walls, a deep red haze under the floor, bone teeth, a little

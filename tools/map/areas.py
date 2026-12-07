@@ -1011,7 +1011,7 @@ REGIONS = {
 }
 
 
-def dive(key, folder, title, origin, lands, wide, room, look):
+def dive(key, folder, title, origin, lands, wide, room, look, loop=None):
     """a dive's table for the generator from its lands, each (name, length, slope, region key)"""
     R = [REGIONS[l[3]] for l in lands]
     return {
@@ -1025,7 +1025,7 @@ def dive(key, folder, title, origin, lands, wide, room, look):
         # each area's far piece over the last room of its last land
         "Far": [(li, g["Far"], g.get("FarSide"), g.get("FarFlat", False), g.get("FarUp", 150.0)) for li, g in enumerate(R) if g.get("Far") and (li + 1 == len(R) or lands[li + 1][3] != lands[li][3])],
         "River": [g.get("River") for g in R],
-        "Room": room, "Look": look,
+        "Room": room, "Look": look, "Loop": loop,
     }
 
 
@@ -1036,12 +1036,20 @@ AREAS = {
         # neither is ever sent to a player in the other: the place streams the map about 2,400 studs round each player.
         # About 13,000 studs of +z are free here.
         (-12000.0, 0.0, 0.0),
-        [("Beast's Mouth", 500, 2.5, "beast"), ("Inside the Beast", 2600, 4.5, "beast"),
-         ("Starfall Trench", 2400, 6.0, "starfall"), ("Glitch Sea", 2400, 7.0, "glitch"),
-         ("Clockwork Deep", 2400, 8.0, "clockwork"), ("The Golden Core", 2400, 9.0, "golden")],
-        1.6,  # the lane's width over its start's, out of the mouth (the main dive is 1.8 half way down)
+        # Hugo after his playtest, 2026-12-07: "Make each segment a little longer, from areas 11-15, make land overall a
+        # little wider, add infinite loop to last segment". So each area about 22% longer than the first build (2,600
+        # and 2,400 each), the mouth kept (the room and the portal's landing don't move)
+        [("Beast's Mouth", 500, 2.5, "beast"), ("Inside the Beast", 3200, 4.5, "beast"),
+         ("Starfall Trench", 2900, 6.0, "starfall"), ("Glitch Sea", 2900, 7.0, "glitch"),
+         ("Clockwork Deep", 2900, 8.0, "clockwork"), ("The Golden Core", 2900, 9.0, "golden")],
+        1.9,  # the lane's width over its start's, out of the mouth (1.6 until 2026-12-07, Hugo: "a little wider"; the main dive is 1.8 half way down)
         {"HUB_HALF": 120.0, "HUB_BACK": -200.0},
         {"floor": (210, 96, 110), "face": BEAST_FACE, "top": BEAST_FLOOR, "strip": (240, 226, 204), "frame": BONE_SHADE},
+        # the last segment goes on for ever (Hugo, 2026-12-07; the main dive's endless Underworld, Shared/Endless): the
+        # Golden Core's last `Rooms` rooms are built so that their end is their start moved on (the same turns, pinches,
+        # bulges and walls round both necks), and one more round of them is built past the end, put away in the game.
+        # greybox.py writes where the loop's two lines are and the shift into path.json ("Loop"), for Config.SecondDive.Loop
+        {"Rooms": 3, "Tail": 1},
     ),
 }
 

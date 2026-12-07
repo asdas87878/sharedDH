@@ -71,7 +71,10 @@ local function getLane2(): Lane.Lane?
 	if #second == 0 or type(json) ~= "string" or json == "" then
 		return nil
 	end
-	lane2 = Lane.build(second, json)
+	-- (with the Golden Core's laps, Config.SecondDive.Loop: the server's "EndlessLaps2")
+	local laps = Net.Folder:GetAttribute("EndlessLaps2")
+	Endless.Second:begin(if type(laps) == "number" then laps else 0)
+	lane2 = Endless.Second:lane(Lane.build(second, json))
 	lane2Zones = State.Zones
 	return lane2
 end

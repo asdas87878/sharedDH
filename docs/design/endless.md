@@ -1,5 +1,12 @@
 # Endless: what comes after the Underworld
 
+## A second loop: the Golden Core (w1, 2026-12-07)
+The second dive's last land loops the same way (Hugo: "add infinite loop to last segment"): `Shared/Endless` is now a
+class, one loop per dive (`Endless.Main`, `Config.Endless`; `Endless.Second`, `Config.SecondDive.Loop`), and the old
+`Endless.x(...)` calls are the Underworld's, unchanged. `Endless.fold` picks the loop by `Dives.of` (x below SplitX and
+z below SplitZ, 100,000: the Underworld's laps pass x −6,000 only past z 118,000). What, where, the numbers:
+[portal areas](portal-areas.md), "The endless Golden Core".
+
 ## In a place that streams (the user, 2026-11-25: "Yes, do it")
 The user's place streams (Workspace.StreamingEnabled, 64 / 1,280), and the loop used to switch itself off there. Now
 (`Config.Endless.Stream` 1) the server holds the stretch's parts for each player who comes within `Config.Endless.Hold` (4,000

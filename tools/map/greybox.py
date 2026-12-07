@@ -235,7 +235,8 @@ def slope_at(at):
 
 
 depths = [START_DEPTH]  # the floor's depth every stud along the lane
-for k in range(int(TOTAL) + 400):
+# (an area that loops builds one more round of its loop past its last land's end: tools/map/areas.py, "Loop")
+for k in range(int(TOTAL) + (4000 if A and A.get("Loop") else 400)):
     depths.append(depths[-1] + math.tan(math.radians(slope_at(k + 0.5))))
 profile = [(float(k), depths[k]) for k in range(0, int(TOTAL) + 1, 100)]
 
@@ -270,6 +271,40 @@ for i, room in enumerate(rooms):
     swing += turn
     room["turn"], room["seed"] = turn, i
 
+# An area whose last segment goes on for ever (A["Loop"]; Hugo, 2026-12-07; the game's Shared/Endless shows the stretch
+# again and again, each lap moved on by the stretch's own end minus its start). So that a lap's start fits on to the
+# end before it, the stretch is built to repeat: its last Rooms rooms turn as much one way as the other (their end
+# faces the way their start does) and the last of them as much as the room before them (the bend over each joint is
+# the same bend), both sides pinch at its two ends, and past its end it is built once more (Tail rooms), the same rooms
+# with the same pinches, bulges and kinds of wall: what is built just before its end is then built against what a lap's
+# start is built against. That round past the end is put away in the game. LOOP: the stretch's s and its room numbers.
+LOOP = None
+LOOP_HEADING = -3.0  # degrees: the loop's stretch, on the whole, a little toward -x (0 is straight down +z)
+if A and A.get("Loop"):
+    _K, _TAIL = A["Loop"]["Rooms"], A["Loop"]["Tail"]
+    _prev = len(rooms) - _K - 1  # the room just before the stretch: it ends where the stretch begins
+    assert _prev >= 0 and rooms[_prev]["land"] == len(LANDS) - 1, "the loop's rooms must all be in the last land"
+    # the bend over each joint is chosen so that the stretch runs on, on the whole, a little toward -x (LOOP_HEADING):
+    # each lap is moved on by the stretch's end minus its start, and laps drifting toward +x would come over toward the
+    # main map (x -1,000 to 7,000) after some dozens of laps
+    for _try in range(3):  # (and if that bend alone can't, the room before it bends some of the way)
+        _h0 = sum(r["turn"] for r in rooms[:_prev])  # the heading before the joint's bend, degrees
+        _tp = max(-34.0, min(34.0, 2.0 * (LOOP_HEADING - _h0)))
+        _left = LOOP_HEADING - (_h0 + _tp / 2)
+        if abs(_left) < 0.5:
+            break
+        rooms[_prev - 1]["turn"] = max(-34.0, min(34.0, rooms[_prev - 1]["turn"] + _left))
+    rooms[_prev]["turn"] = _tp
+    for _j in range(1, _K):
+        rooms[_prev + _j]["turn"] = -_tp / (_K - 1)
+    rooms[_prev + _K]["turn"] = _tp
+    LOOP = {"S0": rooms[_prev]["s1"], "S1": rooms[-1]["s1"], "Prev": _prev, "K": _K}
+    LOOP["P"] = LOOP["S1"] - LOOP["S0"]
+    for _j in range(_TAIL):
+        _tw = rooms[_prev + 1 + _j]
+        rooms.append({"s0": _tw["s0"] + LOOP["P"], "s1": _tw["s1"] + LOOP["P"], "land": _tw["land"], "turn": _tw["turn"], "seed": _tw["seed"]})
+    BUILD_TO = FINE_TO = rooms[-1]["s1"]
+
 # each side's own spans, pinch to pinch. The left pinches where the rooms end; the right a part of a room away.
 spans = {-1: [], 1: []}
 left_p = [0.0] + [room["s1"] for room in rooms]
@@ -283,6 +318,11 @@ for i, room in enumerate(rooms[:-1]):
     # symmetry); the two sides go out of step from the second room on
     right_p.append(room["s1"] if i == 0 else room["s1"] + way * r.uniform(*OFFSET) * reach)
 right_p.append(rooms[-1]["s1"] + 200.0)
+if LOOP:  # both sides pinch at the stretch's ends, and past its end the right side pinches as it did a round before
+    right_p[LOOP["Prev"] + 1] = LOOP["S0"]
+    right_p[LOOP["Prev"] + 1 + LOOP["K"]] = LOOP["S1"]
+    for _i in range(LOOP["Prev"] + 2 + LOOP["K"], len(rooms)):
+        right_p[_i] = right_p[_i - LOOP["K"]] + LOOP["P"]
 for side, pinches in ((-1, left_p), (1, right_p)):
     for i, (a, b) in enumerate(zip(pinches, pinches[1:])):
         r = random.Random(5000 + i * 2 + (side > 0 and i > 0))  # the first span swells the same on both sides
@@ -293,6 +333,11 @@ for side, pinches in ((-1, left_p), (1, right_p)):
 for sp in spans[1]:  # never a rim on both sides at once
     if sp["kind"] == "rim" and any(o["kind"] == "rim" and o["s0"] < sp["s1"] and o["s1"] > sp["s0"] for o in spans[-1]):
         sp["kind"] = "hill"
+if LOOP:  # past the stretch's end each side's spans are those a round before: the same swell, kind and seed
+    for side in (-1, 1):
+        for _i in range(LOOP["Prev"] + 1 + LOOP["K"], len(spans[side])):
+            _tw = spans[side][_i - LOOP["K"]]
+            spans[side][_i].update({"bulge": _tw["bulge"], "kind": _tw["kind"], "seed": _tw["seed"]})
 
 
 def by_stud(things):
@@ -1783,7 +1828,7 @@ else:
     # the area's far piece (the Beast: a huge dark fish), floating over the last room, turned broadside to the way
     # you come, kept under the water; nothing collides with it
     for far_li, far_fn, far_side, far_flat, far_up in A["Far"]:  # each area's far piece over the last room of its last land
-        far_s = (starts[far_li + 1] if far_li + 1 < len(starts) else BUILD_TO) - 260.0
+        far_s = (starts[far_li + 1] if far_li + 1 < len(starts) else LOOP["S1"] if LOOP else BUILD_TO) - 260.0  # (in a loop: its last room, so each lap has it)
         bs = setpieces.bricks_of(far_fn, 0, seed=11)
         far_scale = 2.2
         side_ = far_side if far_side is not None else (1 if far_li % 2 else -1)  # over one side, off the riders' line (the sun: ahead)
@@ -1798,6 +1843,14 @@ else:
         count["prop"] += 1
     # a molten river down the lane where an area has one (the Golden Core): lit strips laid on the floor end to end,
     # wandering a little either side of the middle; flat, and nothing collides with them
+    def wander(t_):
+        """how far the river is off the middle, -1 to 1: about 1,630 studs a sway, and in a land that loops a whole
+        number of sways to the loop, so a lap's river runs on from the one before"""
+        if LOOP:
+            n_ = max(1, round(LOOP["P"] / (2 * math.pi * 260.0)))
+            return math.sin(2 * math.pi * n_ * (t_ - LOOP["S0"]) / LOOP["P"])
+        return math.sin(t_ / 260.0)
+
     for li, river in enumerate(A["River"]):
         if not river:
             continue
@@ -1805,7 +1858,7 @@ else:
         at = starts[li] + 40.0
         while at < s1 - 20.0:
             nxt = at + 16.0
-            xa, xb = (width(t_) * 0.16 * math.sin(t_ / 260.0) + (half(1, t_) - half(-1, t_)) / 2 for t_ in (at, nxt))
+            xa, xb = (width(t_) * 0.16 * wander(t_) + (half(1, t_) - half(-1, t_)) / 2 for t_ in (at, nxt))
             pa, pb = across(at, xa), across(nxt, xb)
             fwd = (pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2])
             L = math.sqrt(sum(c * c for c in fwd))
@@ -1861,6 +1914,20 @@ json.dump({"PathFields": "s, x, y, z, w, c. x and z are the lane's true middle; 
            "BigWorld": big_world,
            "Lands": [{"Name": l[0], "S0": st} for l, st in zip(LANDS, starts)], "Profile": [[round(a_, 1), round(-b_, 1)] for a_, b_ in profile]},
           open(os.path.join(OUT, "path.json"), "w"), indent=1)
+if LOOP:  # where the loop is, for the game (Config.SecondDive.Loop): two lines across the lane, LOOP_BACK before each
+    # of the stretch's ends (so the flags at its first neck are in it, and those at the neck past its end are not), in
+    # the world (the area's Origin added), and what a lap moves by. The lane is the path's true middle, as the game's
+    LOOP_BACK = 30.0
+    _a, _b = (across(v, (half(1, v) - half(-1, v)) / 2) for v in (LOOP["S0"] - LOOP_BACK, LOOP["S1"] - LOOP_BACK))
+    _o = A["Origin"]
+    loop_out = {"From": round(_a[2] + _o[2], 1), "To": round(_b[2] + _o[2], 1), "ShiftX": round(_b[0] - _a[0], 1),
+                "ShiftY": round(floor_y(LOOP["S1"] - LOOP_BACK) - floor_y(LOOP["S0"] - LOOP_BACK), 1),
+                "S0": round(LOOP["S0"], 1), "S1": round(LOOP["S1"], 1), "Rooms": LOOP["K"],
+                "HeadingFrom": round(math.degrees(heading(LOOP["S0"])), 2), "HeadingTo": round(math.degrees(heading(LOOP["S1"])), 2)}
+    info_ = json.load(open(os.path.join(OUT, "path.json")))
+    info_["Loop"] = loop_out
+    json.dump(info_, open(os.path.join(OUT, "path.json"), "w"), indent=1)
+    print("loop:", loop_out)
 kinds = {}
 for p in parts:
     kinds[p["k"]] = kinds.get(p["k"], 0) + 1

@@ -153,6 +153,9 @@ local zoneSlice: { [number]: number } = {}
 -- where the endless Underworld's first lap begins down the stream, and how long a lap is (Stream.loop; nil: no laps)
 local loopAt: number? = nil
 local lapLength = 0
+-- and the second dive's Golden Core's (Config.SecondDive.Loop, Endless.Second: s from OFFSET on, as all of that dive's)
+local loopAt2: number? = nil
+local lapLength2 = 0
 local STREAM_LAPS = 2 -- the stream is built through this many laps, and the rest are like them (Stream.loop)
 
 -- The second dive (Config.SecondDive, Shared/Dives; NULLROOM m1): the partner's map behind the portal has its own lane
@@ -172,6 +175,14 @@ end
 -- s from the start of its own dive (for what goes by how far into the dive: the gate's gathering)
 local function diveS(s: number): number
 	return if inSecond(s) then s - OFFSET else s
+end
+
+-- Whether s is in a lap of either dive's loop (past where its built stretch first ends)
+local function inLaps(s: number): boolean
+	if inSecond(s) then
+		return loopAt2 ~= nil and s >= loopAt2
+	end
+	return loopAt ~= nil and s >= loopAt
 end
 
 local St = {}
@@ -296,6 +307,9 @@ local function zoneTo(z: number): number
 	if z == mainLands then
 		return loopAt or stream.Length
 	end
+	if z == #zones and loopAt2 then
+		return loopAt2 -- (the Golden Core's laps: their own slices)
+	end
 	return zoneFrom[z + 1] or St.last(zoneFrom[z] or 0)
 end
 
@@ -324,7 +338,10 @@ end
 -- every new fish that one, for looking at them.
 -- `s`: where the fish is down the stream (in the endless Underworld's laps the odds are a hair better: Config.Endless)
 local function betterAt(s: number): number
-	return if loopAt and not inSecond(s) then Endless.odds(s - loopAt) else 1
+	if inSecond(s) then
+		return if loopAt2 then Endless.Second:odds(s - loopAt2) else 1
+	end
+	return if loopAt then Endless.odds(s - loopAt) else 1
 end
 local function rollVariant(s: number): string
 	local variant = Config.rollVariant(rng:NextNumber(), betterAt(s))
@@ -593,6 +610,9 @@ local function newSlices(): { Slice }
 		for z = mainLands + 1, #zones do
 			local s0 = St.fromLane(OFFSET + two.ZoneStart[z - mainLands])
 			local s1 = St.fromLane(OFFSET + two.ZoneEnd[z - mainLands])
+			if z == #zones and loopAt2 then
+				s1 = loopAt2 -- (the Golden Core's laps: their own slices go on from there, below)
+			end
 			local length = s1 - s0
 			if length > 1 and hasRoster(z) then
 				local n = math.max(1, math.floor(length / sp.Slice + 0.5))
@@ -623,6 +643,35 @@ local function newSlices(): { Slice }
 						Zone = z,
 						Want = 0,
 						Stock = stockOf,
+					})
+				end
+			end
+		end
+		-- the Golden Core's laps (Config.SecondDive.Loop), each as its land, stocked as the main dive's laps are
+		local goldLand = #zones
+		if loopAt2 and lapLength2 > 1 and hasRoster(goldLand) then
+			local n = math.max(1, math.floor(lapLength2 / sp.Slice + 0.5))
+			local full: { number } = table.create(n, 1)
+			local sum = 0
+			for k = 1, n do
+				local band = St.width(loopAt2 + lapLength2 * (k - 0.5) / n)
+				full[k] = math.clamp(band / math.max(sp.FullBand, 1), math.clamp(sp.ThinLeast, 0.05, 1), 1)
+				sum += full[k]
+			end
+			local want = math.max(n, math.floor(lapLength2 / 1000 * sp.PerThousand * sum / n))
+			for lap = 1, Endless.Second:laps() do
+				local from = loopAt2 + lapLength2 * (lap - 1)
+				local dealt = 0
+				for k = 1, n do
+					local before = dealt
+					dealt += full[k] / sum
+					local share = math.floor(want * dealt + 1e-6) - math.floor(want * before + 1e-6)
+					table.insert(list, {
+						Start = from + lapLength2 * (k - 1) / n,
+						End = from + lapLength2 * k / n,
+						Zone = goldLand,
+						Want = 0,
+						Stock = math.max(1, share),
 					})
 				end
 			end
@@ -1541,7 +1590,7 @@ local function secretStep(w: Wild, per: { [number]: number }): boolean
 	if w.SecretLeave then
 		return hidden
 	end
-	local past = not w.Slice or w.Zone ~= w.Type.Home or (loopAt ~= nil and w.S >= loopAt and not inSecond(w.S))
+	local past = not w.Slice or w.Zone ~= w.Type.Home or inLaps(w.S)
 	if past and hidden then
 		loopSecret(w, per)
 	end
@@ -1603,7 +1652,7 @@ local function topUp(limit: number, anywhere: boolean?)
 	for _, w in wild do
 		if not w.Rider and not w.Reserved and not w.CoastToken then
 			if w.Parked then
-				local lapped = if loopAt and w.S >= loopAt and not inSecond(w.S) then sliceAt(w.S) else nil
+				local lapped = if inLaps(w.S) then sliceAt(w.S) else nil
 				if if lapped then slices[lapped].Want > 0 else live[w.Zone] then
 					w.S += meanSpeed(w) * elapsed
 				end
@@ -2594,19 +2643,22 @@ end
 
 -- The few things of the map past the loop's end (its last flags and a bit of wall) are taken out of the water while the
 -- Underworld goes on: the next lap's start stands there. Kept in ServerStorage, not destroyed.
-local function putTailAway()
-	local map = workspace:FindFirstChild("ClaudeBlockout")
-	local laneFolder = map and map:FindFirstChild("Lane")
+-- (`map`: the map whose Lane it is, ClaudeBlockout if none; `loop`: its loop, the main dive's if none. The second
+-- dive's Golden Core has its own: Config.SecondDive.Loop, its tail past the stretch a whole round of it)
+local function putTailAway(map: Instance?, loop: Endless.Loop?)
+	local which: Endless.Loop = loop or Endless.Main
+	local built = map or workspace:FindFirstChild("ClaudeBlockout")
+	local laneFolder = built and built:FindFirstChild("Lane")
 	if not laneFolder then
 		return
 	end
 	local away = Instance.new("Folder")
-	away.Name = "EndlessTail"
+	away.Name = if which.Dive == 2 then "EndlessTail2" else "EndlessTail"
 	away.Parent = ServerStorage
 	for _, group in laneFolder:GetChildren() do
 		for _, child in group:GetChildren() do
 			local unit = Endless.unit(child)
-			if unit and Endless.tail(group.Name, child.Name, unit.Z) then
+			if unit and which:tail(group.Name, child.Name, unit.Z) then
 				child.Parent = away
 			end
 		end
@@ -2614,15 +2666,22 @@ local function putTailAway()
 end
 
 -- In a place that streams, the stretch is kept on the machines of the players near it (Lib/Stretch says why)
-local function holdStretch()
-	local map = workspace:FindFirstChild("ClaudeBlockout")
-	local laneFolder = map and map:FindFirstChild("Lane")
+local function holdStretch(map: Instance?, holder: typeof(Stretch.Second)?)
+	local built = map or workspace:FindFirstChild("ClaudeBlockout")
+	local laneFolder = built and built:FindFirstChild("Lane")
 	if not laneFolder or not workspace.StreamingEnabled then
 		return
 	end
-	local units, parts = Stretch.make(laneFolder)
-	Stretch.start()
-	print(`[FishService] the Underworld's stretch is held for the players near it: {units} things, {parts} parts`)
+	local units, parts
+	if holder then
+		units, parts = holder.make(laneFolder)
+		holder.start()
+	else
+		units, parts = Stretch.make(laneFolder)
+		Stretch.start()
+	end
+	local name = if holder then "the Golden Core's" else "the Underworld's"
+	print(`[FishService] {name} stretch is held for the players near it: {units} things, {parts} parts`)
 end
 
 function FishService.Init()
@@ -2672,8 +2731,50 @@ function FishService.Init()
 		for _, point in l2.Points do
 			lowest = math.min(lowest, point.Y)
 		end
-		local s2 = Stream.build(l2, Zones.bigAssets(folder))
+		-- the Golden Core's laps (Config.SecondDive.Loop, Endless.Second), as the Underworld's above
+		local loop2 = Endless.Second
+		local laps2, why2 = 0, nil
+		if Config.SecondDive.Loop.On == 1 then
+			laps2, why2 = loop2:count(l2, workspace.FallenPartsDestroyHeight)
+			if laps2 > 0 and workspace.StreamingEnabled and Config.SecondDive.Loop.Stream == 0 then
+				laps2, why2 = 0, "Workspace.StreamingEnabled is on"
+			end
+		end
+		if why2 then
+			warn("[FishService] the Golden Core does not go on (Config.SecondDive.Loop): " .. why2)
+		end
+		loop2:begin(laps2)
+		local big2 = Zones.bigAssets(folder)
+		for i = 1, #big2 do
+			for _, row in loop2:copies(big2[i], STREAM_LAPS) do
+				table.insert(big2, row)
+			end
+		end
+		local s2 = Stream.build(loop2:lane(l2, STREAM_LAPS), big2)
 		print("[FishService] the second dive's stream: " .. s2.Report)
+		if laps2 > 0 then
+			local long2 = loop2:lane(l2)
+			local from2, length2 = Stream.loop(s2, long2, loop2)
+			if from2 and length2 then
+				l2, loopAt2, lapLength2 = long2, OFFSET + from2, length2
+				putTailAway(folder, loop2)
+				holdStretch(folder, Stretch.Second)
+				print(
+					string.format(
+						"[FishService] the Golden Core goes on: %d laps of %.0f studs from %.0f down its stream",
+						laps2,
+						length2,
+						from2
+					)
+				)
+			else
+				warn("[FishService] the Golden Core does not go on: the herd's stream does not cross the loop")
+				laps2 = 0
+				loop2:begin(0)
+				s2 = Stream.build(l2, Zones.bigAssets(folder))
+			end
+		end
+		Net.Folder:SetAttribute("EndlessLaps2", laps2)
 		lane2, stream2 = l2, s2
 		zones = Zones.join(zones, second)
 		if lowest < workspace.FallenPartsDestroyHeight + 200 then

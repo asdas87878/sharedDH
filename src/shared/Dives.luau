@@ -12,9 +12,10 @@ function Dives.on(): boolean
 	return Config.SecondDive.On == 1
 end
 
--- The dive a place is in, by how far over toward -x it is
+-- The dive a place is in, by how far over toward -x it is (and not as far down +z as the main dive's later laps)
 function Dives.of(position: Vector3): number
-	if Config.SecondDive.On == 1 and position.X < Config.SecondDive.SplitX then
+	local sd = Config.SecondDive
+	if sd.On == 1 and position.X < sd.SplitX and position.Z < sd.SplitZ then
 		return 2
 	end
 	return 1

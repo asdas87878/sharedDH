@@ -58,3 +58,7 @@ doing this kind of work carry it. Keep it up to date HERE from now on, the way C
   `AREA=second python tools/map/greybox_luau.py`; the loader (`tools/studio/areas/second/*.luau`) builds only
   `Workspace.PortalAreas.SecondDive` (room folder `Room`, landing marker `PortalLanding`). Without `AREA` both build the
   main map byte for byte as before: check that after any change to `greybox.py`.
+  **Longer, wider, endless (w1, 2026-12-07):** areas 2,900 each, `Wide` 1.9, and the Golden Core loops: the area's
+  `{"Rooms": 3, "Tail": 1}` makes `greybox.py` shape its last rooms into a seamless stretch and write path.json "Loop";
+  copy those four numbers into `Config.SecondDive.Loop` after any change, and run
+  `lune run tools/creatures/second_loop_check.luau <place>` (it fails when they differ).

@@ -4132,6 +4132,39 @@ Config.SecondDive = {
 	-- a land with none of its own kinds yet (Config.Fish Home = that land) swims this land's: the Underworld's, as b1
 	-- planned (progression-2, "Lands 11-15"). Aki's (m2) new kinds take over a land as soon as it has some.
 	Roster = 10,
+	-- a place is in the second dive only nearer the start than this, too (z): past it the main dive's endless laps,
+	-- which go over toward -x by 224 a lap, are the only thing there (they pass SplitX at lap 40, z 118,000; the
+	-- second dive's last lap ends by z 92,000)
+	SplitZ = 100000,
+	-- The Golden Core's last segment goes on for ever (Hugo, 2026-12-07: "add infinite loop to last segment"), as the
+	-- main dive's Underworld does (Config.Endless: the same fields, the same sums in Shared/Endless as Endless.Second,
+	-- each player's own machine showing the stretch's parts at the lap nearest its camera; the fish and the Oxygen as
+	-- they are, the sizes' and colours' odds a hair better with distance). The map is built for it (tools/map/areas.py,
+	-- "Loop": the stretch's end is its start moved on), and From, To and the shift are the map's own, written by
+	-- tools/map/greybox.py into art/map/areas/second/path.json ("Loop"): copy them here after a rebuild
+	-- (tools/creatures/second_loop_check.luau checks they agree). Off with the second dive, or with On 0.
+	Loop = {
+		On = 1, -- 1: the Golden Core goes on (when the second dive is on); 0: it ends where it is built
+		From = 13226.7, -- the stretch's first line across the lane, z (30 studs before its first neck)
+		To = 14956, -- and its last (30 before the neck a lap on)
+		ShiftX = -61.6, -- each lap is this far over (toward -x, away from the main map),
+		ShiftY = -279.2, -- and this far lower
+		Laps = 44, -- at most (76,000 studs, about 7 minutes at full pace; its last lap ends before z 92,000: SplitZ)
+		Spare = 400,
+		Near = 80,
+		Blend = 400,
+		Over = { Seabed = { 48, 32 }, Ground = { 64, 64 }, Walls = { 8, 8 }, Barrier = { 8, 8 } } :: { [string]: { number } },
+		Gate = 0, -- (no gate of flags at From: the flags at its first neck are the stretch's own, shown every lap)
+		Slab = 16,
+		Long = 32,
+		Ready = 1500,
+		Batch = 400,
+		Hold = 4000,
+		Stream = 1,
+		OddsMinute = 0.01,
+		OddsPace = 175,
+		OddsMost = 0.1,
+	},
 }
 -- (Studio only: Workspace's "SecondDiveOn" 1 switches it on for a test, nothing changed here; never in a live game)
 -- (pcall'd: the offline Lune checks load this file with a RunService and a workspace that have neither)

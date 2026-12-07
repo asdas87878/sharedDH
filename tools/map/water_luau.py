@@ -51,6 +51,36 @@ if os.environ.get("SECOND") == "1":
         starts.append(SECOND_S + land["S0"])
         ZONES = ZONES + [look]
     rows += ["{ %g, %g, %d }" % (r[1] + ox, r[3] + oz, round(SECOND_S + r[0])) for r in info2["Path"]]
+
+    # Both dives' endless laps (NULLROOM w1, 2026-12-07): the script looks for the line's nearest point, and from about
+    # the Golden Core's 15th lap the main line's end is nearer than the second's, so its laps would get the Underworld's
+    # water (and with these rows, the Underworld's far laps the Golden Core's). So each loop's stretch goes on in the
+    # line, lap after lap, a point every 8 rows (192 studs), each with its own s: the same land's look all the way.
+    import re
+
+    config = open(os.path.join(ROOT, "src", "shared", "Config.luau"), encoding="utf-8").read()
+
+    def laps_of(head):
+        block = config[config.index(head):]
+        block = block[:block.index("\n}") if head.startswith("Config.") else block.index("\n\t}")]
+        num = {k: float(re.search(r"\n\s*%s = (-?[\d.]+)" % k, block).group(1)) for k in ("On", "From", "To", "ShiftX", "Laps")}
+        return num if num["On"] == 1 else None
+
+    def lap_rows(path, x0, z0, s0, loop, laps):
+        out = []
+        stretch = [r for r in path if loop["From"] <= r[3] + z0 <= loop["To"]][::8]
+        for k in range(1, int(laps) + 1):
+            for r in stretch:
+                out.append("{ %g, %g, %d }" % (r[1] + x0 + loop["ShiftX"] * k, r[3] + z0 + (loop["To"] - loop["From"]) * k,
+                                               round(s0 + r[0])))
+        return out
+
+    main_loop = laps_of("Config.Endless = {")
+    if main_loop:
+        rows += lap_rows(info["Path"], 3000, 0, 0, main_loop, main_loop["Laps"])
+    second_loop = laps_of("\tLoop = {") if info2.get("Loop") else None
+    if second_loop:
+        rows += lap_rows(info2["Path"], ox, oz, SECOND_S, second_loop, second_loop["Laps"])
 zones = ",\n\t".join("{ %.10g, %s, %d, %s, %g, %g, %s, %g, %s }" % (s0, c3(z["water"]), z["see"], c3(z["tint"]), z["vivid"], z["shafts"], c3(z["specks"]),
                                                                     z["thick"], c3(z["ceiling"]))
                        for s0, z in zip(starts, ZONES))

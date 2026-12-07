@@ -607,11 +607,13 @@ end
 -- first two laps (Endless.lane(lane, 2), through both joints, by the same rules as everywhere: the rays fold), so from
 -- the middle of lap 1 to the middle of lap 2 it is one whole lap with a joint in it: that is repeated. `lane` is the lane
 -- with all its laps. Returns where the first lap begins and how long one is, studs of stream; nil (and nothing done) if
--- the stream does not go that far.
-function Stream.loop(stream: Stream, lane: Lane.Lane): (number?, number?)
-	local e = Config.Endless
-	local laps = Endless.laps()
-	local shift = Endless.shift()
+-- the stream does not go that far. `loop`: the dive's loop (the main dive's, Config.Endless, if none: Endless.Second is
+-- the second dive's)
+function Stream.loop(stream: Stream, lane: Lane.Lane, loop: Endless.Loop?): (number?, number?)
+	local which: Endless.Loop = loop or Endless.Main
+	local e = which.Get()
+	local laps = which:laps()
+	local shift = which:shift()
 	local function crossing(z: number): number?
 		for k = stream.Count - 1, 1, -1 do
 			local a, b = stream.Z[k], stream.Z[k + 1]
