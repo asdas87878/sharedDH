@@ -43,6 +43,8 @@ struggle and fail rows. `src/` is the same at `bfd53723`. Logs are in `work/m3/`
   - The ride went 11 → 12 → 13 → 14 → 15, Riding at every join, 13-15 s a land and 37 s in the Golden Core.
   - It reached 4,161 m and held at the lane's end (15,035 of 15,092 studs).
   - **FPS on Hugo's PC:** 16.6 ms mean in every land (60 fps), worst frame 22-28 ms, no frame over 33 ms, no errors.
+    The 15 s ride in each land (`work/m3/tour.log`) had the same mean, but land 14 had two frames over 33 ms (worst
+    47.6 ms); the worst in the other lands was 21.5-30.5 ms.
     Not measured on a phone.
   - The spawn, portal and through runs were on `083a2626`. FishService, Zones, PortalService and Course are unchanged
     since, so they stand for main.
