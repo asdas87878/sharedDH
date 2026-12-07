@@ -1,7 +1,7 @@
 # Update 2 launch: how to advertise the Second Dive
 
 Up: [the second dive in the game](second-dive.md), [the portal areas](portal-areas.md), [the metrics log](../metrics/ride-a-fish.md),
-[the game page](../plans/game-page.md). Images: [update-2 images](update-2-images.md) (p1, Fumi). NULLROOM mission
+[the game page](../plans/game-page.md). Images: p1 (Fumi) is making the update's event images (its note `update-2-images.md` was not in the repo when this was written). NULLROOM mission
 "Ride a Fish update 2 prep", task p2 (Wren), 2026-12-07.
 
 **State: a plan and drafts only.** Nothing is posted, created, renamed or spent. Every money line is Hugo's call. The
@@ -12,8 +12,8 @@ copy-ready text is in `/home/hugo/Pictures/Ride a Fish/update-2/text/` (outside 
 1. **Update 2 is a free moment, not a paid one.** Roblox's own free tools (an Event with Notify Me, an update
    announcement, the Promotional Text field, a short name tag, new thumbnails) plus three short videos carry it. No ad
    money goes in until the metrics log's stop line is cleared (section 5).
-2. **It speaks to players who are already deep.** A typical player needs about 5 hours to reach the Underworld, where
-   the portal is ([progression 2](progression-2.md)), and only 1 to 8 players return a day (metrics log). A paid ad
+2. **It speaks to players who are already deep.** A typical player needs about 5 hours to reach the Underworld, which
+   holds the portal ([progression 2](progression-2.md)), and only 1 to 8 players return a day (metrics log). A paid ad
    for the update still has to sell the first hour; the five new areas can only be the tease in it.
 3. **Publishing it reverses the Handoff's PortalAreas rule.** Every publish so far had to delete
    `Workspace.PortalAreas`; this one has to ship it. That publish path isn't written yet (section 2).
@@ -35,7 +35,7 @@ From the [metrics log](../metrics/ride-a-fish.md), entry 2026-12-02, the only en
 
 What follows:
 - The Ads Manager's **Lapsed Players** audience (people who played 30 to 180 days ago) needs 20,000 lapsed players.
-  **Recent Players** needs 10,000 (official doc). We have about 560 players in all, so neither is open to us. "Bring
+  **Recent Players** needs 10,000 (official doc). We had about 560 players in all as of 2026-12-02, so neither is open to us. "Bring
   old players back" can only be done with free tools: the update announcement, an Event's Notify Me, and the name tag.
 - Most of the free reach is people who already favourited the game or opted in, which is a small group today. The
   short videos are the only free route to new players.
@@ -126,7 +126,7 @@ with shot list, text, caption and hashtags, is in `social-posts.md`. In short:
 
 | # | When | Recipe | Length | Sound family | Line |
 |---|---|---|---|---|---|
-| 1 | Launch day, 1 to 2 h after the publish (the game must be live when people click) | **C, map fly-through**: five areas with five colours is C's whole case | ~18 s | 5 (sad / nostalgic remix), alternates from 4 | "We added a second dive under the sea 🌀" |
+| 1 | Launch day, 1 to 2 h after the publish (the game must be live when people click) | **C, map fly-through**: five areas with five colours is C's whole case | ~18 s, two spots per area so the place changes every 1.5 to 2.5 s | 5 (sad / nostalgic remix), alternates from 4 | "Would you ride into our second dive? 🌀" (C's line must be a question or invitation) |
 | 2 | 2 to 3 days before, **only if the date is fixed** | **A, hype teaser** | ~12 s | 1 (hard edit / phonk) | "THE SECOND DIVE" / the real day |
 | 3 | 3 to 5 days after | **F, devlog**: bohdev's format had the best share rate of the six references (2.7%) | ≤ 60 s | 3 (slowed vocal phonk) | "Can you reach the bottom of our second dive???" |
 | — | Daily, first week | Everyday clip: one new creature tamed or throwing its rider | 8 to 15 s | any family | the creature's name |
@@ -195,8 +195,8 @@ needs code, so it isn't for this update.
 | Tier | Money | What | When |
 |---|---|---|---|
 | **Free** | $0 | All of section 3, all of section 4, the description and log text | Always; it's the plan |
-| **Small** | about $20 to $60 | **Step 1:** the old ad again, same budget and settings as before (the measurement the log asks for). **Step 2, only if D1 ≥ 4%:** a Plays campaign, All Players, console off, broad geo, the old winner plus two update thumbnails, a lifetime budget over 3 to 5 days, starting 24 h before the Event so Learning ends by launch | After the next metrics entry |
-| **~$500** | about $500, **one of two** | **(A) If the under-16 gate isn't passed:** open the game to under-16s first, since our players are mostly under 16 and ads can't reach them until then. The cheap way is a capped **Qualify for Kids and Select** campaign toward the 100 highly engaged plays. The sure way is the **50,000 Robux expedited review** (about $500 in bought Robux; it comes back as Robux, not dollars, after 90 days if the game keeps 25 highly engaged players). **(B) If it is passed:** about $300 of Plays ads in three stages with a stop after each ($50, then $100, then $150; stop if that cohort's D1 is under 4%), about $100 to boost the best organic clip on TikTok (Commercial Music Library only), and about $100 kept back | Only on Hugo's word, and above the ~$200 total set on 2026-11-17 (Decisions) |
+| **Small** | about $20 to $60 | **Step 1:** the old ad again, same budget and settings as before (the measurement the log asks for). **Step 2, only if D1 ≥ 4%:** a Plays campaign, All Players, console off, broad geo, the old winner plus two update thumbnails, a lifetime budget over 3 to 5 days. It starts only once the update is live (a creative must show what a player can do today, so no update thumbnails before the publish) | After the next metrics entry |
+| **~$500** | about $500, **one of two** | **(A) If the under-16 gate isn't passed:** open the game to under-16s first, since our players are mostly under 16 and ads can't reach them until then. The cheap way is a capped **Qualify for Kids and Select** campaign toward the 100 highly engaged plays. The sure way is the **50,000 Robux expedited review** (about $500 in bought Robux; it comes back as Robux, not dollars, after 90 days if the game keeps 25 highly engaged players). ****Note: the user left the 50,000 Robux fee out on 2026-11-17 (Decisions: about $200 in all); it is listed only because this task asked for a ~$500 tier.** (B) If it is passed:** about $300 of Plays ads in three stages with a stop after each ($50, then $100, then $150; stop if that cohort's D1 is under 4%), about $100 to boost the best organic clip on TikTok (Commercial Music Library only), and about $100 kept back | Only on Hugo's word, and above the ~$200 total set on 2026-11-17 (Decisions) |
 
 Not ours to spend on: Rewarded Video and the coming pre-roll ads are ways to **earn** (the monetisation task's
 territory), not to advertise. Rewarded Video needs the content questionnaire and is only shown to players 13+.
@@ -211,7 +211,7 @@ territory), not to advertise. Rewarded Video needs the content questionnaire and
   evening to fill them. The Philippines and Thailand are asleep then (01:00 and 00:00); they come in on the Sunday.
 - **Date:** not fixed. Hugo's playtest of lands 11-15 is 2026-12-08, and the gates in section 2 are open. The rule:
   **the first Saturday after every gate is clear.** Saturday 19 December, the start of most US winter breaks, is the
-  natural target; Saturday 26 December is the fallback. Christmas to New Year has Roblox's biggest days.
+  natural target; Saturday 26 December is the fallback. Christmas to New Year has Roblox's biggest days (a commercial source, via search).
 - **Don't publish on a Friday night and leave.** The doc recommends restarting servers after a publish, and somebody
   should watch the first hour.
 
@@ -221,6 +221,8 @@ territory), not to advertise. Rewarded Video needs the content questionnaire and
 - [ ] Every 2a gate is ticked, and the 2b publish path is written by game-code and Hugo.
 - [ ] The five badges exist (created the same day, so all five are free), with their award code merged.
 - [ ] The event is created (Private), with p1's thumbnail; tick Off-Platform Featuring if the start is 7+ days away.
+      Featuring says not to change the event after submitting, and the Private-to-Public flip may count as a change.
+      So for featuring, create it final and Public at T-8 or earlier. That commits to the date in public.
 - [ ] Footage filmed from the update-2 place; videos 1 and 2 cut and checked against the Ad guidelines' "Done when"
       list; the sounds picked with their rights stated.
 - [ ] Every line of the drafts checked against the build: the fish count in the Index, the saddles, the badges, and
@@ -273,7 +275,7 @@ Facts the drafts use, checked in the code and notes:
 - The area names and order from [second dive](second-dive.md); [progression 2](progression-2.md)'s hours table uses
   an older order, and its land names weren't used.
 - Depth 2,700 m to about 4,150 m.
-- The portal is at the Underworld's end.
+- The portal stands in the Underworld's second lap, and the lane still runs on past it (`Config.Endless`; the planned end is in [progression 2](progression-2.md) and not built). So the drafts say "deep in the Underworld", never "its end".
 
 The game's total creature count isn't stated anywhere in the drafts. `Config.FishStats` has 119 rows and the game page
 says 84 before the update, so check the Index count on the day.
