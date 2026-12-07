@@ -62,8 +62,8 @@ local veil: Frame? = nil
 local warm: ColorCorrectionEffect? = nil
 
 -- For the checks (tools/studio/portal_check.luau): what happened, and when
--- (StepMean and StepMost: this controller's own work a frame, ms, while the portal is in the world; Nets: cuts the
--- net started, crossing the face with no pull running; LastSkip and Skips: why a pull did not begin in its window)
+-- (StepMean and StepMost: this controller's own work a frame, ms, while the portal is in the world; Nets: holds the
+-- net began, crossing the face with no pull running (Cuts says whether they went through); LastSkip and Skips: why a pull did not begin in its window)
 PortalController.Stats = {
 	Pulls = 0,
 	Cuts = 0,
@@ -78,6 +78,19 @@ PortalController.Stats = {
 	StepMost = 0,
 }
 local gate = Gate.new(PortalController.Stats)
+local frame: Gate.Frame = {
+	Now = 0,
+	Ready = true,
+	Mode = "",
+	Dying = false,
+	Aloft = false,
+	D = nil,
+	Across = false,
+	Toward = 0,
+	Rd = nil,
+	RAcross = false,
+	Landed = false,
+}
 
 local function cfg()
 	return Config.Portal
@@ -142,12 +155,12 @@ end
 -- The site's frame and the canyon, from the numbers (no rays: the map's parts here may stand in another lap on our
 -- screen, and in a place that streams may not be here yet); the same until the shift or the lap change
 local siteWas: Build.Site? = nil
-local siteKey = ""
+local siteShift = Vector3.zero
+local siteLap = -1
 local function site(): Build.Site
 	local shift, lap = Endless.shift(), cfg().Lap
-	local key = tostring(shift) .. "|" .. tostring(lap)
-	if not siteWas or key ~= siteKey then
-		siteWas, siteKey = Build.site(shift, lap), key
+	if not siteWas or shift ~= siteShift or lap ~= siteLap then
+		siteWas, siteShift, siteLap = Build.site(shift, lap), shift, lap
 	end
 	return siteWas :: Build.Site
 end
@@ -246,9 +259,8 @@ local function cut(): boolean
 	if character and character ~= thing then
 		clearTrails(character)
 	end
-	local stats = PortalController.Stats
-	stats.Cuts += 1
-	stats.Carried = by
+	-- (Stats.Cuts is counted by Gate.cut)
+	PortalController.Stats.Carried = by
 	cutFrame = true
 	return true
 end
@@ -336,20 +348,18 @@ local function step()
 	if me then
 		rd = (Build.faceOf(centre, me.Position))
 	end
-	local frame: Gate.Frame = {
-		Now = now,
-		Ready = true,
-		Mode = State.Mode,
-		Dying = State.dying(),
-		Aloft = State.SubAloft,
-		D = d,
-		Across = root ~= nil and Build.acrossOf(st, root.Position),
-		Toward = if root then root.AssemblyLinearVelocity:Dot(centre.LookVector) else 0,
-		Rd = rd,
-		RAcross = me ~= nil and Build.acrossOf(st, me.Position),
-		-- (a ray: only while it is wanted)
-		Landed = gate.Phase == "Hold" and landed(),
-	}
+	-- (one table, filled each frame: no garbage)
+	frame.Now = now
+	frame.Mode = State.Mode
+	frame.Dying = State.dying()
+	frame.Aloft = State.SubAloft
+	frame.D = d
+	frame.Across = root ~= nil and Build.acrossOf(st, root.Position)
+	frame.Toward = if root then root.AssemblyLinearVelocity:Dot(centre.LookVector) else 0
+	frame.Rd = rd
+	frame.RAcross = me ~= nil and Build.acrossOf(st, me.Position)
+	-- (a ray: only while it is wanted)
+	frame.Landed = gate.Phase == "Hold" and landed()
 	local was = gate.Phase
 	local act = Gate.step(gate, frame, c)
 	if act == "Pull" or act == "Net" then

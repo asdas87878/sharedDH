@@ -247,8 +247,10 @@ function Gate.step(s: State, f: Frame, c: Settings): string?
 			s.Stats.LastHold = held
 			return "Cut"
 		end
-		-- (in a hop the hop's controller moves us: wait for it to land, a while longer than for the ground, then let go)
-		if not can and held >= math.max(c.HoldMost, c.HopMost or c.HoldMost) then
+		-- (in a hop the hop's controller moves us: wait for it to land, as long as a whole hop can last (its window and
+		-- the reel); any other mode (a sub has us) lets go as before)
+		local most = if f.Mode == "Jumping" then math.max(c.HoldMost, c.HopMost or c.HoldMost) else c.HoldMost
+		if not can and held >= most then
 			s.Stats.LastHold = held
 			cancel(s, now, c.Again)
 			return "Cancel"

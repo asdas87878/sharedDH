@@ -195,10 +195,38 @@ maybe what does it: a black `Highlight` on the core disc (fill black, opaque, no
 **Drawing it:** put in the world within `Near` (1,400) and taken out only past `Near + Leave` (1,550), so a camera
 hovering at 1,400 doesn't add and take away ~870 parts every frame (review round 1).
 
+**Why a ride went straight through, and the net** (NULLROOM x1, 2026-12-07). In Hugo's playtest of the second dive he
+once rode through the arch in the Underworld's second lap with no orange, no shake and no cut; other rides worked.
+- **What the old rules were:** nothing looked at whether you actually crossed the face. The pull had to *begin* while
+  you were between 1,500 studs before the face and 30 past it, and only on a frame when all of these held: not within
+  the wait after a let-go (1 s after a turn-away, `Again` 6 s after a death or the dock), in the water (Riding, Jumping
+  or Free), not drowning or failing, not in a sub's air hop (`State.SubAloft`). Once begun it let go for good on **one**
+  frame heading away (a hop aimed back, a fish's swing) in its first 35%, and in a hop at the face it let go after
+  1.5 s. Anything that kept the pull from beginning until you were 30 past the face, or let it go late, meant riding on
+  into lap 3 with nothing, as the dam is not solid.
+- **Which one it was for Hugo is not known** (no log of that ride). The offline test below shows the old rules letting a
+  ride through in four of these ways; the Studio check (Handoff, x1) puts the net through the real game.
+- **The fix** (`Controllers/PortalController/Gate`, plain sums; PortalController measures each frame and does what it
+  says):
+  - **The net:** crossing the dam's face forward inside the canyon, in the water and not dying, goes straight to the
+    hold, all orange, and the cut, whatever the pull did or did not do (its waits and `SubAloft` don't count). It watches
+    what the cut carries and our own root (on a big fish the rider is far from its middle). Not a crossing: a move of
+    more than `Portal.Jump` (600) studs in one frame (a teleport, the cut itself), going back out, the second dive
+    (outside the canyon), within `Again` of our own cut.
+  - **A turn-away counts** only after `Portal.TurnedFor` (0.25 s) and never within `Close` of the face.
+  - **In a hop** the hold waits up to `Portal.HopMost` (8 s, longer than a whole hop: `Jump.Window` 3.5 s plus the
+    leap and the reel) for it to land (was 1.5).
+  - The face is measured from the numbers (`Build.centre(site)`), built or not.
+  - `PortalController.Stats` has `Nets` (holds the net began; `Cuts` says whether they went through), `LastSkip` and `Skips` (why a pull did not begin in its
+    window: "again", "mode Dock", "dying", "aloft").
+
 **Checks:** `lune run tools/map/portal_sums_check.luau` (where it stands, the face and canyon tests, the counts and the
-shares), `tools/map/portal_dump.luau` + `tools/map/portal_preview.py` (a rough picture of the build without Studio),
-`python tools/studio/portal_check.py` (in a playtest: seated before the portal, rides through; the times, the orange, the
-cut, the ride after, the herd, the frame cost).
+shares), `lune run tools/portal/gate_test.luau` (the way through on scripted rides, the game's Gate beside the old
+rules: plain rides, a let-go's wait, `SubAloft` left on, a frame over the face, hops back, a long hop at the face, a big
+fish, and the ones that must not go through), `tools/map/portal_dump.luau` + `tools/map/portal_preview.py` (a rough
+picture of the build without Studio), `python tools/studio/portal_check.py` (in a playtest: seated before the portal,
+rides through; the times, the orange, the cut, the ride after, the herd, the frame cost; `run 1600 HellfinShark 0 1 net`
+holds the pull off so the net alone must take you through).
 
 ## Putting the chosen one in the game (done for B, above; the old plan)
 

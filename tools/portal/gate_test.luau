@@ -274,10 +274,10 @@ check("two short hops back on the way in, 330 studs/s", {
 }, true)
 
 -- 5. a long hop past the face: the hold waits for it to land (old: let go after 1.5 s, orange then nothing)
-check("in a hop 2.2 s across the face", {
+check("in a hop 5 s across the face (a late grab)", {
 	at = function(t)
 		local d = 1400 - 200 * t
-		local hop = d < 20 and d > 20 - 200 * 2.2
+		local hop = d < 20 and d > 20 - 200 * 5
 		return { D = d, Toward = 200, Mode = if hop then "Jumping" else "Riding" }
 	end,
 }, true, false)

@@ -4120,7 +4120,7 @@ Config.Portal = {
 	Turned = 0.35, -- turned away (heading off it) before this share of the pull: it fades back; after it, you go through
 	TurnedFor = 0.25, -- and only once turned away this long, seconds, and never within Close of the face (a hop's first frame or a fish's swing is not a turn)
 	HoldMost = 1.5, -- full orange is held at most this long for the place you come out at to arrive
-	HopMost = 3, -- and at most this long for a hop to land (the hop moves us; past it, it lets go)
+	HopMost = 8, -- and at most this long for a hop to land (the hop moves us): longer than a whole hop (Jump.Window 3.5 s, the leap and the reel), so a hop through the face always comes out
 	-- the net: crossing the dam's face in the canyon, in the water, always takes you through (PortalController/Gate),
 	-- whatever the pull missed; a move of more than this many studs in one frame is a teleport, not a crossing
 	Jump = 600,
