@@ -21,10 +21,11 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - **The bug:** it refused all 12 parts, because it left out the hub loader's ORIGIN x 3000 (hub.json is about x 0).
   - **The fix:** the script adds the origin, and the offline test takes it out again; still all pass.
   - **In the place:** it moved 12 parts and 2 Edit pictures. `trainer_edit` and `hub_contract` were run after.
-    `hub_contract`'s only BAD is "no station Index". **The place has no `Dock.Stations.Index` at all** (only Sub,
-    Earners, Auras, Sell, Fuse), though Decisions 2026-11-25 put the lighthouse and its ring back. `art/map/greybox/hub.json` does have
-    `Stations/Index`, so the place has missed a hub reload since; reloading the hub (or only that station) brings it
-    back. Until then the ring that opens the Index is not in the place (I opened it by code).
+    `hub_contract` then had one BAD, "no station Index". **Round 2: the Index station is back in the place.** Only
+    `Stations/Index` was built (`HUB_ONLY=Stations/Index python tools/map/hub_luau.py`, run from a scratch copy; the
+    rest of the hub untouched): 25 parts at its kit place (2985.5, 0.5, -108), its ring 3 studs clear of Fuse's ring
+    (Hugo moved Fuse there by hand), nothing solid overlapping. `hub_contract` now says ALL GOOD. In Play, standing on
+    its ring opens the Index (15 tabs) and walking off closes it. Stills 11 (Edit) and 12 (opened by the ring).
   - In Play, Plot6's and Plot8's seahorses stand at z -90 with the signs swapped.
   - Stills 01-04 are before and after, from the same Edit cameras: TOP EARNERS and SUBMARINE are clear now.
   - **Not played (w2):** sitting on a moved seahorse, the lesson bar and arrow pointing at it, the buttons on the moved
@@ -33,34 +34,47 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - `PortalAreas` was deleted and the 91 files loaded: 52,824 parts, as expected, and one copy. `99_check` still fails
     on `root.Dock`.
   - The water is the `SECOND=1` bake from a scratch copy, not committed: 103,730 characters.
-  - Still 06 is the first lap join, seen from just before it.
+  - Still 06 is the first lap join seen from a camera placed there while the character floated elsewhere, so its HUD
+    read the dock's. **Retaken riding (06b):** on a Ruinback through the first join, Riding, 4,461 m (the Golden Core
+    is about 4,150-4,500 m: studs under the surface + `MetresAdd` 2,654; each lap is 279 deeper, so 25 laps reach
+    11,177 m). The land bar shows tiles 1-10 with the marker at the end of 10: that is second-dive.md's open point 1
+    (the dive's own five tiles are not built), not new. The SECRET toast in 06 is the random server-wide event.
 - **Big fish fade (w3):**
   - **No regression (corrected, round 2):** the "seat by kind fails" of round 1 was my own helper's bug: it passed
     the kind as the wrong field, so `sandboxReset` got no kind and seated the nearest fish, as it should. With the
     kind passed, a Colossal Ruinback is made at `At` and ridden 1.65 s later; a Manta Ray in land 5 the same.
     The "740 studs behind" trace was some other Manta Ray. `spawnTest`, the admin land buttons and TrailerService are fine.
-  - **Tested instead:** a Colossal Mainspring Nautilus (178 studs) with `BigFade.On` set live on the client. Its `Shell`
-    and the shell's glow went to 0.64 (FadeTo), with 0 errors.
-  - Frames over 6 s: on, a mean of 16.6 ms, worst 29.6 ms; off, 16.7 ms, worst 40.8 ms.
-  - Stills 07 and 08 don't compare by eye (the fish moved between them). `BigFade.On` is still 0 in the file.
-- **Breakables (w4), all with non-Breakers (the seat can't pick a Breaker):**
-  - Second dive Set_40 (Missing Mosasaur): stunned (speed down to 16), then through at full speed, not broken.
-  - Gate Set_11 (Manta Ray): stunned on each pass, then through.
-  - Lit piece Set_15 (Giant Squid): one stun, then on at 126+, no Crash.
-  - **One open point:** one Crash came in 3 passes, at the gate at the same moment as a stun, and one more 2 s after
-    Set_40. It may be the lane wall that my aim was pushing into; if not, a gate can both stun and crash a non-Breaker
-    on one pass. Worth a look by eye in Hugo's playtest.
-  - Second-dive set pieces did break during the rides (Set_23, Set_56, Set_62 got `BreakAt`).
-  - **Not done:** steps 2, 3, 5, 6, 7 (they need a Breaker) and 8.
+  - **Round 2, the Colossal Ruinback ride (land 15):** seated on a Colossal Ruinback (199 studs, Breaker), `BigFade.On`
+    set live on the client: its `Body` and `Body_Glow` (the city) went to 0.65, 0 errors. Stills 13 (off) and 14 (on),
+    0.5 s apart from the same camera: in 13 the grey body fills half the view, in 14 it is see-through.
+  - Round 1: a Colossal Mainspring Nautilus, `Shell` and its glow at 0.64; frames on 16.6 ms mean, worst 29.6; off
+    16.7, worst 40.8. `BigFade.On` is still 0 in the file.
+- **Breakables (w4).** Seats checked by kind this time (`aim.py` stops if the seated fish is not the one asked for).
+  - **Step 2, lands 5-10, Hellmaw (Breaker, Normal):** gate Set_12, aimed at its post: smashed (`BreakAt`, 11 of 21
+    bricks out), 0 stuns, 0 Crash, speed 222-273 all through. Lit piece Set_21 (a giant jelly): smashed, 4 of 49 out,
+    all 4 glow bricks (the glow comes down with it), 0 stuns, 0 Crash.
+  - **Step 3, lands 11-15, Ruinback (Breaker, Normal):** gear stand 1732 (land 14) 27 of 27 out; flesh mound 469 (land
+    11) 14 of 14 out; set piece Set_30 (Glitch Sea, 390 bricks) 91 out, then 120 in the next Play. 0 stuns, 0 Crash.
+  - **Step 5:** after riding away, all four pieces were back (0 out), every glow brick `CanCollide` false again.
+  - **Step 6 (float):** a floating rider put inside Set_12's solid post (group `Riders`; `Props` does not collide with
+    `Riders` or `Riding`) drifted out at its steady 10 studs/s: no push, no bounce. The hop uses the same group; not
+    played as a hop.
+  - **Step 7:** worst frame 26 ms (mostly 18-22) while Set_30 broke.
+  - **Step 8:** a Viperfish (small, no archetype) put 25 studs before one tentacle segment of the jelly Set_22 and let
+    swim into it: 1 stun, speed 80 → 4, back to 77 within a second, no Crash. Steering alone never got closer than 38
+    studs to a 4-stud tentacle, so the fish was placed there by the server. Whether it feels right is Hugo's call.
+  - Round 1, non-Breakers: Set_40 (Missing Mosasaur), gate Set_11 (Manta Ray), Set_15 (Giant Squid) stunned, then
+    through, not broken. **Open:** one Crash at the gate together with a stun in 3 passes, and one 2 s after Set_40
+    (maybe the lane wall my aim pushed into); none in round 2's 9 rides.
 - **Progression (w5):** in the running game, `Config.requiredOf` and `incomeOf` give w5's table exactly (Gold Flake
   Fish 492B, $640M/s; Ruinback 2.87T, $3.73B/s; Gut Lamprey 11.7B, and so on).
   - A land-15 tag reads "LEGENDARY 854,437,500,000" (still 09; still 05 is the lap-1 stop before fix 1).
-  - The Index opens with all 15 land tabs (still 10), opened by code (see the missing station above).
-  - Rich start in Play: `MaxOxygen` 1e13, coins 1.01e15. **Not played:** the admin land 11-15 buttons.
+  - The Index opens with all 15 land tabs (still 10 by code, still 12 by its ring in round 2).
+  - Rich start in Play: `MaxOxygen` 1e13, coins 1.01e15. **Round 2:** the admin land button for land 15, sent through the real `Admin` remote, seated a Gold Flake Fish (a land-15 kind) in land 15, 0 errors.
 - **`full_check.py all` with the map and switches in: every step ok, 0 errors.** The place items are the expected
   ones: the three switches, the scratch water, `HandMapBackup` and Rojo's lock.
 - **The place now:** Edit mode, the new map and the combined water in, Workspace `SecondDiveOn`, `PortalOn` and
-  `TestRich` all 1, no ZZ helpers, mouse and camera reset. **Not saved** (an agent's Ctrl+S doesn't work).
+  `TestRich` all 1, the Index station in, no ZZ helpers, mouse and camera reset. **Not saved** (an agent's Ctrl+S doesn't work).
   - Before any publish, as before: delete `PortalAreas`, run `98_water.luau`, clear the three attributes, and
     disconnect Rojo.
 
