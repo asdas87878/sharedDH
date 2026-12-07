@@ -3,6 +3,112 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · Lands 11-15 audited on main with the 36 fish's own rows: areas, portal, red zone and fail for all 36, full_check and offline with the switch off and on (NULLROOM m3, Kiri)
+
+No game code changed and **nothing published**. Checked on main `55903b28`, after Rei's `9be2d703` put in the 36 fish's
+struggle and fail rows. `src/` is the same at `bfd53723`. Logs are in `work/m3/` (this PC only).
+- **Each fish in its own area: yes, under the game's rule.** That rule (FishService `pool()`, Reach 2) stocks a kind in
+  its own land and the two after it.
+  - **Offline** (`work/m3/spawn_matrix.log`, the rule copied over Config):
+    - **Switch off:** none of the 36 is stocked anywhere, and the game has 10 lands.
+    - **Switch on:** each of the 36 has its partner's Home (11-15) and is stocked only there and in the next two
+      lands, never in lands 1-10.
+    - **By reach weight, before the rarity mix:** each land's own kinds are 82-88% of it. The rest come from the two
+      lands before (land 11: 13% Graveyard, 3% Underworld).
+  - **In Studio** (`work/m3/spawn_studio.log`): a server sampler read `FishService.stats()` every second during a
+    15 s ride in each land and the whole-dive ride.
+    - All 36 were seen. Molten Dunkleosteus only turned up in the long ride; it is a rare Mythic.
+    - None of the 36 appeared in lands 1-10. Own kinds were 44-79% of the fish-seconds in lands 11-15.
+  - **Strays:** a few fish were seen past their land and the two after it:
+    - Great Swallower (home 11) in lands 14-15;
+    - Nebula Orthocone (12) in 15;
+    - Eclipse Manta and Constellation Plesiosaur (12) in 15;
+    - Heartbeat Ray and Gullet Chimaera (11) in 14;
+    - Cinder Ray (10) in 13-15;
+    - Skull Angler and Wraith Eel (9) in 12;
+    - Hellfin Shark (10) in 13-15.
+
+    Each was 2-29 fish-seconds. **This is drift, not stocking:** none is ever stocked there, and a fish past its range
+    is only removed where no player sees it (FishService's top-up: `gone` waits until it is out of sight). So a fish
+    swimming with the rider is carried along with them. Most are Hunt or Dart fish (Great Swallower and Gullet
+    Chimaera are Hunt, Wraith Eel is Dart), which keep pace with a rider.
+
+    Hellfin Shark is the checks' own ridden kind.
+- **The portal leads into Inside the Beast:** `portal_check.py run 1600` cut through at the first try.
+  - The pull began 371 studs before the face and lasted 2.0 s, with one cut and 0 errors.
+  - After the cut: (-11972, -54, 606), still Riding the same fish, with 4 wild fish within 300 studs.
+  - `Zones.locate` there gives land 11 INSIDE THE BEAST. The portal's own step averages 0.42 ms, at most 10.3 ms.
+  - Log: `work/m3/portal_check.log`.
+- **The whole dive in one ride** (`second_dive_check.py through 150`, endless air, `work/m3/through.log`):
+  - The ride went 11 → 12 → 13 → 14 → 15, Riding at every join, 13-15 s a land and 37 s in the Golden Core.
+  - It reached 4,161 m and held at the lane's end (15,035 of 15,092 studs).
+  - **FPS on Hugo's PC:** 16.6 ms mean in every land (60 fps), worst frame 22-28 ms, no frame over 33 ms, no errors.
+    Not measured on a phone.
+  - The spawn, portal and through runs were on `083a2626`. FishService, Zones, PortalService and Course are unchanged
+    since, so they stand for main.
+- **Red zone and each fish's own fail, all 36** (`55903b28`, real play, map in, switch on in Studio only):
+  - **The ride:** one ride per fish, on that kind, at the start of its home land, with a 1,000 meter so it is too
+    strong. Each went red about 1.7 s after the seat and the meter emptied in 2.5 s.
+  - **What was compared:** what the game did against Rei's rows (`docs/design/new-fish-struggles.md`):
+    - the struggle the fish showed (its `AngryStyle`);
+    - the outcome the server picked (logged from `Analytics.failHere`);
+    - the `Fail` effect the client got.
+  - **All 36 match their rows.** 0 errors from these rides. Log: `work/m3/redzone36.log`, one clean ride a fish.
+    - **Their own struggle, 9 fish:** Star Minnow Zigzag, Meteor Crab Dig, Rune Whale and Tidemare Buck, Buffering Ray
+      Flutter, Wire Hellfin Drag, Wind-up Minnow Wobble, Mainspring Nautilus Pulse, Maelstrom Coil. The other 27 are
+      68 studs or longer, so they Fade as giants, as f2 said.
+    - **Their fail, all 36 as the table:** 8 Chomp, 2 Gulp, 2 Wrap, 7 Roll, 2 Shell, 5 Coil, 2 Pin, 3 Flip, 5 Throw.
+      Every move but Throw sent its `Fail` effect and played (Failing, then home).
+    - **The five Throws:** Star Minnow, Pixel Fish, Wind-up Minnow, Gold Flake Fish, Tidemare. They are the plain throw,
+      as the rows say: Riding straight to Drowning, no effect.
+    - **The Maelstrom now Coils.** It no longer falls back to the plain throw that f3 saw.
+  - **Tidemare:** went red late (about 11 s after the seat) in both clean rides, so the 14 s window ended while it was
+    drowning or still riding. Both showed Buck and the plain Throw.
+  - **Seats:** Tidemare's two rides and one Missing Whale ride were seated in land 13, a land past its home. The seat
+    goes on a fish of that kind near the spot, and Reach lets it swim there.
+- **A client error to fix (not mine; the fail code's owner):** `FailController` line 1732, `propsInWay`: "Attempt to
+  shapecast with distance 16291. The maximum distance is 1024."
+  - **When:** once, while leftover copies of my check were reseating the rider back and forth between the dock and
+    the second dive.
+  - **What it means:** a death shot's camera was still at the dock (x ≈ 3,000) while the fish died at x ≈ -12,000.
+    In clean rides it never came back.
+  - **The fix:** cap or skip the sweep past 1,024 studs (`clearView` → `propsInWay`).
+- **`full_check.py all` on `55903b28`:**
+  - **Switch off** (the place byte for byte main, map out, main water): **24 of 24 pass**, no errors on the server or
+    the client. The pen line passes now with Rei's uploaded-mesh fix. The exit code is 1 only because of the two
+    known leftovers in ServerStorage (`HandMapBackup` and Rojo's lock). Log: `work/m3/full_check_off.log`.
+  - **Switch on** (Workspace `SecondDiveOn` and `PortalOn` set to 1, the map loaded): **24 of 24 pass**, no errors.
+    Log: `work/m3/full_check_on.log`.
+- **Offline (Lune, a clean worktree at `55903b28`; `work/m3/offline_off.txt`, `offline_on.txt`):**
+  - **Switch off:** everything passes but robux `pending_test` (2) and `upgrade_test` (3), the same failures as on the
+    live build. That includes:
+    - redzone `check` 642/642, `new_fish_rows` 154/154, `second_dive_fish_check` 317/317, `test_rich_gate` 8/8;
+    - index 109/190/128, saddles 104, portal sums, stand sub.
+  - **Switch on** (Config built with `On = 1`): the same, plus three ten-land failures in the Index and saddles:
+    - index `panel_test` fails 6: a tab for each land (15), the tabs 37-39 px wide on a phone (55 is the least), and a
+      card picture for only 10 lands;
+    - `saddle_test` fails 2: no saddle design for lands 11-15;
+    - `index_test` passes (78) with Rei's fix.
+- **Studio now:** Edit mode, map removed, main water back, every helper and switch out, mouse and camera reset,
+  nothing saved. `full_check.py place`: 179 of 179 scripts the same bytes. Left as before: `HandMapBackup` and
+  `__Rojo_SessionLock`.
+- **Ready to publish, on Hugo's word only: main as it is, both switches off.** `full_check` and the offline suite above
+  are the evidence. **Rollback: v114** (`1de7d84d`, live now).
+  - **Live even with the switches off** (f3's list): Hugo's trait rows for lands 1-10, FishModel's `_Clear` join,
+    Course's main lane, the 36 models in `ReplicatedStorage.FishModels`. The Studio-only `TestRich` and the second
+    dive's switch both stay shut live.
+  - **Before Ctrl+S and the publish:**
+    - `Workspace.PortalAreas` is gone and the main water is in (true now);
+    - Rojo is disconnected, so its lock doesn't go out;
+    - the live owner can load the 36 uploaded meshes and the icon page.
+- **Lands 11-15 are not ready to switch on until:**
+  - the Index and saddles handle 15 lands (the three failures above);
+  - the land strip's five tiles are built;
+  - `PortalService` checks the player is near the portal before "PortalStream";
+  - the `FailController` shapecast is capped;
+  - Hugo picks the pacing and the end of the Golden Core;
+  - the dive is tried on a phone and with two players.
+
 ## 2026-12-07 · Studio clean again, and a Studio-only rich start for Hugo's playtest (NULLROOM t1, Kiri)
 
 Nothing published. Hugo moved his playtest of lands 11-15 to 2026-12-08, so the place was cleaned instead of set up.
