@@ -190,15 +190,17 @@ if deep then
 	local need = Config.requiredOf(deep, "Normal", "")
 	local od, cd = Config.indexFirst(deep)
 	ok(
-		"a first Devourer pays a fifth of its need, whole",
-		od == math.floor(need * 0.2 + 0.5) and od % 1 == 0 and cd % 1 == 0,
+		"a first Devourer pays Index.FirstOxygen of its need, whole",
+		od == math.floor(need * Config.Index.FirstOxygen + 0.5) and od % 1 == 0 and cd % 1 == 0,
 		`{od}, {cd}`
 	)
 end
 local lo, lc = Config.indexLand(1)
+-- (the Shallows' commonest needs 82: Index.SetOxygen 5 paid 410 until Hugo's version A, 2026-12-07; SetOxygen 2: 164)
+local SET = 82 * Config.Index.SetOxygen
 ok(
-	"the Shallows' set pays 5 times its commonest need (410) and 2,500 s of its coins ($5,125)",
-	lo == 410 and lc == 5125,
+	`the Shallows' set pays Index.SetOxygen times its commonest need ({SET}) and 2,500 s of its coins ($5,125)`,
+	lo == SET and lc == 5125,
 	`{lo}, {lc}`
 )
 ok("a kind has 24 looks", Config.indexLooks() == 24, Config.indexLooks())
@@ -337,11 +339,11 @@ ok("the whole set found: its reward waits with the new kinds'", waiting == #set 
 ask(ann, "ClaimLand", 1)
 paid = last(ann, "Paid")
 ok(
-	"the Shallows' set pays 410 Oxygen and $5,125",
-	paid[3] == 410 and paid[4] == 5125 and trained[ann] == trainedBefore + 410 and coins[ann] == coinsBefore + 5125
+	`the Shallows' set pays {SET} Oxygen and $5,125`,
+	paid[3] == SET and paid[4] == 5125 and trained[ann] == trainedBefore + SET and coins[ann] == coinsBefore + 5125
 )
 ask(ann, "ClaimLand", 1)
-ok("and only once", sent[#sent][3] == "Nothing" and trained[ann] == trainedBefore + 410)
+ok("and only once", sent[#sent][3] == "Nothing" and trained[ann] == trainedBefore + SET)
 
 local owedOxygen, owedCoins, owedCount = 0, 0, 0
 for _, fish in set do

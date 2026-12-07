@@ -29,7 +29,17 @@ local lands = Config.indexLands()
 local PICKS = { "1A", "2B", "3B", "4B", "5A", "6B", "7B", "8B", "9B", "10B" }
 local FIRST = PICKS[1]
 ok("the ten are Hugo's picks", table.concat(Config.Saddles.Land, " ") == table.concat(PICKS, " "))
-ok("a design for each of the ten lands", #Config.Saddles.Land == lands and lands == 10)
+-- Update 2 (lands 11-15, Config.SecondDive) ships WITHOUT their saddles (Hugo, 2026-12-07, via NULLROOM u1): the ten
+-- designs are lands 1-10's, and a claimed land 11-15 gives none (Saddles.ofLand nil: IndexService's ownsSaddle refuses
+-- wearing it). Until those five are designed, these two checks count the first ten lands only.
+ok(
+	"a design for each of the first ten lands (11-15: none, Update 2 ships without them)",
+	#Config.Saddles.Land == 10 and lands >= 10,
+	`{#Config.Saddles.Land} designs, {lands} lands`
+)
+for land = 11, lands do
+	ok(`land {land}: no saddle yet, so none to wear`, Saddles.ofLand(land) == nil and Saddles.nameOf(land) == "")
+end
 for land, key in Config.Saddles.Land do
 	local design = Saddles.design(key)
 	ok(`land {land} gives {key}, its own`, design ~= nil and design.Land == land, design and design.Land)
@@ -71,10 +81,10 @@ print(
 	`        {least} to {most} parts a saddle; the furthest part is {string.format("%.1f", far)} studs from the back point`
 )
 ok(
-	"every kind of the Index has a fit",
+	"every kind of the Index's first ten lands has a fit (11-15 have no saddle yet)",
 	(function(): boolean
 		for _, fish in Config.Fish do
-			if Config.inIndex(fish) and not Saddles.fit(fish.Id, "Normal") then
+			if Config.inIndex(fish) and (fish.Home or 0) <= 10 and not Saddles.fit(fish.Id, "Normal") then
 				return false
 			end
 		end
