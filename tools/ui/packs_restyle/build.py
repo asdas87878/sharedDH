@@ -4,7 +4,7 @@ sheet a style and one overview. Drawn as HTML pages through headless Chromium wi
 style can be built in game), the Shop's own O2 and cash icons and the fish rendered in Blender by render_heroes.py.
 Nothing here is game code; nothing is uploaded or generated; tools/robux/icons (the live icons) is not touched.
 
-    blender -b --python tools/ui/packs_restyle/render_heroes.py -- <work>/renders 1024   (once; heavy on a small PC)
+    python3 tools/ui/packs_restyle/render_heroes.py <work>/renders      (once; Blender, heavy on a small PC)
     python3 tools/ui/packs_restyle/build.py <work> <out folder>
 
 <work>/renders holds <Fish>.png (outlined) from render_heroes.py; the pages and shots go to <work>/pages.
