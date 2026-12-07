@@ -22,8 +22,9 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - **The fix:** the script adds the origin, and the offline test takes it out again; still all pass.
   - **In the place:** it moved 12 parts and 2 Edit pictures. `trainer_edit` and `hub_contract` were run after.
     `hub_contract`'s only BAD is "no station Index". **The place has no `Dock.Stations.Index` at all** (only Sub,
-    Earners, Auras, Sell, Fuse), though Decisions 2026-11-25 put the lighthouse and its ring back. Cause unknown; it
-    was missing before w6 touched the place. So the ring that opens the Index is not in the place (I opened it by code).
+    Earners, Auras, Sell, Fuse), though Decisions 2026-11-25 put the lighthouse and its ring back. `art/map/greybox/hub.json` does have
+    `Stations/Index`, so the place has missed a hub reload since; reloading the hub (or only that station) brings it
+    back. Until then the ring that opens the Index is not in the place (I opened it by code).
   - In Play, Plot6's and Plot8's seahorses stand at z -90 with the signs swapped.
   - Stills 01-04 are before and after, from the same Edit cameras: TOP EARNERS and SUBMARINE are clear now.
   - **Not played (w2):** sitting on a moved seahorse, the lesson bar and arrow pointing at it, the buttons on the moved
