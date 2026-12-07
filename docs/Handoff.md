@@ -3,6 +3,55 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · The portal: crossing its face always takes you through (NULLROOM x1, Hana)
+
+Hugo's bug from today's playtest: once in the Underworld's second lap he rode through Portal B with no orange, no shake
+and no move to land 11. **Nothing published; `Portal.On` and `SecondDive.On` still 0 on disk.** Note:
+[portal](design/portal.md), "Why a ride went straight through, and the net".
+- **Cause, from the code (not reproduced: there is no log of that ride):**
+  - Nothing ever checked whether you crossed the dam's face. The pull had to *begin* in a window from 1,500 studs
+    before the face to 30 past it, on a frame where every gate was open: no let-go wait (1 s, or `Again` 6 s), Riding,
+    Jumping or Free, not dying, `SubAloft` off.
+  - Once begun, it let go for good on **one** frame of heading away in its first 35% (a hop aimed back), and after
+    1.5 s in a hop at the face. A hop can last 3.5 s plus the reel.
+  - Any of these, or the pull not beginning until 30 past the face, meant riding on into lap 3 with nothing (the dam
+    is not solid).
+  - Not the cause: built, streaming, `EndlessLaps` (he saw the arch, so it was built and drawn). `SubAloft` is cleared
+    on every way a sub trip ends that I traced.
+  - Which gate it was for Hugo is unknown. `PortalController.Stats.LastSkip` / `Skips` now record it if it ever
+    happens again.
+- **Fix:** `Controllers/PortalController/Gate` (new, plain sums) makes the decisions; `init` measures the frame and paints.
+  - **The net:** a forward crossing of the face inside the canyon, in the water and not dying, goes straight to the
+    hold (all orange), then the cut. Waits and `SubAloft` don't block it. It watches both the fish's root and our own
+    (big fish).
+  - The net never fires on: a jump over `Portal.Jump` 600 studs in one frame (a teleport, the cut itself), going back
+    out, the second dive (outside the canyon), the dock, or within `Again` of our own cut.
+  - A turn-away now counts only after `TurnedFor` 0.25 s, never within `Close`. The hold waits up to `HopMost` 8 s for
+    a hop to land.
+  - The face is measured from `Build.centre(site)`, built or not, and no table is made per frame.
+  - New Config: `Portal.TurnedFor`, `HopMost`, `Jump`. New Stats: `Nets`, `LastSkip`, `Skips`. `Cuts` is now counted
+    once per cut. Check door: `PortalController.block(s)`.
+- **Proof, offline:** `lune run tools/portal/gate_test.luau` (new), **15 of 15 ok**. The game's Gate and the old rules
+  ride the same scripted rides through lap 2's real face.
+  - The old rules let 4 through with nothing: a let-go's wait over the approach, `SubAloft` left on, a 0.5 s frame over
+    the face with no speed read, and a 5 s hop across the face. The new Gate cuts all 4.
+  - Both rules cut the plain rides: 180/s at 60 fps, 320/s at 20 fps, 160 off the middle, two hops back at 330/s, a big
+    fish.
+  - Neither fires on: a teleport past it, riding back out, the second dive, dying, the dock, or a second crossing
+    within `Again` of a cut.
+  - Also: `portal_sums_check` all good, `second_dive_fish_check` 317 of 317, selene 0 errors, luau-lsp 0 errors in the
+    portal files.
+  - A fresh-eyes review found 4 problems, all fixed: a hop longer than 3 s still let go, cuts were counted twice, the
+    `Nets` wording, and garbage made every frame.
+- **Not done: Studio.** Studio is shared, and the Boss's go never came (asked twice), so nothing ran in the engine.
+  Next, with Studio free and the place set up as w6 left it:
+  1. `python tools/studio/portal_check.py install`, Play.
+  2. `run 1600`: a normal pull, cuts 1.
+  3. `run 1600 HellfinShark 0 1 net`: the pull held off, so the net alone takes you through. Expect nets 1, cuts 1, pulls 0.
+  4. `run 1600 HellfinShark 0 1 aloft`: the same with `SubAloft` held on.
+  5. `remove`, then `full_check.py all`.
+  - `portal_check.py run` now also reports `nets`, `pulls`, `last_skip` and `skips`.
+
 ## 2026-12-07 · Studio pass of w1-w5, two fixes, and the place set up for Hugo's next playtest (NULLROOM w6, Hoshi)
 
 Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictures/Ride a Fish/playtest-fixes/`.
