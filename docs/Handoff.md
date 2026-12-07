@@ -3,6 +3,44 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · v203 published: Update 2, The Second Dive (NULLROOM u3, Zen; Hugo's OK on the publish task)
+
+**Published 2026-12-07 19:12:15.515 UTC as place version 203** (Studio's log: "Publish succeeded for placeId
+94178868733665", "Add publish notes to v203", publishType=1). File > Publish (not Publish As) from the cloud place open in
+Studio, clicked through the File menu as for v114. **Source: main `aba2dda2`** (= `update2-release`, merged into main as
+a fast-forward of u2's `f8d64762`). **Index version A** as u1 put it in (Hugo's 12-07 pick; `index-tune-b` not merged).
+**Rollback: v114** (`1de7d84d`; data-safe, see the runbook below, step 12). Versions 115 to 202 are cloud saves.
+
+**Offline, on `aba2dda2`** (lune 0.11 on a fresh `rojo build`): 27 suites pass (release_gate 45, portal pass_test 25,
+prepublish_test 22, index 78, Index panel 191, ring 105, saddles 109, boards 92 and 98, fuse 174 and its panel,
+offline and its panel, auras and volume, slots, ride slots, pack lineup, plot labels, second-dive fish 317, second loop,
+redzone, test_rich_gate, portal gate_test, portal_sums_check, bigfade sums, stand_sub_check ALL OK, set_break). Only
+`robux/pending_test` (2) and `upgrade_test` (3) fail, as on main and live. selene 0 errors (8 old warnings), stylua clean.
+
+**In the place before the publish** (Edit, no Rojo session; the runbook's steps 1-8):
+- The place was 5 scripts behind main (Config, AdminService, BestService, PortalService, IndexWindow: u2's hand push was
+  from `69717ca0`). Pushed from a `git archive aba2dda2` with `push_scripts.py`, then `98_water.luau` (the combined bake,
+  103,730 characters). `full_check.py place`: **184 of 184 scripts the same bytes as `aba2dda2`**, 119 of 119 creature
+  data, 2 of 2 map scripts; only `ServerStorage.HandMapBackup` flagged (in v54, v94, v114).
+- `prepublish.luau` CHECK, then `CHECK=false` (cleared `SecondDiveOn`, `PortalOn`, `TestRich` on Workspace), then
+  CHECK: **`PREPUBLISH READY: 0 problem(s), 0 change(s)`**. PortalAreas.SecondDive one copy, 52,824 parts; Admin.On 0,
+  no `Remotes.Admin`; no ZZ helpers; no `Stations/Index`; **StreamingEnabled false** (as v114).
+- **Portal on the release code** (`portal_check.py run 1600`, one Play, after the clean-up): pull began 377 studs before
+  the face at 196/s, cuts 1, nets 0, skips none, 0 errors, still Riding the same fish. **`BestMetres` 2,778 after the
+  cut** (> 2,654 = `SecondDive.MetresAdd`): the second dive counts after a real ride through, with the spoof gate on.
+- **Solo Play, release state:** the player starts with Oxygen 100 (`StartMax`) and 0 coins, no `Remotes.Admin` (no
+  admin panel), no TestRich.
+- `full_check.py all`: every step ok (boot, seahorse, sub trip, dive, fail), no errors or trainer warnings on the
+  server or the client; exit 1 only for HandMapBackup. `hub_contract.luau`: **plots 8; ALL GOOD**.
+- Evidence: `~/Pictures/Ride a Fish/update-2/publish-v203/` (Studio's publish log, the File menu before the click,
+  full_check and portal logs).
+
+**Live smoke:** LIVE_SMOKE_PENDING
+
+**Studio now:** Edit on the cloud place, no Play, mouse Default, camera Fixed, helpers removed. Its File menu reads
+"Publish latest version": a stray Alt+P publishes whatever is in the place. Not saved by hand (the publish is the
+cloud version). Not checked by hand: two players, the phone, BigFade's look (runbook step 9).
+
 ## 2026-12-07 · Update 2 (The Second Dive, lands 11-15, Portal B): the release branch and the publish runbook (NULLROOM u1, Sora)
 
 > **MERGE FIRST: u3 merges `update2-release` into `main` BEFORE the publish, so main = live.** Every step below runs from
