@@ -3,6 +3,32 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · No Index lighthouse, for good (NULLROOM x2, Noa)
+
+Hugo: "Remove Index lighthouse". He had deleted it by hand on 2026-11-23 (the Index opens from its HUD button). w6
+built it back today only because `hub_contract.luau` called "no station Index" BAD. Pushed `6f07f909`.
+- **Source:** no Index in `hub_scale_plan.py` (`s_things`, `FIT`), `hub_kit.py` (`makes`; the lighthouse builder is
+  deleted). `hub.json` and `greybox/94`–`97_hub.luau` are regenerated. Checked by parsing: exactly the 25
+  `Stations/Index` parts and its foot are gone, and every other part is byte for byte the same (an unchanged run reproduced
+  the committed files exactly). The lane files `01`–`27` are not touched.
+- **A reload can't bring it back:** the hub loader destroys the whole `Dock/Stations` folder and builds the kit's
+  stations, so any hub or full load now removes an Index too. `hand_map.py` still takes one out if it finds one.
+  Nothing on Hugo's PC reloads the map by itself on a pull (no cron or service; studio-runner has no map hook).
+- **Checks:** `hub_contract.luau` now calls a `Stations/Index` in the place BAD ("Hugo removed it") and no longer
+  asks for one. `h4_hub_check.py` (`rings` expects no Index), `texts_fuse_check.py`, `hub_walk.luau` and
+  `tools/boards/place_test.luau` no longer look for its ring.
+- **Code:** `StallController` has no Index stall, so a station named Index put back by hand opens nothing.
+  `UI/IndexPanel` is still required there (it gives `Shop.page("Index")` the opener the HUD button calls). The
+  first-time arrow and ring point at the HUD button (`HubButtons`), never at the station: unchanged.
+- **Offline:** `tools/index/ring_test.luau` 105/105. The Index works by its button: open, close, leaving the dock,
+  `Index.On` 0, a new panel's opener. A stray `Stations/Index` opens nothing (the old controller fails those 3).
+  A map place given to it must have none. selene 0 errors (the 8 old warnings), 0 type errors in `StallController`.
+- **The place (Studio): not done yet, Studio not free.** The cloud place still has w6's `Stations/Index`, so until
+  it is taken out, `hub_contract` says BAD. To do in Edit: move only `ClaudeBlockout.Dock.Stations.Index` to
+  `ServerStorage.HandMapBackup` (leave Fuse where Hugo put it), run `hub_contract.luau` (ALL GOOD), then
+  `full_check.py all`, then one Play: the HUD's Index button opens the window with 15 land tabs. Don't save unless
+  Hugo says so.
+
 ## 2026-12-07 · The portal: crossing its face always takes you through (NULLROOM x1, Hana)
 
 Hugo's bug from today's playtest: once in the Underworld's second lap he rode through Portal B with no orange, no shake
