@@ -35,16 +35,10 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - The water is the `SECOND=1` bake from a scratch copy, not committed: 103,730 characters.
   - Still 06 is the first lap join, seen from just before it.
 - **Big fish fade (w3):**
-  - **Not done:** a Colossal Ruinback ride. A test seat on a named kind falls through for every kind now (Ruinback,
-    Hellfin Shark, Gold Flake Fish, in both dives): the spawned fish is parked or gone at once, and the rider drops onto
-    whatever fish is near. This only affects the sandbox and checks; the herd itself is fine.
-  - **A regression, still open:** it fails even as the first seat of a fresh Play with nothing else run. Ruinback asked,
-    Mainspring Nautilus seated (land 15); Manta Ray asked at main (2284,-607,9406), Electric Ray seated (land 5). The
-    server trace: the test Manta Ray is made at once but **parked** (`ParkedFish`) at (2378,-510,8666), about 740 studs
-    behind `At`, and only unparked into `Fish` 2.1 s later, too late for the seat. Look at
-    `RideService.sandboxReset` → `FishService.spawnTest` (placement through `St.project(at)` or the stream parking a
-    fish far from the player); FishService changed 133 lines since 55903b28. Breaks the sandbox's "ride a kind" and
-    every check that seats by kind.
+  - **No regression (corrected, round 2):** the "seat by kind fails" of round 1 was my own helper's bug: it passed
+    the kind as the wrong field, so `sandboxReset` got no kind and seated the nearest fish, as it should. With the
+    kind passed, a Colossal Ruinback is made at `At` and ridden 1.65 s later; a Manta Ray in land 5 the same.
+    The "740 studs behind" trace was some other Manta Ray. `spawnTest`, the admin land buttons and TrailerService are fine.
   - **Tested instead:** a Colossal Mainspring Nautilus (178 studs) with `BigFade.On` set live on the client. Its `Shell`
     and the shell's glow went to 0.64 (FadeTo), with 0 errors.
   - Frames over 6 s: on, a mean of 16.6 ms, worst 29.6 ms; off, 16.7 ms, worst 40.8 ms.
