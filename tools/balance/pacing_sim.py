@@ -231,10 +231,12 @@ class World:
 
 
 def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, until_land=None, trace=None, index=False,
-         portal=None):
+         portal=None, claims=None):
     """One run. Returns reached {land: t}, buys [(t, what, price)], and the state at a few marks.
     portal: (oxygen, coins, delay): a one-time reward that many seconds after the last land is reached (a try-out of
-    the Underworld's end, docs/design/progression-2.md)."""
+    the Underworld's end, docs/design/progression-2.md).
+    claims: a list that gets every Index claim as (t, "first"|"set", land 0-based, oxygen, coins, seahorse Oxygen a
+    second at that moment (training share included), tank coins a second, max Oxygen before it) (index_worth.py)."""
     cfg, ex = W.cfg, W.ex
     rng = random.Random(seed)
     sea, auras, stages, subs = ex["Seahorse"], cfg["AuraPrices"], ex["Stages"], cfg["SubPrices"]
@@ -297,12 +299,22 @@ def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, un
             if index and f["Id"] not in caught:  # an Index claim, at once (the dock's claim; IndexService)
                 caught.add(f["Id"])
                 need = M.need_of(cfg, f)
-                mx += max(ix.get("FirstLeast", 100), ix.get("FirstOxygen", 0.2) * need)
-                coins += W.income(f) * ix.get("FirstCoinSeconds", 100)
+                o = max(ix.get("FirstLeast", 100), ix.get("FirstOxygen", 0.2) * need)
+                c = W.income(f) * ix.get("FirstCoinSeconds", 100)
+                if claims is not None:
+                    claims.append((t, "first", home, o, c, rate * train, earn, mx))
+                mx += o
+                coins += c
                 if home not in sets and home_set[home] <= caught:
                     sets.add(home)
-                    mx += ix.get("SetOxygen", 5) * W.goal[home]
-                    coins += W.goal[home] * W.per * ix.get("SetCoinSeconds", 2500)
+                    # (Config.indexLand: the land's usual need x SetOxygen; coins x LandIncome too, as incomeOf)
+                    o = ix.get("SetOxygen", 5) * W.goal[home]
+                    c = (W.goal[home] * W.per * cfg.get("LandIncome", {}).get(home + 1, 1)
+                         * ix.get("SetCoinSeconds", 2500))
+                    if claims is not None:
+                        claims.append((t, "set", home, o, c, rate * train, earn, mx))
+                    mx += o
+                    coins += c
             if mx >= W.goal[home]:
                 native[home] += 1
                 if native[home] >= 2 and home not in reached:
@@ -441,10 +453,13 @@ def main():
     ap.add_argument("--portal", default="", help="a one-time reward after the Underworld: oxygen:coins:delay seconds")
     ap.add_argument("--lands", default="", help="lands 11 to 15 past the portal, by a ladder in LADDERS (" +
                     ", ".join(LADDERS) + "): its land factors, subs, seahorse levels and auras (a try-out)")
+    ap.add_argument("--set", action="append", default=[], help="a Config number for this run only, as Index.SetOxygen=2 "
+                    "(model.apply_sets; repeat it). Config is not changed")
     ap.add_argument("--factor", default="", help="with --lands: the five land factors instead of the ladder's")
     ap.add_argument("--more-subs", default="", help="with --lands: sub prices 10 to 14 instead of the ladder's")
     a = ap.parse_args()
     cfg, ex = load(a.rev)
+    M.apply_sets(cfg, a.set)
     ladder = None
     if a.lands:
         ladder = dict(LADDERS[a.lands])
