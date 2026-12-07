@@ -59,7 +59,7 @@ Cloud place 94178868733665, Hugo's PC. **Nothing published.** Stills in `~/Pictu
   - **Not done:** steps 2, 3, 5, 6, 7 (they need a Breaker) and 8.
 - **Progression (w5):** in the running game, `Config.requiredOf` and `incomeOf` give w5's table exactly (Gold Flake
   Fish 492B, $640M/s; Ruinback 2.87T, $3.73B/s; Gut Lamprey 11.7B, and so on).
-  - A land-15 tag reads "LEGENDARY 854,437,500,000" (still 05).
+  - A land-15 tag reads "LEGENDARY 854,437,500,000" (still 09; still 05 is the lap-1 stop before fix 1).
   - The Index opens with all 15 land tabs (still 10), opened by code (see the missing station above).
   - Rich start in Play: `MaxOxygen` 1e13, coins 1.01e15. **Not played:** the admin land 11-15 buttons.
 - **`full_check.py all` with the map and switches in: every step ok, 0 errors.** The place items are the expected
