@@ -119,3 +119,5 @@ written into its `PACKS` table from `Products.luau` (2026-12-07): if a pack chan
 2. Rarity frames (the Great White goes purple) or keep each card's current colour with a rarity ribbon?
 3. The badges and lines above: yes, or which to drop?
 4. Any contents change (Xiphactinus +500K, a Gold or Big Otodus in the Kraken Pack)? Each needs the tuning chat first.
+5. The popup on the sheets is new: today the corner icon opens the Shop at the Great White's card (the user,
+   2026-11-25). Should the corner icon open its own popup (drawn) instead, yes or no?
