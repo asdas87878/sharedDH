@@ -58,6 +58,32 @@ for _, c in cases do
 	ok(c[1] .. ": no user list for the panel", #admin.Users == 0, #admin.Users)
 end
 
+-- Hugo's decisions for Update 2 (2026-12-07 evening, through the Boss) are what the file ships
+do
+	local Config = load(false, {})
+	local ix, lf, li = Config.Index, Config.LandFactor, Config.LandIncome
+	local function same(t: { [number]: number }, want: { number }): boolean
+		for i, v in want do
+			if math.abs((t[10 + i] or -1) - v) > 1e-9 then
+				return false
+			end
+		end
+		return true
+	end
+	ok(
+		"the Index is Hugo's version A (FirstOxygen 0.1, SetOxygen 2; docs/design/index-rewards.md)",
+		ix.FirstOxygen == 0.1 and ix.SetOxygen == 2,
+		`{ix.FirstOxygen}, {ix.SetOxygen}`
+	)
+	ok(
+		"lands 11-15: version A's LandFactor and LandIncome",
+		same(lf, { 2.7, 6.1, 12.2, 30, 52 }) and same(li, { 0.554, 0.375, 0.283, 0.169, 0.147 })
+	)
+	ok("big fish see-through on (BigFade.On 1)", Config.BigFade.On == 1, Config.BigFade.On)
+	ok("auras 13 and 14 not for sale (Aura.More 0)", Config.Aura.More == 0, Config.Aura.More)
+	ok("set pieces break (Props.SetBreaks 1)", Config.Props.SetBreaks == 1, Config.Props.SetBreaks)
+end
+
 -- the rich start opens in Studio only, with TestRich 1 (as test_rich_gate), and never live
 do
 	local Config = load(true, { TestRich = 1 })

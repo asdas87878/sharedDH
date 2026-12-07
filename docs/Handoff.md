@@ -21,7 +21,7 @@ oxygen". **Live now: v114 (`1de7d84d`). Rollback: v114.** Branch `update2-releas
 - **The playtest things are off live:** `Admin.On` 0, `Admin.Users` empty; TestRich (1e13 Oxygen, 1e15 coins, every sub)
   opens only in Studio, with `TestRich` 1 and no `SaveReal`. No admin remote is made, no player is hooked; the only callers
   of the grants (`RideService.setMax`, `SubService.unlockAll`) are AdminService and the Studio-only TrailerService.
-  Checked by `tools/studio/release_gate.luau` (offline, 40 of 40 on the branch; main fails 13: its switches are 0).
+  Checked by `tools/studio/release_gate.luau` (offline, 45 of 45 on the branch; main fails its switches).
 - **The portal can't be skipped by a client** (the Boss's spoofing item): `BestService` counts the second dive's depth
   (best depth, `BestMetres`, so the depth board) only after the server itself saw the player in the water within
   `Config.Portal.SeenNear` (1400) of Portal B's hole in lap 2 this session, or Studio's admin land button sent them
@@ -81,7 +81,7 @@ or doubled map a PROBLEM.
 - Phones and two players not tried in the engine until step 9.
 - `robux/pending_test` (2) and `robux/upgrade_test` (3) fail as on main and live (old, not Update 2's).
 
-**Offline, on the branch's last commit** (lune 0.11 on a `rojo build`, Hugo's PC): every suite passes: Index 78/78, its panel 191/191 (phones included), ring 105, saddles 109, boards 92 and 98, fuse 174 and 102, offline 131 and 186, auras 66 and 135, slots 55 and 14, packs 26, plots 52, `second_dive_fish_check` 317, `second_loop_check` 15, redzone 642 and 154, `test_rich_gate` 8, **`portal/pass_test` 25**, **`release_gate` 40**, **`prepublish_test` 23**, portal `gate_test` and `portal_sums_check` all good, `bigfade/sums_test` all passed, `stand_sub_check` ALL OK; `robux/pending_test` 2 and `upgrade_test` 3 fail as on main. selene 0 errors (the 8 old warnings), stylua clean, luau-lsp 0 new errors in the changed files. Nothing ran in Studio (not this task's).
+**Offline, on the branch's last commit** (lune 0.11 on a `rojo build`, Hugo's PC): every suite passes: Index 78/78, its panel 191/191 (phones included), ring 105, saddles 109, boards 92 and 98, fuse 174 and 102, offline 131 and 186, auras 66 and 135, slots 55 and 14, packs 26, plots 52, `second_dive_fish_check` 317, `second_loop_check` 15, redzone 642 and 154, `test_rich_gate` 8, **`portal/pass_test` 25**, **`release_gate` 45** (with Hugo's numbers pinned: Index A, BigFade 1, Aura.More 0, SetBreaks 1), **`prepublish_test` 23**, portal `gate_test` and `portal_sums_check` all good, `bigfade/sums_test` all passed, `stand_sub_check` ALL OK; `robux/pending_test` 2 and `upgrade_test` 3 fail as on main. selene 0 errors (the 8 old warnings), stylua clean, luau-lsp 0 new errors in the changed files. Nothing ran in Studio (not this task's).
 
 ## 2026-12-07 · No Index lighthouse, for good (NULLROOM x2, Noa)
 
