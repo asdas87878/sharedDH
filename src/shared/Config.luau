@@ -828,20 +828,23 @@ Config.OxygenBase = {
 	TheDevourer = 390000000, -- Secret
 	-- lands 11-15, the second dive (NULLROOM m2, 2026-12-06; a DRAFT; off with Config.SecondDive.On): the Underworld's
 	-- level, and Config.LandFactor (in Config.requiredOf, by the kind's Home) makes each land need more. The Legendaries
-	-- centre on 310M, the Hellfin Shark's, so a land's usual fish needs b1's number (progression-2, "Lands 11-15")
-	-- (a Rare's and an Epic's base are higher than the Legendaries' here, so each land's cheapest need sits between the
-	-- land before's cheapest and dearest, as in lands 1-10: land 11's Rare 5B, after the Underworld's 3.5B to 19B)
+	-- centre on 310M, the Hellfin Shark's, so a land's usual fish needs the Underworld's 4.65B x the land's factor
+	-- (a Rare's and an Epic's base are higher than the Legendaries' here: x2.5 and x4.5 against x15). Since w5
+	-- (2026-12-07, Hugo: "these fish earn way too much while not costing enough oxygen"; docs/design/progression-2.md,
+	-- "Lands 11-15, retuned") the Rares are about 0.72 of their land's usual fish and the Epics about 0.85 (they were
+	-- 0.52 and 0.75), so each land's CHEAPEST fish needs about 1.35 times the land before's usual (it was 1.05; lands
+	-- 7 and 8 have 1.4 and 1.3). The Mythics stay about 4 times the usual, as in lands 9 and 10
 	-- land 11 (Inside the Beast)
-	GutLamprey = 1000000000, -- Rare
-	Hallucigenia = 780000000, -- Epic
+	GutLamprey = 1380000000, -- Rare
+	Hallucigenia = 900000000, -- Epic
 	HeartbeatRay = 300000000, -- Legendary
 	GulletChimaera = 320000000, -- Legendary
 	Veilwyrm = 360000000, -- Mythic
 	GreatSwallower = 380000000, -- Mythic
 	Deepwhale = 390000000, -- Mythic
 	-- land 12 (Starfall Trench)
-	StarMinnow = 1000000000, -- Rare
-	MeteorCrab = 800000000, -- Epic
+	StarMinnow = 1390000000, -- Rare
+	MeteorCrab = 910000000, -- Epic
 	NebulaOrthocone = 310000000, -- Legendary
 	EclipseManta = 320000000, -- Legendary
 	RuneWhale = 350000000, -- Mythic
@@ -849,9 +852,9 @@ Config.OxygenBase = {
 	CometOarfish = 370000000, -- Mythic
 	Tidemare = 380000000, -- Mythic
 	-- land 13 (Glitch Sea)
-	PixelFish = 1000000000, -- Rare
-	WireShark = 780000000, -- Epic
-	LoadingEel = 820000000, -- Epic
+	PixelFish = 1360000000, -- Rare
+	WireShark = 880000000, -- Epic
+	LoadingEel = 930000000, -- Epic
 	BufferingRay = 300000000, -- Legendary
 	ErrorAngler = 310000000, -- Legendary
 	GlitchMosasaur = 315000000, -- Legendary
@@ -859,15 +862,15 @@ Config.OxygenBase = {
 	GlitchMegalodon = 330000000, -- Legendary
 	MissingWhale = 380000000, -- Mythic
 	-- land 14 (Clockwork Deep)
-	WindupMinnow = 1000000000, -- Rare
-	BrassHorseshoeCrab = 800000000, -- Epic
+	WindupMinnow = 1400000000, -- Rare
+	BrassHorseshoeCrab = 920000000, -- Epic
 	MainspringNautilus = 300000000, -- Legendary
 	ShearjawEdestus = 320000000, -- Legendary
 	FurnaceLeedsichthys = 370000000, -- Mythic
 	Maelstrom = 390000000, -- Mythic
 	-- land 15 (The Golden Core)
-	GoldFlakeFish = 1000000000, -- Rare
-	IngotCowfish = 800000000, -- Epic
+	GoldFlakeFish = 1340000000, -- Rare
+	IngotCowfish = 890000000, -- Epic
 	SolarThresher = 310000000, -- Legendary
 	SunMola = 360000000, -- Mythic
 	MoltenDunkleosteus = 380000000, -- Mythic
@@ -4829,10 +4832,21 @@ Config.ZoneMix = {
 
 -- The land factor (b1, docs/design/progression-2.md "Lands 11-15"; NULLROOM m1): what a kind needs, and so earns,
 -- sells for and pays in the Index, is its base x this for the land it lives in (its Home). 1 for lands 1-10 (none
--- listed). Lands 11-15 in the second dive's order (Beast, Starfall, Glitch, Clockwork, Golden Core): b1's numbers by
--- land NUMBER. A DRAFT: Moderate, x2 a land. Long is { [11] = 3, [12] = 9, [13] = 27, [14] = 81, [15] = 243 } (with
--- subs, seahorse levels and an aura of its own, progression-2). Hugo picks.
-Config.LandFactor = { [11] = 2, [12] = 4, [13] = 8, [14] = 16, [15] = 32 } :: { [number]: number }
+-- listed). Lands 11-15 in the second dive's order (Beast, Starfall, Glitch, Clockwork, Golden Core), by land NUMBER.
+-- A DRAFT. w5 (2026-12-07, Hugo: "Calculate for approx 10-12 hours completion time, with fish progressing in oxygen in
+-- each area"; progression-2, "Lands 11-15, retuned"): x1.85 a land, the same step every land, so a typical free player
+-- (tools/balance/pacing_sim.py --lands live) reaches the Golden Core about 11.4 h after the Underworld. Past the portal
+-- the only Oxygen is seahorse 12 x aura 12 (about 16B an hour of play at most), so a steeper climb does not fit 10-12
+-- h without more Oxygen to buy (Config.Aura.More). It was { 2, 4, 8, 16, 32 } (b1's Moderate: land 15 at +13.4 h).
+Config.LandFactor = { [11] = 1.85, [12] = 3.4, [13] = 6.3, [14] = 11.7, [15] = 21.7 } :: { [number]: number }
+
+-- What a land's fish EARN (and so sell for, and pay in the Index's coins), as a share of what their need would bring
+-- (Config.incomeOf: need x Aquarium.PerRequired x this, by the kind's Home). 1 for lands 1-10 (none listed). w5
+-- (2026-12-07, Hugo: "these fish earn way too much"): the needs climb x1.85 a land and the earnings only x1.5 (each
+-- land's fish still earn 1.5 times the land before's of the same rank, so a new catch is always worth equipping), so
+-- the endgame buys (seahorse 10 to 12, auras 11 and 12) last until about 2 h before the Golden Core instead of 6 h.
+-- Only a tuning dial in the one income sum: no new reward
+Config.LandIncome = { [11] = 0.81, [12] = 0.66, [13] = 0.54, [14] = 0.43, [15] = 0.35 } :: { [number]: number }
 
 -- The same ten tables under plain names, for the sandbox panel: MixShallows.Common is ZoneMix[1].Common, and so on.
 -- Not a second copy: the same tables, so a share changed on the panel is the share the next spawn uses.
@@ -5440,11 +5454,13 @@ function Config.sizeScale(tier: string, fish: FishType?): number
 end
 
 -- What a fish earns in a tank, coins a second (Config.Aquarium): what that fish needs (Config.requiredOf: its size and
--- colour are already in it, so they are not counted again) x PerRequired (task e1, the plan's option C default)
+-- colour are already in it, so they are not counted again) x PerRequired (task e1, the plan's option C default) x the
+-- colour's VariantIncome x its land's Config.LandIncome (lands 11-15 only, w5)
 function Config.incomeOf(fish: FishType, sizeTier: string, variant: string): number
 	return Config.requiredOf(fish, sizeTier, variant)
 		* Config.Aquarium.PerRequired
 		* (Config.VariantIncome[variant or ""] or 1)
+		* (Config.LandIncome[(Config.FishById[fish.Id] or fish).Home] or 1) -- (the kind's own land, as requiredOf)
 end
 
 -- What a fish sells for, whole coins (Aquarium.SellSeconds of what it earns, at least 1): the server pays by this
@@ -5624,7 +5640,8 @@ function Config.indexLand(land: number): (number, number)
 	local c = Config.Index
 	local goal = Config.indexGoal(land)
 	local oxygen = math.floor(goal * c.SetOxygen + 0.5)
-	local coins = math.floor(goal * Config.Aquarium.PerRequired * c.SetCoinSeconds + 0.5)
+	local coins =
+		math.floor(goal * Config.Aquarium.PerRequired * (Config.LandIncome[land] or 1) * c.SetCoinSeconds + 0.5)
 	return oxygen, coins
 end
 

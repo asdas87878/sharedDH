@@ -12,6 +12,10 @@ usage:  python tools/balance/pacing_sim.py                       the typical, le
                                                                  the Underworld's fish reused, x a land factor; its subs,
                                                                  seahorse levels and auras (a try-out; progression-2.md,
                                                                  "Lands 11-15"). --factor and --more-subs try others
+        python tools/balance/pacing_sim.py --lands live --hours 30 --buys
+                                                                 lands 11 to 15 as Config has them (the 36 kinds,
+                                                                 LandFactor, LandIncome; travel past the portal in w1's
+                                                                 riding seconds; progression-2.md, "Lands 11-15, retuned")
 
 The rules (the variable-tuning proposal's, ~/Documents/RideAFish/Progression Proposal/variable-tuning-proposal.md,
 rebuilt here because its script was not kept; this one reproduces its live numbers, see "Calibration" below):
@@ -61,6 +65,9 @@ PROFILES = {  # share of active time training, seconds of diving per banked fish
 OPEN = 120.0  # seconds of the lesson and handling before the loop
 TRAVEL = 0.3  # each land swum below what the sub reaches makes a catch take this much longer (calibrated: see the head)
 TRAVEL_CAP = 99  # at most this many lands of swimming count
+# a main-dive land's riding seconds, lands 2 to 10 on average (progression-2, section 1, the game's measure: 32.3 29.2
+# 30.4 24.1 22.9 22.4 18.7 21.4 17.9): what one land of TRAVEL stands for when the second dive's travel is in seconds
+LAND_S = 24.4
 BONUS = 1.14  # Config.Train.Bonus on average (2% x4, 8% x2)
 SEEDS = 24
 
@@ -127,9 +134,9 @@ def extend(cfg, ladder):
     Underworld's own (Home 10), with their Id as "Megalodon@12", their home the new land and their OxygenBase x the land's
     Factor, so need, income, sale and the Index all scale with it (model.need_of, unchanged). The new lands' spawn mix
     is ladder["Mix"] (ZoneMix rows 11 to 15); spill between lands follows Config.ReachWeight as for lands 1 to 10."""
-    cfg = dict(cfg)
+    cfg = dict(cfg, LandFactor={}, LandIncome={})  # (the copies carry their factor in their base)
     base = dict(cfg["OxygenBase"])
-    fish = list(cfg["Fish"])
+    fish = [f for f in cfg["Fish"] if f["Home"] <= 10]  # (b1's try-out: the second dive's own 36 kinds left out)
     under = [f for f in cfg["Fish"] if f["Home"] == 10]
     for i, factor in enumerate(ladder["Factor"]):
         land = 11 + i
@@ -144,11 +151,48 @@ def extend(cfg, ladder):
     return cfg
 
 
+SECOND_PATH = os.path.join(ROOT, "art", "map", "areas", "second", "path.json")
+SECOND_MERGE = {"Beast's Mouth"}  # Config.SecondDive.Merge: part of the land after it
+PORTAL_STUDS = 7233.0  # the Underworld's start to the portal (lap 2's first neck), game studs: progression-2, section 1
+
+
+def second_lands():
+    """The second dive's lands (lands 11 to 15) from its path.json as the generator built it (w1, 2026-12-07): name and
+    true 3D length (the game's Lane.S measure), the Beast's Mouth joined to Inside the Beast, the Golden Core its built
+    stretch only (it goes on in laps past that)."""
+    j = json.load(open(SECOND_PATH, encoding="utf-8"))
+    pts = j["Path"]
+    true = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        true.append(true[-1] + math.dist(a[1:4], b[1:4]))
+
+    def at(s):
+        for i in range(len(pts) - 1):
+            if pts[i][0] <= s <= pts[i + 1][0]:
+                u = (s - pts[i][0]) / max(pts[i + 1][0] - pts[i][0], 1e-9)
+                return true[i] + (true[i + 1] - true[i]) * u
+        return true[-1]
+
+    marks = [(m["Name"], m["S0"]) for m in j["Lands"] if m["Name"] not in SECOND_MERGE]
+    marks[0] = (marks[0][0], 0.0)
+    ends = [s for _, s in marks[1:]] + [j["Loop"]["S1"] if j.get("Loop") else pts[-1][0]]
+    return [(name, at(e) - at(s0)) for (name, s0), e in zip(marks, ends)]
+
+
 class World:
     def __init__(self, cfg, ex, ladder=None):
         lane = M.read_lane()
         self.under = len(lane["Start"]) - 1  # the Underworld (land 10): its end is the portal
-        if ladder:
+        self.ride = []  # seconds of riding through each land (lands 11 to 15, the live ladder): its travel
+        if ladder and ladder.get("Live"):  # the second dive as Config has it: its own 36 kinds, LandFactor, LandIncome
+            second = second_lands()
+            pace = cfg["LandPace"]
+            ride = cfg["Speed"].get("Ride", 1.6)
+            self.ride = [length / (pace[min(10 + i, len(pace) - 1)] * ride) for i, (_, length) in enumerate(second)]
+            self.portal_s = PORTAL_STUDS / (pace[self.under] * ride)
+            lane = dict(lane, Names=list(lane["Names"]) + [n for n, _ in second],
+                        Start=list(lane["Start"]) + [lane["End"][-1]] * len(second))
+        elif ladder:
             cfg = extend(cfg, ladder)
             lane = dict(lane, Names=list(lane["Names"]) + list(ladder["Names"]),
                         Start=list(lane["Start"]) + [lane["End"][-1]] * len(ladder["Names"]))
@@ -171,7 +215,19 @@ class World:
         self.bonus = 1 + sum((float(m) - 1) * float(ch) for m, ch in b) if b else 1
 
     def income(self, f, size="Normal", colour=""):
-        return M.need_of(self.cfg, f, size, colour) * self.per * self.cfg["VariantIncome"].get(colour, 1)
+        return (M.need_of(self.cfg, f, size, colour) * self.per * self.cfg["VariantIncome"].get(colour, 1)
+                * self.cfg.get("LandIncome", {}).get(int(f["Home"]), 1))
+
+    def lands_swum(self, z, sub, travel_land_s):
+        """How many lands of swimming a catch in land z (0-based) costs past where the sub drops you (the sim's
+        TRAVEL). Lands 1 to 10: one a land below the sub's reach. Past the portal (the live ladder): the main dive's
+        lands still to swim to the Underworld, then the Underworld to the portal and each second-dive land before z
+        in riding seconds (w1's lengths / ride pace), counted as lands of travel_land_s seconds each."""
+        if z <= self.under or not self.ride:
+            return min(TRAVEL_CAP, max(0, z - sub))
+        main = max(0, self.under - sub)
+        secs = self.portal_s + sum(self.ride[: z - self.under - 1])
+        return main + secs / travel_land_s
 
 
 def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, until_land=None, trace=None, index=False,
@@ -223,7 +279,7 @@ def play(W, train, catch, seed, hours=10.0, pack=None, dt=5.0, travel=TRAVEL, un
         z = 0
         while z + 1 < W.lands and mx >= W.goal[z + 1]:
             z += 1
-        dive += (1 - train) * dt / (1 + travel * min(TRAVEL_CAP, max(0, z - sub)))
+        dive += (1 - train) * dt / (1 + travel * W.lands_swum(z, sub, LAND_S))
         while dive >= catch:
             dive -= catch
             ok = [(f, wt) for f, wt in W.kinds[z] if M.need_of(cfg, f) <= mx]
@@ -342,6 +398,11 @@ def run_profile(W, name, hours, pack=None, seeds=SEEDS, travel=TRAVEL, index=Fal
 
 
 LADDERS = {
+    # the second dive as Config has it now (NULLROOM w5, 2026-12-07): its own 36 kinds (Shared/Creatures, Zone 11 to 15),
+    # their OxygenBase x Config.LandFactor, Config.LandIncome, ZoneMix rows 11 to 15 and LandPace; the subs, seahorse
+    # levels and auras Config sells (nothing added; --more-auras etc. try more). Travel past the portal is w1's
+    # lengths in riding seconds (World.lands_swum)
+    "live": {"Live": True},
     # docs/design/progression-2.md, "Lands 11-15". Both reuse the Underworld's fish in every new land, each land's
     # copies needing and paying Factor times the Underworld's; the five names are the mission's (2026-12-06); Mix is
     # the Underworld's own ZoneMix row in each; Pace is Config.LandPace for 11 to 15 (the doc's; the sim has no distance)
@@ -387,7 +448,9 @@ def main():
     ladder = None
     if a.lands:
         ladder = dict(LADDERS[a.lands])
-        if a.factor:
+        if a.factor and ladder.get("Live"):
+            cfg["LandFactor"] = {11 + i: float(x) for i, x in enumerate(a.factor.split(","))}
+        elif a.factor:
             ladder["Factor"] = [float(x) for x in a.factor.split(",")]
         if a.more_subs:
             ladder["Subs"] = [float(x) for x in a.more_subs.split(",")]
