@@ -3,6 +3,26 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-07 · Game page: the Update 2 B-cinematic images are the first two thumbnails (NULLROOM g1, Nyx)
+
+Hugo's word (12-07): "push update to roblox with the first 2 deep sea creatives you made (Option B on the sheet)". Done
+at about 19:36 UTC, after v203 went live (above). **Uploaded as Image assets on Hugo's account:** `74190178711970` =
+`~/Pictures/Ride a Fish/update-2/images/B-cinematic_thumbnail.png` (the Deepwhale, "THE SECOND DIVE, 5 NEW AREAS · 36 NEW
+FISH") and `108035308974292` = `B-cinematic_event.png` (the glowing sea dragon, "BEYOND THE PORTAL"). These are the plain
+files, not `*_cosmic`. Both are moderation **Approved**, and both render Completed on thumbnails.roblox.com.
+**The page's media list is now:** whale, dragon, the old image `122839891011915`, the video `122141971573604`. Nothing was
+deleted, and the icon, title and description were not touched. The public page shows the video first (Roblox puts it
+there), then the whale and the dragon as the first two images.
+
+**How (no Hugo hands needed):** Open Cloud Assets API, using the key `ROBLOX_OPEN_CLOUD_KEY` in
+`~/Projects/roll-and-surf/.env.local` (asset read + write; Hugo's account 8607502680 owns the game). First Create Asset
+(Image, OpenUse), then `PATCH apis.roblox.com/assets/v1/assets/94178868733665?updateMask=previews` with the **whole**
+list. That call replaces the list, so it must always hold every item to keep, the video included. Read the list first with
+`?readMask=previews` (guide: creator-docs `cloud/guides/experience-icons-and-thumbnails.md`). The older key in
+`~/.config/ride-a-fish/roblox-key` now answers "Invalid API Key". **Not touched:** the Home-page thumbnails (thumbnail
+personalization, a separate API that needs the `universe.thumbnail:*` scopes) and the video. **Rollback:** PATCH previews
+back to `[assets/122839891011915, assets/122141971573604]`.
+
 ## 2026-12-07 · v203 published: Update 2, The Second Dive (NULLROOM u3, Zen; Hugo's OK on the publish task)
 
 **Published 2026-12-07 19:12:15.515 UTC as place version 203** (Studio's log: "Publish succeeded for placeId
