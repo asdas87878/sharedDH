@@ -4,14 +4,17 @@
 -- the pull begins the client says "PortalStream" and the server sends that place's map to the player
 -- (RequestStreamAroundAsync is the server's), so it is there when the hold ends, and the herd stocks the water there
 -- (FishService.stockFor: the second dive's water is empty with nobody near) while nobody sees it. The place is the
--- server's own, never one the client names; once per Config.Portal.Again a player. Off (Config.Portal.On 0, or no
--- To): nothing.
+-- server's own, never one the client names; once per Config.Portal.Again a player, and only from a player the server
+-- sees at the portal (BestService.nearPortal) or already in the second dive (NULLROOM u1, 2026-12-07: before that any
+-- client could ask it from anywhere). Off (Config.Portal.On 0, or no To): nothing.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Dives = require(ReplicatedStorage.Shared.Dives)
 local Net = require(ReplicatedStorage.Shared.Net)
+local BestService = require(script.Parent.BestService)
 local FishService = require(script.Parent.FishService)
 
 local PortalService = {}
@@ -28,6 +31,14 @@ function PortalService.Start()
 		-- (in Studio a check switches the portal on for its Play with Workspace's "PortalOn" 1)
 		local on = Config.Portal.On == 1 or (RunService:IsStudio() and workspace:GetAttribute("PortalOn") == 1)
 		if not on or not to then
+			return
+		end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not (root and root:IsA("BasePart")) then
+			return
+		end
+		if not BestService.nearPortal(root.Position) and Dives.of(root.Position) ~= 2 then
 			return
 		end
 		local now = os.clock()

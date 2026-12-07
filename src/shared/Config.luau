@@ -4133,6 +4133,15 @@ Config.Portal = {
 	Shake = 1, -- the pull's rumble at full (Shake.Presets.PortalPull), times; 0: none
 	PopShake = 1, -- the one last shake as you come out (Shake.Presets.PortalPop), times; 0: none
 	Again = 6, -- not again for this long, seconds
+	-- What the server sees of it (NULLROOM u1, 2026-12-07: a client could say "PortalStream" from anywhere, and put its
+	-- character in the second dive to raise its best depth and the board). The hole's middle in the place's own map,
+	-- lap 0 (PortalController/Build's centre; tools/portal/pass_test.luau checks they agree); lap Lap's is this plus
+	-- Endless.shift() x Lap.
+	Site = Vector3.new(2951.82, -1767.8, 21268.79),
+	-- The server counts a player as through the portal for the session (BestService.passed: from then on the second
+	-- dive's depth counts for their best and the boards) once it sees them in the water this near the hole's middle,
+	-- studs; and it takes "PortalStream" only from this near, or from someone already in the second dive
+	SeenNear = 1400,
 	-- what it may cost (docs/perf): the builder refuses more
 	MostParts = 950,
 	MostMoving = 330,

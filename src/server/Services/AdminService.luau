@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local AquariumService = require(script.Parent.AquariumService)
+local BestService = require(script.Parent.BestService)
 local FishService = require(script.Parent.FishService)
 local RideService = require(script.Parent.RideService)
 local SubService = require(script.Parent.SubService)
@@ -187,6 +188,10 @@ local function act(player: Player, kind: any, a: any, b: any, c: any)
 		local place = landPlace(index)
 		if not place then
 			return refuse(player, "no start for land " .. index)
+		end
+		if index >= Config.SecondDive.FirstLand then
+			-- (sent past the portal by the server itself: the second dive's depth counts, as after riding through)
+			BestService.pass(player)
 		end
 		RideService.sandboxReset(player, nil, landFish(index), "", place)
 		local zone = FishService.allZones()[index]
