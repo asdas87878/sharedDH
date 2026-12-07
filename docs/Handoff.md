@@ -59,9 +59,10 @@ or doubled map a PROBLEM.
 6. `python tools/studio/full_check.py place` from the checkout: every script the same bytes. Only
    `ServerStorage.HandMapBackup` may be flagged (it was in v54, v94, v114).
 7. `python tools/studio/full_check.py all`: every step passes (the known pen mesh-path line excepted), no errors.
-8. **The portal in the engine (u2, Haru):** `python tools/studio/portal_check.py install`, Play; `run 1600` (cuts 1);
-   `run 1600 HellfinShark 0 1 net` (nets 1, cuts 1, pulls 0); `run 1600 HellfinShark 0 1 aloft`; `remove`. With the
-   spoof fix the best depth must still rise past the portal (`BestMetres` above 2,654 after the cut).
+8. **The portal in the engine:** u2 (Haru) already ran it on main's code (next entry: pull, net and aloft each cut 1,
+   0 errors). Once more on the release's code, because the spoof fix changed `BestService` and `PortalService`:
+   `python tools/studio/portal_check.py install`, Play; `run 1600` (cuts 1), and after the cut the player's
+   `BestMetres` must be above 2,654 (`SecondDive.MetresAdd`: the second dive counts); then `remove`.
 9. **By hand:** two clients (Studio's Test > 2 players) and the phone emulator: ride through the portal, the Index's 15
    tabs scroll, a big fish fades (BigFade, not seen in Studio before: Hugo's call to ship it on).
 10. Hugo saves, then **File > Publish** (not Publish As). Write the version number here.
@@ -77,11 +78,41 @@ or doubled map a PROBLEM.
 - Lands 11-15 have no painted Index pictures: plain colour tiles.
 - The escort clips through things now and then (cosmetic).
 - `Aura.More` 0: tiers 13 and 14 not for sale.
-- The portal net (x1) is checked offline only until step 8 runs.
+- The portal (x1's pull and net) ran in Studio on main's code (u2); with the spoof fix only offline until step 8.
 - Phones and two players not tried in the engine until step 9.
 - `robux/pending_test` (2) and `robux/upgrade_test` (3) fail as on main and live (old, not Update 2's).
 
 **Offline, on the branch's last commit** (lune 0.11 on a `rojo build`, Hugo's PC): every suite passes: Index 78/78, its panel 191/191 (phones included), ring 105, saddles 109, boards 92 and 98, fuse 174 and 102, offline 131 and 186, auras 66 and 135, slots 55 and 14, packs 26, plots 52, `second_dive_fish_check` 317, `second_loop_check` 15, redzone 642 and 154, `test_rich_gate` 8, **`portal/pass_test` 25**, **`release_gate` 45** (with Hugo's numbers pinned: Index A, BigFade 1, Aura.More 0, SetBreaks 1), **`prepublish_test` 23**, portal `gate_test` and `portal_sums_check` all good, `bigfade/sums_test` all passed, `stand_sub_check` ALL OK; `robux/pending_test` 2 and `upgrade_test` 3 fail as on main. selene 0 errors (the 8 old warnings), stylua clean, luau-lsp 0 new errors in the changed files. Nothing ran in Studio (not this task's).
+
+## 2026-12-07 · Studio checks of x1 (portal) and x2 (no Index) in Hugo's place (NULLROOM u2, Haru)
+
+Cloud place 94178868733665, Hugo's PC, on the Boss's go after Hugo's playtest. **Nothing saved, nothing published.**
+Left in Edit, no Play, mouse Default, camera Fixed. The second-dive setup Hugo plays with is still in.
+- **Index:** already out before I started: `Stations.Index` is in `ServerStorage.HandMapBackup`, next to the old coral
+  backups. `remove_index_station.luau` says "already gone; stations: Auras,Earners,Fuse,Sell,Sub", and the Fuse is at
+  (2999.7, 0.5, -119.6). `hub_contract.luau`: **plots 8; ALL GOOD**.
+- **The place lacked x1's and x2's code** (Rojo serves on 34872, but the place wasn't syncing): Gate was missing, and
+  PortalController, Build, StallController and Config were old. I pushed those 5 from a `git archive HEAD` copy with
+  `push_scripts.py`. After that, `full_check.py place`: 184 of 184 script files the same bytes.
+- **Portal, 3 runs in one Play** (`portal_check.py`, Stats count from Play on; the numbers are per run):
+
+  | run | pulls | nets | cuts | skip | after | errors |
+  |---|---|---|---|---|---|---|
+  | `run 1600` | 1 | 0 | 1 | - | Riding, same fish, 3 near | 0 |
+  | `run 1600 HellfinShark 0 1 net` | 0 | 1 | 1 | again | Riding | 0 |
+  | `run 1600 HellfinShark 0 1 aloft` | 0 | 1 | 1 | aloft | Riding, same fish | 0 |
+
+  - Pull run: the pull began 362 studs before the face at 191/s, ran 1.93 s, then the cut. Orange 1 at the cut, gone
+    0.84 s later. Shake 1.03 at most, camera jump 7.9 at most besides the cut. Portal step 0.38 ms mean, 12 ms most.
+  - Net run: the net held (all orange) 3 studs past the face, then the cut. Its "SameFish false" and a 14,758-stud
+    camera jump at 0.43 s come from the check script, not the portal. The run began while still Riding run 1's fish,
+    and the reseat landed in its first frames (Free, 1,600 out, at 0.07 s). Noted in `portal_check.py`'s usage text.
+  - Aloft run: the cut 6 studs past the face; camera jump 11.5 at most besides the cut.
+- **`full_check.py all`: every step ok** (boot, seahorse, sub trip, dive, fail, no errors on server or client). It
+  exits 1 only for the 4 things kept on purpose: `Workspace.SecondDiveOn`, `PortalOn`, `TestRich` = 1 and
+  `ServerStorage.HandMapBackup`. **`TestRich` is a playtest switch: the publish path must take it off.**
+- Hugo's Play "Index" button wasn't clicked by hand. `full_check`'s boot was clean, and `ring_test` (x2) covers the
+  opener offline.
 
 ## 2026-12-07 · No Index lighthouse, for good (NULLROOM x2, Noa)
 

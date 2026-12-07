@@ -10,6 +10,11 @@
                                                    (PortalController.block, as a let-go's wait): the net alone must
                                                    take us through, Nets 1; NET "aloft": State.SubAloft held on
                                                    instead, as a sub trip left it)
+                                                   (u2, 2026-12-07: a second `run` in the same Play starts while
+                                                   still Riding the last run's fish, so its "SameFish" compares with
+                                                   that fish and its camera jump is the reseat, at about 0.4 s. Read
+                                                   the cut in frames.txt; Stats count from Play on, so take the
+                                                   difference from the run before)
     python tools/studio/portal_check.py park [BACK] [UP]  (the rider held still BACK studs before the face, the camera
                                                    UP studs over the floor looking at the portal: for stills)
     python tools/studio/portal_check.py home
