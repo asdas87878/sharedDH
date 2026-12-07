@@ -501,7 +501,12 @@ loop is.
 | aura 12 | 9h 57m |
 | seahorse 12 | 11h 50m |
 
-The last buy is about 3 h before land 15. The median wait between buys from the Underworld to land 15 is 85 minutes.
+The last buy is about 3 h before land 15.
+
+**Waits between buys get long after the Underworld.** For the claiming player, the median wait from the Underworld to
+land 15 is **85 minutes**. Between the first hour and the Underworld it is 10 minutes. For a player who never claims,
+it is 135 minutes after the Underworld, against 13 minutes before. Only six things are left to buy past the portal.
+The new lands themselves are the progress there.
 
 ### Riding times (w1's longer lands)
 

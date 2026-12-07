@@ -68,7 +68,12 @@ needs. Config only, off with `SecondDive.On`. Nothing published. Lands 1-10 unch
   - Every land 11-15 fish now needs more than before and earns less for its need.
 - **Pacing (typical free player who claims the Index; it is on):** land 15 comes at **+10h 56m** after the Underworld,
   14h 41m in all. Each land takes 1h 20m to 2h 45m. The uneven steps even out the hours: the Index sets pay 5x a
-  land's usual need, and the sets differ. A player who never claims gets there at +49 h.
+  land's usual need, and the sets differ.
+  - A player who never claims reaches land 14 at +28h 16m and land 15 at +49h 14m.
+  - The median wait between buys after the Underworld is 85 min, against 10 min before it (13 min before it for a
+    player who never claims).
+- **Offline:** index_test 109, redzone check 642, new_fish_rows 154 and second_dive_fish_check 317, all passing.
+  stylua and selene are clean.
 - **Tools:**
   - `pacing_sim.py --lands live` reads the real 36 kinds and counts travel in w1's riding seconds.
   - `model.need_of` applies `LandFactor`.
