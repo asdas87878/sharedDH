@@ -41,8 +41,16 @@ back". Checked offline only. **Not seen in Studio and nothing published.**
   - **Clownfish:** never; it is under 45 studs even at Colossal.
 
   All checks pass. stylua and selene are clean, luau-lsp finds nothing in the new files, and rojo builds.
-- **The Studio check (for w6):** with `Config.SecondDive.On` 1, set `workspace:SetAttribute("TestSize", "Colossal")`.
-  Ride a Ruinback in land 15 (the admin "Land" reset, `RideService.sandboxReset(player, nil, "Ruinback", "", place)`).
+- **Only the sums are proven.** `BigFadeController`'s loop has never run anywhere.
+- **What the test does not settle:** it shows when a part hides you, not whether you can see the water ahead. At the
+  rest view nothing fades on a Veilwyrm, a Gut Lamprey or a Rune Whale, nor on a Normal Deepwhale. That may be right.
+  If one of them still blocks the view ahead in Studio, raise `Near` first (try 6 to 10); it needs no new code.
+- **The Studio check (for w6):**
+  - Set `Config.SecondDive.On` to 1 in the file before Play: the herd's stream is built once, at server start.
+  - Set `workspace:SetAttribute("TestSize", "Colossal")`.
+  - Ride a Ruinback in land 15 with `RideService.sandboxReset(player, nil, "Ruinback", "", place)` (its third
+    argument is a fish id; `place` is the land's start, as AdminService's "Land" finds it). This is how
+    `tools/studio/fail_eat_check.py` seats a player on a chosen kind and size (its head, and lines 192 and 1084).
   1. With `Config.BigFade.On` 0, take a capture from the rest camera. Then set `On` 1 from the client
      (`require(game.ReplicatedStorage.Shared.Config).BigFade.On = 1`; it is read every frame) and take a capture from
      the same camera.
@@ -50,8 +58,12 @@ back". Checked offline only. **Not seen in Studio and nothing published.**
      off.
   3. Do the same with a Colossal Deepwhale, and with a small fish (nothing should fade).
   4. Record the frame time with `On` 1, and check that a wild Colossal fish passing between the camera and you fades.
-  5. Hugo's call: does a ghost torso still read as riding a colossus? If not, the city needs its own part in the
-     export.
+  5. Ride a Colossal Veilwyrm, Great Swallower and Gut Lamprey. Do parts that did not fade still block the view
+     ahead? If so, try `Near` 6 to 10 live.
+  6. Check whether the lock-on Highlight still draws solid over a faded fish.
+  7. Hugo's calls:
+     - Does a ghost torso still read as riding a colossus? If not, the city needs its own part in the export.
+     - With `On` 1, the land-5 Blue Whale's coral tree (S3) fades too. That changes a live land.
 - **To turn it on for good:** set `Config.BigFade.On` to 1 in the file after the Studio check.
 
 ## 2026-12-07 · The two end pens' seahorses moved to their pen's far side (NULLROOM w2, Ryo): kit and a place script, offline only
