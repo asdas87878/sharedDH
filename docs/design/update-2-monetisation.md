@@ -19,9 +19,9 @@ changed, and no Roblox API was called.** Every price and amount here is Claude's
 |---|---|---:|---|---|---|---|
 | 1 | **Portal Pack**: a Colossal land-11 Mythic, +10B Oxygen, +$5T, 2 h server x2 | **399** | once | 17h 57m -> **13h 48m** / 32h 41m -> **28h 09m** (bought at the Underworld) | medium | small |
 | 2 | **x2 Cash pass**: the tank earns double, for good | **299** | pass | -> 15h 08m / 26h 39m (from the start); -> 16h 01m / 27h 34m (bought at the Underworld) | medium | small |
-| 3 | **Server Rush**: 30 min of x2 Oxygen and cash for the whole server | **99** | again and again | -30 min a buy (17h 27m / 32h 15m) | low | small |
+| 3 | **Server Rush**: 30 min of x2 Oxygen and cash for the whole server | **99** | again and again | about -30 min a buy (17h 27m / 32h 15m) | low | small |
 | 4 | **Second Dive Launch Bundle**, 7 days only: a Golden Core look (no stat), +$10T, 2 h server x2 | **349** | once, limited | -> 15h 47m / 30h 28m | low | medium |
-| 5 | **Two top rungs**: Oxygen 7 (+40B) and Cash 7 (+$400T) | **2,999 / 1,999** | again and again | -> 15h 00m / 31h 05m and 15h 05m / 30h 34m (bought at land 12) | high (whales) | tiny |
+| 5 | **Two top rungs**: Oxygen 7 (+40B) and Cash 7 (+$400T) | **2,999 / 1,999** | again and again | -> 15h 00m / 31h 05m and 15h 05m / 30h 34m (bought at land 12; Oxygen 7's is optimistic: it passes the Cap) | high (whales) | tiny |
 
    Free typical today, with lands 11-15: land 15 at **17h 57m** (moderate) or **32h 41m** (long). How these were made
    and what they can't tell is under "How the numbers were made".
@@ -119,6 +119,8 @@ typical, free otherwise, moderate / long (see "How the numbers were made").
 - **What:** once per player, shown from the moment you reach the Underworld (the portal's land).
   - A **Colossal Mythic from land 11, Inside the Beast**: Deepwhale, Veilwyrm or Great Swallower. Modelled as an
     Underworld Mythic with land 11's x2: needs about 114B, earns about $2.85B/s.
+  - Why a Mythic and not a Cosmic: Cosmic is still a draft rarity ([cosmic](cosmic.md); `CosmicTotality` is
+    sketched there, nothing is built). The pack can take a Cosmic hero in a later update.
   - **+10B Oxygen**: holds land 11 (9.3B) and not land 12 (18.6B), the packs' rule that "the Oxygen holds the next
     land and not the one after", so the fish is still worth riding. It becomes rideable around land 14 (74B).
   - **+$5T**: half of sub 10's $10T.
@@ -164,7 +166,8 @@ typical, free otherwise, moderate / long (see "How the numbers were made").
 - **Price: 99.** Cheaper than Steal a Brainrot's 249 for 15 min of server luck, because ours is smaller (x2, not luck).
 - **Why they buy it:** it is cheap, it repeats, and the buyer is thanked in front of the server. Co-op servers are the
   game's plan from the start, and this rewards playing together.
-- **Effect: -30 min on land 15 per buy** (17h 27m moderate, 32h 15m long), for the buyer and everyone near them.
+- **Effect: about -30 min on land 15 per buy** (17h 27m moderate, -30 min; 32h 15m long, -26 min), for the buyer
+  and everyone in the server.
 - **Fairness: low.** Everyone in the server gets it.
 - **Effort: small.** One developer product. The boost code already exists for packs; the server-wide line is new.
 
@@ -188,17 +191,17 @@ typical, free otherwise, moderate / long (see "How the numbers were made").
 ### 5. Two top rungs: Oxygen 7 and Cash 7
 
 - **What:** one more rung on each ladder, fixed amounts (the user, 2026-11-23: "fixed amounts ... bulk deals"):
-  - **Oxygen 7, "Abyss Tank", +40B max Oxygen, 2,999.** It holds land 13 in moderate (37.2B) and stays under
-    `Oxygen.Cap` (50B).
+  - **Oxygen 7, "Abyss Tank", +40B max Oxygen, 2,999.** It holds land 13 in moderate (37.2B). **It passes
+    `Oxygen.Cap` (50B):** a buyer at land 12 already holds 18.6B or more, so they end at about 58B+, where taming is
+    1.5 times slower (`Tame.CapSlow`). A **+25B** version keeps a land-12 buyer near 44B, under the Cap (not
+    modelled).
   - **Cash 7, "Sunken Vault", +$400T, 1,999.** It buys aura 14 ($400T) outright, or all five second-dive subs in
     moderate ($235T).
 - **Why they buy it:** today's top rungs (+10B, $75T) stop mattering at land 12. Spend depth for the biggest spenders,
   who are also the deepest players.
 - **Effect (bought on reaching land 12):** Oxygen 7: land 15 -> **15h 00m** (-2h 57m) moderate, 31h 05m (-1h 36m)
-  long. Cash 7: 15h 05m (-2h 52m) and 30h 34m (-2h 07m); aura 13 comes at once.
-- **Fairness: high.** It is pay-to-skip for whales, the same as the rungs we already sell. Kept under the Cap on
-  purpose: a bigger Oxygen rung would put the buyer past the Cap, where taming is 1.5 times slower (`Tame.CapSlow`).
-  The model can't see that.
+  long. That is optimistic: the model has no taming time, so it can't see the slower taming past the Cap. Cash 7: 15h 05m (-2h 52m) and 30h 34m (-2h 07m); aura 13 comes at once.
+- **Fairness: high.** It is pay-to-skip for whales, the same as the rungs we already sell.
 - **Effort: tiny.** Two `Products` entries, two icons, `setup.py`.
 
 ### After the top 5
@@ -224,7 +227,7 @@ typical, free otherwise, moderate / long (see "How the numbers were made").
 - **Limited means limited** (idea 4): a real end date, no fake countdown.
 - **Not exclusive unless it is:** pack heroes are catchable in the wild; the cards must not say otherwise.
 - **The Cap:** an Oxygen offer that lifts a player past 50B slows their taming (`Tame.CapSlow` 1.5). Size Oxygen
-  offers under it, or say so.
+  offers under it (Oxygen 7 at +40B does not; +25B would), or say so on the card.
 
 ## How the numbers were made
 
