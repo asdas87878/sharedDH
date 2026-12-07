@@ -55,7 +55,9 @@ or doubled map a PROBLEM.
    and ServerScriptService (`SecondDiveOn`, `PortalOn`, `TestRich`, `Sandbox`, `M3Cmd` ...), destroys `ZZ*` helpers, moves
    `Stations/Index` (x2: Hugo removed it) into `ServerStorage.HandMapBackup`, keeps HandMapBackup, and checks the admin
    panel can't open. While Rojo is connected it says NOT READY for `__Rojo_SessionLock`: expected.
-5. **Disconnect Rojo**, then `prepublish.luau` CHECK: `PREPUBLISH READY: 0 problem(s), 0 change(s)`.
+5. **Disconnect Rojo**, then `prepublish.luau` CHECK: `PREPUBLISH READY: 0 problem(s), 0 change(s)`. Its info line
+   must read **StreamingEnabled false**, as v114 (s1's streaming is not in the place; the portal's stream ask is a no-op
+   then, as designed).
 6. `python tools/studio/full_check.py place` from the checkout: every script the same bytes. Only
    `ServerStorage.HandMapBackup` may be flagged (it was in v54, v94, v114).
 7. `python tools/studio/full_check.py all`: every step passes (the known pen mesh-path line excepted), no errors.
@@ -72,7 +74,8 @@ or doubled map a PROBLEM.
 
 **Known issues shipping:**
 - **No saddles for lands 11-15** (Hugo: ship without). Claiming one of those lands pays its set, gives no saddle.
-- **The HUD's land strip shows ten tiles**: in lands 11-15 its marker stays on the Underworld's tile. The land banner
+- **The HUD's land strip shows ten tiles**: in lands 11-15 the badge sits at the Underworld tile's far end and no tile
+  is framed as the current one (style 1, `LandStrip` clamps to its ten). The land banner
   ("LAND 12 OF 15") and the depth gauge are right. Not fixed: a 15-tile strip changes its width, atlas and best line
   with no way to look at it (no Studio in this task).
 - Lands 11-15 have no painted Index pictures: plain colour tiles.
@@ -82,7 +85,7 @@ or doubled map a PROBLEM.
 - Phones and two players not tried in the engine until step 9.
 - `robux/pending_test` (2) and `robux/upgrade_test` (3) fail as on main and live (old, not Update 2's).
 
-**Offline, on the branch's last commit** (lune 0.11 on a `rojo build`, Hugo's PC): every suite passes: Index 78/78, its panel 191/191 (phones included), ring 105, saddles 109, boards 92 and 98, fuse 174 and 102, offline 131 and 186, auras 66 and 135, slots 55 and 14, packs 26, plots 52, `second_dive_fish_check` 317, `second_loop_check` 15, redzone 642 and 154, `test_rich_gate` 8, **`portal/pass_test` 25**, **`release_gate` 45** (with Hugo's numbers pinned: Index A, BigFade 1, Aura.More 0, SetBreaks 1), **`prepublish_test` 23**, portal `gate_test` and `portal_sums_check` all good, `bigfade/sums_test` all passed, `stand_sub_check` ALL OK; `robux/pending_test` 2 and `upgrade_test` 3 fail as on main. selene 0 errors (the 8 old warnings), stylua clean, luau-lsp 0 new errors in the changed files. Nothing ran in Studio (not this task's).
+**Offline, on `e302e446`** (lune 0.11 on a `rojo build`, Hugo's PC; since then only `release_gate.luau`, run again 45 of 45, and main's `portal_check.py` text: `src/` is the same at the final `34c99199`+): every suite passes: Index 78/78, its panel 191/191 (phones included), ring 105, saddles 109, boards 92 and 98, fuse 174 and 102, offline 131 and 186, auras 66 and 135, slots 55 and 14, packs 26, plots 52, `second_dive_fish_check` 317, `second_loop_check` 15, redzone 642 and 154, `test_rich_gate` 8, **`portal/pass_test` 25**, **`release_gate` 45** (with Hugo's numbers pinned: Index A, BigFade 1, Aura.More 0, SetBreaks 1), **`prepublish_test` 23**, portal `gate_test` and `portal_sums_check` all good, `bigfade/sums_test` all passed, `stand_sub_check` ALL OK; `robux/pending_test` 2 and `upgrade_test` 3 fail as on main. selene 0 errors (the 8 old warnings), stylua clean, luau-lsp 0 new errors in the changed files. Nothing ran in Studio (not this task's).
 
 ## 2026-12-07 · Studio checks of x1 (portal) and x2 (no Index) in Hugo's place (NULLROOM u2, Haru)
 
