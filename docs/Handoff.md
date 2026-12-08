@@ -3,6 +3,17 @@
 What each push changed, so whoever pulls next knows where things stand. Newest first. Every hand-made push gets an entry
 here; the Obsidian Git plugin's own "vault sync" commits don't need one.
 
+## 2026-12-08 · Game page thumbnails back to the old two; the Update 2 EVENT is ready but not created (Boss)
+
+Hugo: "remove these thumbnails from the thumbnail section, I wanted an event tab". **Done:** previews PATCHed back to
+`[assets/122839891011915, assets/122141971573604]` (read back the same). The whale `74190178711970` and dragon
+`108035308974292` image assets stay uploaded (Approved) for the event. **The event is NOT created:** Open Cloud has
+`POST apis.roblox.com/virtual-events/v3/universes/{id}/game-events` (EXPERIMENTAL), but it needs the scope
+`universe.event:write`, and the key in `~/Projects/roll-and-surf/.env.local` answers "Scope not authorized". Ready:
+`python3 tools/marketing/create_event.py` (Public, now + 14 days, title "The Second Dive opens", both B images, category
+newLocation + newContent; `--dry` prints it, `--list` lists). It runs as soon as the key has `universe.event:read` +
+`universe.event:write` for universe 10778557502 (or a new key in `ROBLOX_EVENTS_KEY`).
+
 ## 2026-12-07 · Game page: the Update 2 B-cinematic images are the first two thumbnails (NULLROOM g1, Nyx)
 
 Hugo's word (12-07): "push update to roblox with the first 2 deep sea creatives you made (Option B on the sheet)". Done
